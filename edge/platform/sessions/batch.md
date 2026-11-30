@@ -167,6 +167,7 @@ do not wait for `Running`; inspect status and events separately:
 
     from canfar.sessions import AsyncSession
 
+
     async def main() -> None:
         async with AsyncSession() as session:
             ids = await session.create(
@@ -181,6 +182,7 @@ do not wait for `Running`; inspect status and events separately:
             if ids:
                 print(await session.info(ids))
                 print(await session.events(ids))
+
 
     if __name__ == "__main__":
         asyncio.run(main())

@@ -71,10 +71,12 @@ application already uses `async` and `await`.
 
     from canfar.sessions import AsyncSession
 
+
     async def main() -> None:
         async with AsyncSession() as session:
             notebooks = await session.fetch(kind="notebook", status="Running")
             print(notebooks)
+
 
     if __name__ == "__main__":
         asyncio.run(main())

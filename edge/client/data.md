@@ -27,7 +27,7 @@ Call `identifiers()` to list available names, then pass one to `filesystem()`:
 ```python
 from canfar.storage import filesystem, identifiers
 
-available = identifiers()          # e.g. ["arc", "vault", "local"]
+available = identifiers()  # e.g. ["arc", "vault", "local"]
 
 vault = filesystem("vault")
 try:
