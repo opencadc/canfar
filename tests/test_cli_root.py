@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from typing import get_args
 from unittest.mock import AsyncMock, patch
 
 import typer
@@ -11,6 +12,7 @@ from typer.core import TyperGroup
 from typer.main import get_command
 from typer.testing import CliRunner
 
+from canfar.cli.create import Creatable
 from canfar.cli.main import cli
 
 
@@ -144,3 +146,14 @@ def test_root_leaf_help_keeps_canonical_usage() -> None:
     assert prune_result.exit_code == 0
     prune_usage = "Usage: canfar prune [OPTIONS] PREFIX KIND STATUS COMMAND [ARGS]..."
     assert prune_usage in prune_help
+
+
+def test_create_help_shows_kind_then_its_options(monkeypatch) -> None:
+    """The arguments list names kind, then the Session Kinds it accepts."""
+    monkeypatch.setattr("typer.rich_utils.MAX_WIDTH", 220)
+    result = runner.invoke(cli, ["create", "--help"])
+    help_text = " ".join(Text.from_ansi(result.stdout).plain.split())
+    options = "|".join(get_args(Creatable))
+
+    assert result.exit_code == 0
+    assert f"kind <{options}>" in help_text
