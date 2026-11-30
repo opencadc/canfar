@@ -516,15 +516,25 @@ def test_live_output_routes_logs_and_restores_console(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Log records print through the live console, which then reverts."""
-    live = Console(file=StringIO(), width=120, force_terminal=True)
+    live = Console(file=StringIO(), force_terminal=True)
+    height = live.size.height
+    live.size = (120, height)
     original = Console(file=StringIO())
     handler = RichHandler(console=original)
     monkeypatch.setattr("canfar.utils.logging._rich_handler", handler)
-    monkeypatch.setattr("canfar.cli.login.Console", lambda **_kwargs: Console(width=72))
+
+    class _Size:
+        width = 72
+
+    class _Terminal:
+        size = _Size()
+        width = 72
+
+    monkeypatch.setattr("canfar.cli.login.Console", lambda **_kwargs: _Terminal())
 
     with _live_output(live):
         assert handler.console is live
-        assert live.width == 72
+        assert live.size.width == 72
 
     assert handler.console is original
-    assert live.width == 120
+    assert live.size.width == 120

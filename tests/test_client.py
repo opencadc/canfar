@@ -1,7 +1,7 @@
 """Test CANFAR Python Client API."""
 
 import tempfile
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from unittest.mock import patch
 
@@ -299,7 +299,7 @@ def _create_test_certificate(
         ]
     )
 
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     if expired:
         not_valid_before = now - timedelta(days=365)
         not_valid_after = now - timedelta(days=1)

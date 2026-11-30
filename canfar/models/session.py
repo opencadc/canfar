@@ -9,7 +9,7 @@ from __future__ import annotations
 import contextlib
 import warnings
 from datetime import datetime
-from typing import Annotated, Any, get_args
+from typing import Annotated, Any, Self, get_args
 
 from pydantic import (
     BaseModel,
@@ -19,7 +19,6 @@ from pydantic import (
     field_validator,
     model_validator,
 )
-from typing_extensions import Self
 
 from canfar.models.registry import DEFAULT_REGISTRY_HOST
 from canfar.models.types import Kind, Status

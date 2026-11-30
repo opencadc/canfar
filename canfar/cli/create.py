@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import asyncio
-from typing import TYPE_CHECKING, Annotated, Any, get_args
+from typing import TYPE_CHECKING, Annotated, Any
 
 import typer
 from httpx2 import HTTPError
@@ -210,11 +210,7 @@ def _render_create_result(
 def creation(  # noqa: PLR0917
     kind: Annotated[
         Creatable,
-        typer.Argument(
-            ...,
-            metavar="|".join(get_args(Creatable)),
-            help="Session Kind.",
-        ),
+        typer.Argument(..., help="Session Kind."),
     ],
     image: Annotated[
         str,

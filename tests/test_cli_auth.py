@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import time
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import TYPE_CHECKING
 from unittest.mock import patch
 
@@ -133,7 +133,7 @@ def test_auth_show_humanizes_expiry() -> None:
         active=True,
         server="CADC-CANFAR",
     )
-    expected = humanize.naturaltime(datetime.fromtimestamp(future, tz=timezone.utc))
+    expected = humanize.naturaltime(datetime.fromtimestamp(future, tz=UTC))
 
     with patch("canfar.cli.auth.auth_show", return_value=record):
         result = runner.invoke(auth, ["show"])

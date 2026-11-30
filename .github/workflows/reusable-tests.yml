@@ -24,7 +24,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        python-version: ['3.11', '3.12', '3.13', '3.14']
+        python-version: ['3.11', '3.12', '3.13', '3.14', '3.15']
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
@@ -83,14 +83,14 @@ jobs:
       if: ${{ !inputs.full-suite }}
       run: |
         set -euo pipefail
-        uv run pytest -m "not slow" tests --cov --cov-report=xml --junitxml=junit.xml -o junit_family=legacy
+        uv run pytest -m "not slow" tests --cov --cov-report=xml --cov-fail-under=75 --junitxml=junit.xml -o junit_family=legacy
     -
       name: Run full test suite
       timeout-minutes: 10
       if: ${{ inputs.full-suite }}
       run: |
         set -euo pipefail
-        CANFAR_TEST_HOME="$HOME" uv run pytest --cov --cov-report=xml --junitxml=junit.xml -o junit_family=legacy
+        CANFAR_TEST_HOME="$HOME" uv run pytest --cov --cov-report=xml --cov-fail-under=75 --junitxml=junit.xml -o junit_family=legacy
     -
       name: Remove CANFAR Certificate
       timeout-minutes: 10

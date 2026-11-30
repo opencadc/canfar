@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import base64
-import datetime
+import datetime as dt
 import math
 import tempfile
 from functools import partial
@@ -41,14 +41,14 @@ def generate_cert(
         ]
     )
 
-    now = datetime.datetime.now(datetime.timezone.utc)
+    now = dt.datetime.now(dt.UTC)
 
     if expired:
-        not_valid_before = now - datetime.timedelta(days=30)
-        not_valid_after = now - datetime.timedelta(days=15)
+        not_valid_before = now - dt.timedelta(days=30)
+        not_valid_after = now - dt.timedelta(days=15)
     else:
-        not_valid_before = now + datetime.timedelta(days=not_before_days)
-        not_valid_after = not_valid_before + datetime.timedelta(days=valid_for_days)
+        not_valid_before = now + dt.timedelta(days=not_before_days)
+        not_valid_after = not_valid_before + dt.timedelta(days=valid_for_days)
 
     builder = (
         x509.CertificateBuilder()
@@ -121,7 +121,7 @@ def test_expiry_happy_path() -> None:
         generate_cert(cert_path, valid_for_days=5)
         expiry_ts = x509_auth.expiry(cert_path)
         assert isinstance(expiry_ts, float)
-        assert expiry_ts > datetime.datetime.now(datetime.timezone.utc).timestamp()
+        assert expiry_ts > dt.datetime.now(dt.UTC).timestamp()
 
 
 def test_expiry_not_yet_valid() -> None:
@@ -142,7 +142,7 @@ def test_expiry_exposes_expiration_time(tmp_path) -> None:
         x509_auth.expiry(cert_path)
 
     assert excinfo.value.expired_at is not None
-    assert excinfo.value.expired_at < datetime.datetime.now(datetime.timezone.utc)
+    assert excinfo.value.expired_at < dt.datetime.now(dt.UTC)
 
 
 def test_expiry_with_invalid_content() -> None:
@@ -213,9 +213,7 @@ def test_inspect_happy_path() -> None:
         assert "expiry" in result
         assert Path(result["path"]).resolve() == cert_path.resolve()
         assert isinstance(result["expiry"], float)
-        assert (
-            result["expiry"] > datetime.datetime.now(datetime.timezone.utc).timestamp()
-        )
+        assert result["expiry"] > dt.datetime.now(dt.UTC).timestamp()
 
 
 # --- Tests for canfar.auth.x509.authenticate_credential --- #
@@ -230,7 +228,7 @@ def test_authenticate_credential_happy_path(mock_gather) -> None:
 
         mock_gather.return_value = {
             "path": str(cert_path.resolve()),
-            "expiry": datetime.datetime.now(datetime.timezone.utc).timestamp() + 1000,
+            "expiry": dt.datetime.now(dt.UTC).timestamp() + 1000,
         }
 
         credential = X509Credential(idp="test")

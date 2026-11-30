@@ -18,14 +18,14 @@ Note:
 from __future__ import annotations
 
 import logging
-from typing import TYPE_CHECKING, Callable
+from typing import TYPE_CHECKING
 
 from canfar.auth import oidc
 from canfar.exceptions.context import AuthRequiredError
 from canfar.models.auth import OIDCCredential
 
 if TYPE_CHECKING:
-    from collections.abc import Awaitable, MutableMapping
+    from collections.abc import Awaitable, Callable, MutableMapping
 
     from httpx2 import Request
     from pydantic import SecretStr

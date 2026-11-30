@@ -2,10 +2,10 @@
 
 from __future__ import annotations
 
-from enum import Enum
+from enum import StrEnum
 
 
-class ErrorCode(str, Enum):
+class ErrorCode(StrEnum):
     """Stable dotted-domain error codes for machine-mode automation.
 
     Values are contractual; message and hint text may evolve independently.

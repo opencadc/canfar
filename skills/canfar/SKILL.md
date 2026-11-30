@@ -42,8 +42,7 @@ Three states mark progress. Claim only the one you observed:
    `--help` before adding a flag this skill does not show; that help is the
    authority for flags. Work in the user's existing environment, and install
    only on request with its package manager (`uv add canfar`, or
-   `pip install canfar` in a virtual environment; on an Intel Mac, see
-   [Install on an Intel Mac](https://opencadc.github.io/canfar/client/get-started/#install-on-an-intel-mac)).
+   `pip install canfar` in a virtual environment).
    On `config.invalid`, give the user the `hint` command; the file holds their
    credentials.
    Extensions define their own output options. Use the extension's help

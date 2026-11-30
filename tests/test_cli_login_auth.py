@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import asyncio
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import httpx2
@@ -146,7 +146,7 @@ def test_authenticate_for_cli_reuses_valid_x509_certificate(tmp_path) -> None:
 def test_authenticate_for_cli_reports_expired_x509_before_renewal(tmp_path) -> None:
     """CLI login explains how long ago the default certificate expired."""
     certificate = tmp_path / "cadcproxy.pem"
-    expired_at = datetime.now(timezone.utc) - timedelta(minutes=10)
+    expired_at = datetime.now(UTC) - timedelta(minutes=10)
     renewed = {"path": str(certificate), "expiry": 1893456000.0}
     console = MagicMock()
 

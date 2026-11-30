@@ -14,8 +14,8 @@ selection applies.
 from canfar.images import Images
 
 with Images() as images:
-    all_images = images.fetch()                 # list[str]
-    headless = images.fetch(kind="headless")   # list[str]
+    all_images = images.fetch()  # list[str]
+    headless = images.fetch(kind="headless")  # list[str]
     print(headless)
 ```
 

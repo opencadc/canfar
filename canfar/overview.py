@@ -3,12 +3,11 @@
 from __future__ import annotations
 
 import logging
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Self
 
 from defusedxml import ElementTree
 from httpx2 import URL
 from pydantic import model_validator
-from typing_extensions import Self
 
 from canfar.client import HTTPClient
 
