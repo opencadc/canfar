@@ -5,10 +5,10 @@ from __future__ import annotations
 import asyncio
 import logging
 import ssl
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from email.utils import formatdate
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Self
 
 from httpx2 import (
     URL,
@@ -29,7 +29,6 @@ from pydantic import (
     model_validator,
 )
 from pydantic_settings import BaseSettings, SettingsConfigDict
-from typing_extensions import Self
 
 from canfar import __version__
 from canfar.auth import oidc, x509
@@ -256,7 +255,7 @@ class HTTPClient(BaseSettings):
 
         if self.certificate is not None:
             info = x509.inspect(self.certificate)
-            expiry = datetime.fromtimestamp(info["expiry"], tz=timezone.utc).isoformat()
+            expiry = datetime.fromtimestamp(info["expiry"], tz=UTC).isoformat()
             msg = f"{self.certificate} valid till {expiry}"
             log.debug(msg)
 

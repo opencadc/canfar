@@ -34,6 +34,7 @@ are sent to the `canfar.sessions` logger and return `None`.
 ```python
 from canfar.sessions import AsyncSession
 
+
 async def main() -> None:
     async with AsyncSession() as session:
         ids = await session.create(

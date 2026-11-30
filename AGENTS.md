@@ -47,7 +47,7 @@ Agent shells may set `NO_COLOR=1`, `FORCE_COLOR=0`, and `TERM=dumb`, which fail 
 
 ### Private launch credential check
 
-`.cursor/skills/verify-private-registry-launch/SKILL.md` enumerates `Session.create` over saved credentials, `CANFAR_REGISTRY__USERNAME` / `CANFAR_REGISTRY__SECRET`, and a public launch. Run it when changing `registry_headers`, `registry_credential`, or `env_credential`. Before any commit, `pre-commit run --all-files` and `pytest tests -m "not slow"` must both exit 0.
+`tests/test_private_registry_launch.py` enumerates `Session.create` over saved credentials, `CANFAR_REGISTRY__USERNAME` / `CANFAR_REGISTRY__SECRET`, and a public launch. Run it when changing `registry_headers`, `registry_credential`, or `env_credential`. Before any commit, `pre-commit run --all-files` and `pytest tests -m "not slow"` must both exit 0.
 
 ### Issue tracker
 
@@ -93,7 +93,7 @@ Single-context layout: root `CONTEXT.md` is the domain glossary. Read relevant e
 - Observability uses stdlib `logging`, Rich stderr, and an optional rotating JSON Lines file via `--log-file`. There is no Logfire or `canfar/utils/telemetry.py` layer. SecretStr masking does not make arbitrary debug response bodies safe to share. `-v` is INFO (one redacted line per Science Platform HTTP response) and `-vv` or more is DEBUG; the `vosfs` and `fss_cli` loggers follow the same level and sinks.
 - `canfar data` is a thin POSIX-shaped CLI over configured Storage Identifiers, plus reserved `local`; every operand is `IDENTIFIER:/PATH` (no bare local paths). Each subcommand's help ends with that syntax and the configured identifiers, and a usage error after a bare local path adds a `local:/PATH` hint. Python storage access is `canfar.storage.identifiers()` / `filesystem(identifier)`; do not recreate VOSpace functionality in CANFAR or expose dynamic identifier imports.
 - Remote storage uses its owning server's IDP independently of the active compute selection. Default `arc` and `vault` require CADC credentials even when compute uses SRCNet. Recursive removal and cross-source `mv` are unsupported; copy and verify before separately scoped removal.
-- `cryptography` 49+ publishes no Intel (x86_64) macOS wheels. Docs recommend only `uv tool install canfar --no-build-package cryptography` for Intel Macs (resolves 48.0.1; the receipt keeps the option for `uv tool upgrade`); `uv run pip` fails on uv-managed Python with `externally-managed-environment`. `authlib>=1.8.0` is a hard floor: older releases raise `httpx` rather than `httpx2` errors, escaping canfar's OIDC error handling.
+- `authlib>=1.8.0` is a hard floor: older releases raise `httpx` rather than `httpx2` errors, escaping canfar's OIDC error handling.
 
 ## Documentation and Presentations
 

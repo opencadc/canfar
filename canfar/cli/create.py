@@ -4,13 +4,12 @@ from __future__ import annotations
 
 import asyncio
 import warnings
-from typing import TYPE_CHECKING, Annotated, Any, get_args
+from typing import TYPE_CHECKING, Annotated, Any
 
 import typer
 from httpx2 import HTTPError
 from pydantic import ValidationError
 from rich.markup import escape
-from typer._click.types import IntRange
 from typer.core import TyperOption
 
 from canfar.cli import output
@@ -103,7 +102,10 @@ def _narrow(option: TyperOption, bounds: ResourceRange | None, maximum: int) -> 
         low, high = max(low, bounds.min), min(high, bounds.max)
         if low > high:
             low = high = 0
-    option.type = IntRange(min=low, max=high)
+    # Typer validates against parameter_info; help reads option.min/max.
+    info = option.type_descriptor.parameter_info
+    info.min = option.min = low
+    info.max = option.max = high
 
 
 def _with_default(text: str, bounds: ResourceRange | None) -> str:
@@ -212,11 +214,7 @@ def _render_create_result(
 def creation(  # noqa: PLR0917
     kind: Annotated[
         Creatable,
-        typer.Argument(
-            ...,
-            metavar="|".join(get_args(Creatable)),
-            help="Session Kind.",
-        ),
+        typer.Argument(..., help="Session Kind."),
     ],
     image: Annotated[
         str,

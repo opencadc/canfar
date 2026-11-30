@@ -56,6 +56,7 @@ unavailable on your server. For SRCNet or direct Python login, see
 
     from canfar.sessions import AsyncSession
 
+
     async def main() -> None:
         async with AsyncSession() as session:
             ids = await session.create(
@@ -66,6 +67,7 @@ unavailable on your server. For SRCNet or direct Python login, see
                 ram=4,
             )
             print(ids)
+
 
     if __name__ == "__main__":
         asyncio.run(main())
@@ -98,11 +100,13 @@ before continuing. Creation does not mean the application is ready.
 
     from canfar.sessions import AsyncSession
 
+
     async def main() -> None:
         async with AsyncSession() as session:
             ids = ["SESSION_ID"]
             print(await session.info(ids))
             await session.connect(ids)
+
 
     if __name__ == "__main__":
         asyncio.run(main())
@@ -133,11 +137,13 @@ it reaches `Running`. Run your analysis in the notebook before cleaning up.
 
     from canfar.sessions import AsyncSession
 
+
     async def main() -> None:
         async with AsyncSession() as session:
             ids = ["SESSION_ID"]
             print(await session.events(ids))
             print(await session.logs(ids))
+
 
     if __name__ == "__main__":
         asyncio.run(main())
@@ -174,10 +180,12 @@ Delete only the ID you created:
 
     from canfar.sessions import AsyncSession
 
+
     async def main() -> None:
         async with AsyncSession() as session:
             ids = ["SESSION_ID"]
             print(await session.destroy(ids))
+
 
     if __name__ == "__main__":
         asyncio.run(main())

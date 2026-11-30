@@ -45,10 +45,10 @@ To setup the development environment, simply run:
 ```bash
 uv python install 3.13
 uv venv --python 3.13
-uv sync --all-extras --dev
+uv sync --group dev --group docs
 ```
 
-These commands will install the Python version, create a virtual environment, and install all dependencies required for development.
+These commands install Python 3.13, create a virtual environment, and install the test runner, pre-commit, commitizen, and the documentation tools.
 
 !!! note "Alternative Tooling"
     While this project uses *uv* for dependency and virtual environment management, you are welcome to use other tools like *pip*, *conda*, or *virtualenv*. The `pyproject.toml` file contains all the necessary information for these tools to create a compatible environment.
@@ -56,12 +56,12 @@ These commands will install the Python version, create a virtual environment, an
 Skaha uses *pre-commit* to manage the development workflow. To install the pre-commit hooks, simply run:
 
 ```bash
-uv run pre-commit install --hook-type commit-msg
+uv run pre-commit install
 ```
 
 ### Contributing to Documentation
 
-To contribute to the documentation, you first need to set up the project as described in the "Set Up Your Development Environment" section. The command `uv sync --all-extras --dev` will install all necessary dependencies, including the ones for building the documentation.
+To contribute to the documentation, you first need to set up the project as described in the "Set Up Your Development Environment" section. `uv sync --group dev --group docs` installs the documentation tools.
 
 Once the dependencies are installed, you can build and serve the documentation locally by running:
 

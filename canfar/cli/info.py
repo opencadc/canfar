@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import asyncio
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Annotated, Any
 
 import humanize
@@ -40,7 +40,7 @@ def _format(field: str, value: Any) -> str:
     if field == "startTime" and isinstance(value, datetime):
         return humanize.naturaltime(value)
     if field == "expiryTime" and isinstance(value, datetime):
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         return humanize.precisedelta(value - now, minimum_unit="hours")
     return str(value)
 

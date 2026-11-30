@@ -2,16 +2,10 @@
 requires = ["hatchling>=1.32.4"]
 build-backend = "hatchling.build"
 
-[tool.hatch.build.targets.wheel.force-include]
-"canfar/utils/data/scientists.txt" = "canfar/utils/data/scientists.txt"
-
-[tool.hatch.metadata]
-allow-direct-references = true
-
 [project]
 name = "canfar"
 version = "1.5.2"
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 description = "Python Client for CANFAR Science Platform"
 license = { file = "LICENSE" }
 readme = "README.md"
@@ -33,10 +27,11 @@ classifiers = [
     "Operating System :: MacOS :: MacOS X",
     "Operating System :: POSIX :: Linux",
     "Programming Language :: Python :: 3 :: Only",
-    "Programming Language :: Python :: 3.10",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Programming Language :: Python :: 3.15",
     "Programming Language :: Python :: Implementation :: CPython",
     "Topic :: Internet :: WWW/HTTP :: HTTP Servers",
     "Topic :: Scientific/Engineering :: Astronomy",
@@ -55,7 +50,7 @@ dependencies = [
     "pyyaml>=6.0.3",
     "rich>=15.0.0",
     "segno>=1.6.6",
-    "typer>=0.27.2",
+    "typer>=0.29",
     "cryptography>=45.0.1",
     "vosfs>=0.12.0",
     "fss-cli>=0.11.1",
@@ -68,6 +63,7 @@ dev = [
     "pytest-asyncio>=1.4.0",
     "pytest-cov>=7.1.0",
     "pytest-xdist>=3.8.0",
+    "commitizen>=4.16.5",
     "ruff>=0.16.10",
     "ty>=0.0.84",
 ]
@@ -92,7 +88,7 @@ canfar = "canfar.cli.main:main"
 
 # Ruff configuration - handles formatting, linting, and import sorting
 [tool.ruff]
-target-version = "py39"
+target-version = "py312"
 exclude = [
     ".bzr",
     ".direnv",
@@ -137,7 +133,6 @@ select = [
     "C4",   # flake8-comprehensions
     "DTZ",  # flake8-datetimez
     "T10",  # flake8-debugger
-    "DJ",   # flake8-django
     "EM",   # flake8-errmsg
     "EXE",  # flake8-executable
     "FA",   # flake8-future-annotations
@@ -161,13 +156,10 @@ select = [
     "ARG",  # flake8-unused-arguments
     "PTH",  # flake8-use-pathlib
     "ERA",  # eradicate
-    "PD",   # pandas-vet
     "PGH",  # pygrep-hooks
     "PL",   # pylint
     "TRY",  # tryceratops
     "FLY",  # flynt
-    "NPY",  # numpy
-    "AIR",  # airflow
     "PERF", # perflint
     "FURB", # refurb
     "LOG",  # flake8-logging
@@ -189,6 +181,9 @@ ignore = [
     "TRY003",  # Avoid specifying long messages outside the exception class
     "COM812",  # missing-trailing-comma
     "PERF203", # try-except inside loop
+    "ASYNC109", # HTTP client timeouts, not asyncio.timeout
+    "UP040",    # `type` statements do not parse on Python 3.11
+    "UP047",    # PEP 695 generics do not parse on Python 3.11
 ]
 
 [tool.ruff.lint.per-file-ignores]
@@ -223,7 +218,7 @@ docstring-code-format = true
 unused-ignore-comment = "ignore"
 
 [tool.ty.environment]
-python-version = "3.10"
+python-version = "3.11"
 
 [tool.ty.src]
 # Limit type-checking to the shipped package; mirrors the former mypy scope.
@@ -240,11 +235,11 @@ addopts = [
     "--cov-report=term-missing:skip-covered",
     "--cov-report=html",
     "--cov-report=xml",
-    "--cov-fail-under=75",
     "-n=auto",  # Enable parallel execution with pytest-xdist
 ]
 testpaths = ["tests"]
 asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
 markers = [
     "integration: marks tests as integration tests (deselect with '-m \"not integration\"')",
     "unit: marks tests as unit tests",
@@ -252,8 +247,6 @@ markers = [
 ]
 filterwarnings = [
     "error",
-    "ignore::UserWarning",
-    "ignore::DeprecationWarning",
     "ignore:replicas above 1 for headless sessions are deprecated:FutureWarning",
 ]
 

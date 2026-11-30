@@ -108,6 +108,7 @@ From Python, `kind="batch"` returns a list with one ID:
 
     from canfar.sessions import AsyncSession
 
+
     async def main() -> None:
         async with AsyncSession() as session:
             ids = await session.create(
@@ -123,6 +124,7 @@ From Python, `kind="batch"` returns a list with one ID:
             )
             print(await session.info(ids))
             print(await session.logs(ids, replica=1))
+
 
     if __name__ == "__main__":
         asyncio.run(main())
@@ -287,6 +289,7 @@ do not wait for `Running`; inspect status and events separately:
 
     from canfar.sessions import AsyncSession
 
+
     async def main() -> None:
         async with AsyncSession() as session:
             ids = await session.create(
@@ -301,6 +304,7 @@ do not wait for `Running`; inspect status and events separately:
             if ids:
                 print(await session.info(ids))
                 print(await session.events(ids))
+
 
     if __name__ == "__main__":
         asyncio.run(main())

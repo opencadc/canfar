@@ -40,6 +40,7 @@ print(list(distributed.chunk(items, replica=4, total=4)))
 ```python
 # Inside a batch replica, omit replica/total to read them from the environment
 from canfar.helpers import distributed
+
 work = list(range(1000))
 for item in distributed.chunk(work):
     process(item)

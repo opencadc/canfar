@@ -79,7 +79,7 @@ async def _interactive_device_flow(
                     poll_task,
                     timeout=challenge.expires_in + 5,
                 )
-            except asyncio.TimeoutError:
+            except TimeoutError:
                 msg = "Device flow timed out"
                 raise TimeoutError(msg) from None
     finally:
