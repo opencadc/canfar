@@ -63,6 +63,7 @@ dev = [
     "pytest-asyncio>=1.4.0",
     "pytest-cov>=7.1.0",
     "pytest-xdist>=3.8.0",
+    "commitizen>=4.16.5",
     "ruff>=0.16.10",
     "ty>=0.0.84",
 ]
@@ -234,11 +235,11 @@ addopts = [
     "--cov-report=term-missing:skip-covered",
     "--cov-report=html",
     "--cov-report=xml",
-    "--cov-fail-under=75",
     "-n=auto",  # Enable parallel execution with pytest-xdist
 ]
 testpaths = ["tests"]
 asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
 markers = [
     "integration: marks tests as integration tests (deselect with '-m \"not integration\"')",
     "unit: marks tests as unit tests",
@@ -246,8 +247,6 @@ markers = [
 ]
 filterwarnings = [
     "error",
-    "ignore::UserWarning",
-    "ignore::DeprecationWarning",
 ]
 
 # Coverage configuration

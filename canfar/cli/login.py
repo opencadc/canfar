@@ -53,14 +53,15 @@ def _live_output(console: Console) -> Generator[None, None, None]:
     A live view redraws by moving the cursor up its own lines, so it must not
     be wider than the terminal.
     """
-    width = console.width
+    width, height = console.size
     if console.is_terminal:
-        console.width = min(width, Console(stderr=True).width)
+        terminal_width = Console(stderr=True).size.width
+        console.size = (min(width, terminal_width), height)
     try:
         with logs_through(console):
             yield
     finally:
-        console.width = width
+        console.size = (width, height)
 
 
 def _discover_live(
