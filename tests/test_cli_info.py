@@ -1,6 +1,6 @@
 """Tests for the info CLI module."""
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from unittest.mock import AsyncMock, MagicMock, patch
 
 from typer.testing import CliRunner
@@ -22,7 +22,7 @@ class TestInfoCLI:
         assert _format("any", []) == "[italic]Unknown[/italic]"
         assert _format("other", "value") == "value"
 
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         # humanize.naturaltime output varies, but usually contains "ago" or "now"
         assert isinstance(_format("startTime", now), str)
 

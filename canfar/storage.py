@@ -19,7 +19,7 @@ from canfar.models.config import Configuration
 from canfar.models.http import LOCAL
 
 if TYPE_CHECKING:
-    from collections.abc import AsyncIterator
+    from collections.abc import AsyncGenerator
     from pathlib import Path
 
     from fss_cli import AsyncFilesystemSource
@@ -157,7 +157,7 @@ def _vospace(identifier: str) -> AsyncFilesystemSource:
     """
 
     @asynccontextmanager
-    async def source() -> AsyncIterator[AbstractFileSystem]:
+    async def source() -> AsyncGenerator[AbstractFileSystem, None]:
         endpoint, credential = await _resolve(identifier)
         filesystem = _build(endpoint, credential, asynchronous=True)
         try:
@@ -169,7 +169,7 @@ def _vospace(identifier: str) -> AsyncFilesystemSource:
 
 
 @asynccontextmanager
-async def _local() -> AsyncIterator[AbstractFileSystem]:
+async def _local() -> AsyncGenerator[AbstractFileSystem, None]:
     """Yield a fresh asynchronous wrapper around the local filesystem.
 
     Yields:

@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import getpass
 import logging
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
@@ -59,7 +59,7 @@ def assert_valid_dates(
     Raises:
         CertificateError: If certificate is expired or not yet valid.
     """
-    now_utc = datetime.now(timezone.utc)
+    now_utc = datetime.now(UTC)
     if valid_from > now_utc:
         msg = (
             f"Certificate {destination} valid from {valid_from.isoformat()} "

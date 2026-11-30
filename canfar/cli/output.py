@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 import sys
-from enum import Enum
+from enum import StrEnum
 from typing import TYPE_CHECKING, Any, NoReturn
 
 import yaml
@@ -38,7 +38,7 @@ OUTPUT_CONFLICT_EXIT_CODE = 2
 """Exit code for conflicting machine output flags."""
 
 
-class OutputMode(str, Enum):
+class OutputMode(StrEnum):
     """Supported CLI output modes."""
 
     HUMAN = "human"

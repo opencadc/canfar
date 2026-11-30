@@ -93,7 +93,7 @@ canfar = "canfar.cli.main:main"
 
 # Ruff configuration - handles formatting, linting, and import sorting
 [tool.ruff]
-target-version = "py39"
+target-version = "py312"
 exclude = [
     ".bzr",
     ".direnv",
@@ -138,7 +138,6 @@ select = [
     "C4",   # flake8-comprehensions
     "DTZ",  # flake8-datetimez
     "T10",  # flake8-debugger
-    "DJ",   # flake8-django
     "EM",   # flake8-errmsg
     "EXE",  # flake8-executable
     "FA",   # flake8-future-annotations
@@ -162,13 +161,10 @@ select = [
     "ARG",  # flake8-unused-arguments
     "PTH",  # flake8-use-pathlib
     "ERA",  # eradicate
-    "PD",   # pandas-vet
     "PGH",  # pygrep-hooks
     "PL",   # pylint
     "TRY",  # tryceratops
     "FLY",  # flynt
-    "NPY",  # numpy
-    "AIR",  # airflow
     "PERF", # perflint
     "FURB", # refurb
     "LOG",  # flake8-logging
@@ -190,6 +186,9 @@ ignore = [
     "TRY003",  # Avoid specifying long messages outside the exception class
     "COM812",  # missing-trailing-comma
     "PERF203", # try-except inside loop
+    "ASYNC109", # HTTP client timeouts, not asyncio.timeout
+    "UP040",    # `type` statements do not parse on Python 3.11
+    "UP047",    # PEP 695 generics do not parse on Python 3.11
 ]
 
 [tool.ruff.lint.per-file-ignores]

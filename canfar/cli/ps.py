@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import asyncio
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Annotated, get_args
 
 import humanize
@@ -70,7 +70,7 @@ def _sanitize_sessions(
         anomalies.extend(session.anomalies)
 
     sessions.sort(
-        key=lambda item: item.startTime or datetime.max.replace(tzinfo=timezone.utc)
+        key=lambda item: item.startTime or datetime.max.replace(tzinfo=UTC)
     )
     return sessions, anomalies
 
@@ -88,7 +88,7 @@ def _session_table(sessions: list[FetchResponse]) -> Table:
     for session in sessions:
         created = "unknown"
         if session.startTime:
-            uptime = datetime.now(timezone.utc) - session.startTime
+            uptime = datetime.now(UTC) - session.startTime
             created = humanize.naturaldelta(uptime)
         table.add_row(
             session.id,

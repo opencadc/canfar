@@ -9,8 +9,8 @@ import os
 import sys
 import threading
 from contextlib import contextmanager, suppress
-from datetime import datetime, timezone
-from enum import Enum
+from datetime import UTC, datetime
+from enum import StrEnum
 from pathlib import Path
 from typing import TYPE_CHECKING
 from urllib.parse import urlsplit, urlunsplit
@@ -22,7 +22,7 @@ from rich.traceback import install as install_rich_traceback
 from canfar.errors import ErrorCode, LoggingEnvironmentError, StructuredError
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Iterator
+    from collections.abc import Callable, Generator
 
 LOGGER_NAME = "canfar"
 LIBRARY_LOGGER_NAMES = ("vosfs", "fss_cli")
@@ -35,7 +35,7 @@ MAX_LOGFILE_COUNT = 10
 LOG_LEVEL_ENV_VAR = "CANFAR_LOGLEVEL"
 
 
-class LoggingLevel(str, Enum):
+class LoggingLevel(StrEnum):
     """Logging levels accepted by the CLI and CANFAR environment policy."""
 
     CRITICAL = "critical"
@@ -135,7 +135,7 @@ class _JSONLinesFormatter(logging.Formatter):
     """Format one logging event as one UTF-8 JSON object."""
 
     def format(self, record: logging.LogRecord) -> str:
-        timestamp = datetime.fromtimestamp(record.created, timezone.utc)
+        timestamp = datetime.fromtimestamp(record.created, UTC)
         payload: dict[str, object] = {
             "timestamp": timestamp.isoformat(timespec="milliseconds").replace(
                 "+00:00", "Z"
@@ -231,7 +231,7 @@ def _file_handler(
 
 
 @contextmanager
-def logs_through(console: Console) -> Iterator[None]:
+def logs_through(console: Console) -> Generator[None, None, None]:
     """Write CANFAR's stderr log records through ``console`` for a while.
 
     A Rich live display on ``console`` stays intact only when everything else

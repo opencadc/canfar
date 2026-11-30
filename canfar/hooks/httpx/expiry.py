@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import logging
 from functools import partial
-from typing import TYPE_CHECKING, Callable
+from typing import TYPE_CHECKING
 
 from canfar.auth import x509
 from canfar.exceptions.context import AuthExpiredError
@@ -12,7 +12,7 @@ from canfar.exceptions.context import AuthExpiredError
 log = logging.getLogger(__name__)
 
 if TYPE_CHECKING:
-    from collections.abc import Awaitable
+    from collections.abc import Awaitable, Callable
 
     from httpx2 import Request
 

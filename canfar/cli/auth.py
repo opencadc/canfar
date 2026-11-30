@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Annotated
 
 import humanize
@@ -67,7 +67,7 @@ def _format_expiry(expiry: float | None) -> str:
     """
     if expiry is None:
         return "N/A"
-    when = datetime.fromtimestamp(expiry, tz=timezone.utc)
+    when = datetime.fromtimestamp(expiry, tz=UTC)
     return humanize.naturaltime(when)
 
 

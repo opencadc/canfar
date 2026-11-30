@@ -30,7 +30,7 @@ from canfar.utils.console import emit_cli_active_server_banner, get_console
 from canfar.utils.logging import get_logger, logs_through
 
 if TYPE_CHECKING:
-    from collections.abc import Iterator
+    from collections.abc import Generator
 
     from canfar.models.http import Server
 
@@ -47,7 +47,7 @@ def _retry_command(idp: str, *, dev: bool, timeout: int) -> str | None:
 
 
 @contextmanager
-def _live_output(console: Console) -> Iterator[None]:
+def _live_output(console: Console) -> Generator[None, None, None]:
     """Fit ``console`` to the terminal and send log records through it.
 
     A live view redraws by moving the cursor up its own lines, so it must not

@@ -21,7 +21,7 @@ from canfar.models.registry import (
 from canfar.utils import discover
 
 if TYPE_CHECKING:
-    from collections.abc import AsyncIterator, Awaitable, Callable
+    from collections.abc import AsyncGenerator, Awaitable, Callable
 
 log = logging.getLogger(__name__)
 
@@ -117,7 +117,7 @@ async def evidence(
 @asynccontextmanager
 async def reachability(
     timeout: int,
-) -> AsyncIterator[Callable[[RegistryResource], Awaitable[RegistryResource]]]:
+) -> AsyncGenerator[Callable[[RegistryResource], Awaitable[RegistryResource]], None]:
     """Open one HTTP client that checks Science Platform reachability.
 
     Args:
