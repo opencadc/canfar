@@ -36,6 +36,7 @@ print(list(distributed.chunk(items, replica=4, total=4)))
 ```python
 # Inside CANFAR container replicas, you can omit replica/total and read from env
 from canfar.helpers import distributed
+
 work = list(range(1000))
 for item in distributed.chunk(work):
     process(item)

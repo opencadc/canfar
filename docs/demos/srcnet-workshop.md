@@ -208,8 +208,9 @@ Every worker reads that same file. Adapt this worker fragment with your own
 from canfar.helpers import distributed
 import json
 from pathlib import Path
+
 # Assume your analysis logic is in this function
-from your_code import run_analysis 
+from your_code import run_analysis
 
 # 1. Read the same saved input list in every worker
 all_files = json.loads(Path("/arc/projects/PROJECT/run/manifest.json").read_text())

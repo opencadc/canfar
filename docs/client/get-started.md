@@ -91,8 +91,10 @@ when prompted by your identity provider.
     import asyncio
     import canfar
 
+
     async def main() -> None:
         assert await canfar.alogin("srcnet") is True
+
 
     if __name__ == "__main__":
         asyncio.run(main())

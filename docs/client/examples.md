@@ -53,6 +53,7 @@ for a fixed resource request:
 
     from canfar.sessions import AsyncSession
 
+
     async def main() -> None:
         async with AsyncSession() as session:
             ids = await session.create(
@@ -65,6 +66,7 @@ for a fixed resource request:
             print(ids)  # list[str]
             if ids:
                 await session.connect(ids)
+
 
     if __name__ == "__main__":
         asyncio.run(main())
@@ -105,6 +107,7 @@ for headless Sessions:
 
     from canfar.sessions import AsyncSession
 
+
     async def main() -> None:
         async with AsyncSession() as session:
             ids = await session.create(
@@ -117,6 +120,7 @@ for headless Sessions:
                 replicas=3,
             )
             print(ids)  # successful Session IDs only
+
 
     if __name__ == "__main__":
         asyncio.run(main())
@@ -148,11 +152,13 @@ replicas fail, it returns `[]`.
 
     from canfar.sessions import AsyncSession
 
+
     async def main() -> None:
         async with AsyncSession() as session:
             all_sessions = await session.fetch()
             running = await session.fetch(kind="notebook", status="Running")
             print(len(all_sessions), running)
+
 
     if __name__ == "__main__":
         asyncio.run(main())
@@ -175,9 +181,9 @@ Supported kind values are `desktop`, `notebook`, `carta`, `headless`, `firefly`,
 
     with Session() as session:
         ids = ["session-id"]
-        details = session.info(ids)       # list[dict[str, Any]]
-        events = session.events(ids)      # list[dict[str, str]]
-        logs = session.logs(ids)          # dict[str, str]
+        details = session.info(ids)  # list[dict[str, Any]]
+        events = session.events(ids)  # list[dict[str, str]]
+        logs = session.logs(ids)  # dict[str, str]
         print(details, events, logs)
     ```
 
@@ -188,13 +194,15 @@ Supported kind values are `desktop`, `notebook`, `carta`, `headless`, `firefly`,
 
     from canfar.sessions import AsyncSession
 
+
     async def main() -> None:
         async with AsyncSession() as session:
             ids = ["session-id"]
-            details = await session.info(ids)       # list[dict[str, Any]]
-            events = await session.events(ids)      # list[dict[str, str]]
-            logs = await session.logs(ids)          # dict[str, str]
+            details = await session.info(ids)  # list[dict[str, Any]]
+            events = await session.events(ids)  # list[dict[str, str]]
+            logs = await session.logs(ids)  # dict[str, str]
             print(details, events, logs)
+
 
     if __name__ == "__main__":
         asyncio.run(main())
@@ -239,6 +247,7 @@ filters after `prefix` in `destroy_with()` are keyword-only:
 
     from canfar.sessions import AsyncSession
 
+
     async def main() -> None:
         async with AsyncSession() as session:
             print(await session.destroy("session-id"))
@@ -249,6 +258,7 @@ filters after `prefix` in `destroy_with()` are keyword-only:
                     status="Completed",
                 )
             )
+
 
     if __name__ == "__main__":
         asyncio.run(main())

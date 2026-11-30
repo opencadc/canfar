@@ -213,9 +213,7 @@ def test_inspect_happy_path() -> None:
         assert "expiry" in result
         assert Path(result["path"]).resolve() == cert_path.resolve()
         assert isinstance(result["expiry"], float)
-        assert (
-            result["expiry"] > dt.datetime.now(dt.UTC).timestamp()
-        )
+        assert result["expiry"] > dt.datetime.now(dt.UTC).timestamp()
 
 
 # --- Tests for canfar.auth.x509.authenticate_credential --- #

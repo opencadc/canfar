@@ -69,9 +69,7 @@ def _sanitize_sessions(
         sessions.append(session)
         anomalies.extend(session.anomalies)
 
-    sessions.sort(
-        key=lambda item: item.startTime or datetime.max.replace(tzinfo=UTC)
-    )
+    sessions.sort(key=lambda item: item.startTime or datetime.max.replace(tzinfo=UTC))
     return sessions, anomalies
 
 

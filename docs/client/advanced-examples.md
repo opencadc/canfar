@@ -63,10 +63,15 @@ if not inputs:
 run.mkdir(parents=True, exist_ok=False)
 (run / "results").mkdir()
 (run / "manifest.json").write_text(json.dumps(inputs, indent=2))
-(run / "run.json").write_text(json.dumps({
-    "image": os.environ["CANFAR_WORKFLOW_IMAGE"],
-    "input_count": len(inputs),
-}, indent=2))
+(run / "run.json").write_text(
+    json.dumps(
+        {
+            "image": os.environ["CANFAR_WORKFLOW_IMAGE"],
+            "input_count": len(inputs),
+        },
+        indent=2,
+    )
+)
 print(f"Recorded {len(inputs)} inputs in {run}")
 ```
 
@@ -102,15 +107,20 @@ for index, source in chunk(list(enumerate(inputs))):
     target = run / "results" / f"{index:06d}.json"
     if target.exists():
         previous = json.loads(target.read_text())
-        if previous["input"] != source or "axes" not in previous or "object" not in previous:
+        if (
+            previous["input"] != source
+            or "axes" not in previous
+            or "object" not in previous
+        ):
             raise RuntimeError(f"Invalid existing result: {target}")
         continue
     header = fits.getheader(source)
     result = {
         "input": source,
         "object": str(header.get("OBJECT", "")),
-        "axes": [header.get(f"NAXIS{i}", 0)
-                 for i in range(1, header.get("NAXIS", 0) + 1)],
+        "axes": [
+            header.get(f"NAXIS{i}", 0) for i in range(1, header.get("NAXIS", 0) + 1)
+        ],
     }
     temporary = target.with_suffix(".tmp")
     temporary.write_text(json.dumps(result))
@@ -159,8 +169,8 @@ from canfar.sessions import Session
 
 run = Path(os.environ["RUN_DIR"])
 settings = json.loads((run / "run.json").read_text())
-attempt = sys.argv[1]                 # e.g. attempt-001
-replicas = int(sys.argv[2])            # start with 1
+attempt = sys.argv[1]  # e.g. attempt-001
+replicas = int(sys.argv[2])  # start with 1
 record = run / f"{attempt}.json"
 name = f"{run.name}-{attempt}"
 terminal = {"Completed", "Succeeded", "Error", "Failed"}
@@ -199,9 +209,7 @@ with record.open("x") as saved, Session() as session:
         "events": session.events(ids),
         "logs": session.logs(ids),
     }
-    (run / f"{attempt}-diagnostics.json").write_text(
-        json.dumps(diagnostics, indent=2)
-    )
+    (run / f"{attempt}-diagnostics.json").write_text(json.dumps(diagnostics, indent=2))
 ```
 
 Use paths without whitespace for this example's worker command. Submit a
