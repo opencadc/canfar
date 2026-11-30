@@ -47,7 +47,7 @@ Agent shells may set `NO_COLOR=1`, `FORCE_COLOR=0`, and `TERM=dumb`, which fail 
 
 ### Private launch credential check
 
-`.cursor/skills/verify-private-registry-launch/SKILL.md` enumerates `Session.create` over saved credentials, `CANFAR_REGISTRY__USERNAME` / `CANFAR_REGISTRY__SECRET`, and a public launch. Run it when changing `registry_headers`, `registry_credential`, or `env_credential`. Before any commit, `pre-commit run --all-files` and `pytest tests -m "not slow"` must both exit 0.
+`tests/test_private_registry_launch.py` enumerates `Session.create` over saved credentials, `CANFAR_REGISTRY__USERNAME` / `CANFAR_REGISTRY__SECRET`, and a public launch. Run it when changing `registry_headers`, `registry_credential`, or `env_credential`. Before any commit, `pre-commit run --all-files` and `pytest tests -m "not slow"` must both exit 0.
 
 ### Issue tracker
 
