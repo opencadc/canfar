@@ -1,4 +1,3 @@
---8<-- "SECURITY.md"
 # Security
 
 Please report security vulnerabilities privately rather than opening a public
@@ -9,5 +8,5 @@ secrets or personal data in the report.
 We will acknowledge reports and coordinate a fix and disclosure timeline. Keep
 CANFAR and its dependencies up to date while a report is being assessed.
 
-See the repository's [security policy](https://github.com/opencadc/canfar/blob/main/SECURITY.md)
+See the repository's [security policy](https://github.com/opencadc/.github/blob/main/SECURITY.md)
 for the canonical contact and policy text.
