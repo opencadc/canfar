@@ -49,7 +49,6 @@ def _parse_environment(env: list[str] | None) -> dict[str, Any]:
     return environment
 
 
-# Client bounds from ``CreateRequest``; saved Server limits narrow the first three.
 _MAX_CORES = maximum(CreateRequest, "cores")
 _MAX_RAM_GB = maximum(CreateRequest, "ram")
 _MAX_GPUS = maximum(CreateRequest, "gpus")

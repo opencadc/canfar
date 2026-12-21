@@ -29,7 +29,7 @@ LIBRARY_LOGGER_NAMES = ("vosfs", "fss_cli")
 """Storage libraries behind ``canfar data`` whose records follow CANFAR's level."""
 _LOCK = threading.Lock()
 
-MAX_LOGFILE_SIZE = 10 * 1024 * 1024  # 10MB
+MAX_LOGFILE_SIZE = 10 * 1024 * 1024
 MAX_LOGFILE_COUNT = 10
 
 LOG_LEVEL_ENV_VAR = "CANFAR_LOGLEVEL"

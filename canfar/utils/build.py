@@ -24,9 +24,6 @@ def fetch_parameters(
     Returns:
         dict[str, Any]: Serialized fetch parameters with ``None`` fields omitted.
     """
-    # Kind is an alias for type in the API.
-    # It is renamed as kind to avoid conflicts with the built-in type function.
-    # by_alias=true, returns, {"type": "headless"} instead of {"kind": "headless"}
     return FetchRequest(kind=kind, status=status).model_dump(  # ty: ignore[unknown-argument]
         exclude_none=True, by_alias=True
     )

@@ -401,7 +401,6 @@ def main() -> None:
     try:
         cli()
     except Exception as err:
-        # The HTTP authentication hook is imported only by commands that use it.
         from canfar.hooks.httpx.auth import AuthenticationError  # noqa: PLC0415
 
         config_path = config_model.CONFIG_PATH

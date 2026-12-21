@@ -125,14 +125,12 @@ class TestServer:
 
     def test_name_validation(self) -> None:
         """Test name field validation."""
-        # Valid names
         server = Server(name="Valid Name")
         assert server.name == "Valid Name"
 
         server = Server(name="A" * 256)  # Max length
         assert len(server.name) == 256
 
-        # Invalid names
         with pytest.raises(ValidationError):
             Server(name="")  # Empty string
 
@@ -141,14 +139,12 @@ class TestServer:
 
     def test_uri_validation(self) -> None:
         """Test URI field validation."""
-        # Valid URIs
         server = Server(uri="ivo://example.com/service")
         assert str(server.uri) == "ivo://example.com/service"
 
         server = Server(uri="https://example.com/path")
         assert str(server.uri) == "https://example.com/path"
 
-        # Invalid URIs
         with pytest.raises(ValidationError):
             Server(uri="not-a-valid-uri")
 
@@ -157,14 +153,12 @@ class TestServer:
 
     def test_url_validation(self) -> None:
         """Test URL field validation."""
-        # Valid URLs
         server = Server(url="https://example.com")
         assert str(server.url) == "https://example.com/"  # pydantic adds trailing slash
 
         server = Server(url="http://localhost:8080/path")
         assert str(server.url) == "http://localhost:8080/path"
 
-        # Invalid URLs
         with pytest.raises(ValidationError):
             Server(url="not-a-valid-url")
 
@@ -173,7 +167,6 @@ class TestServer:
 
     def test_version_validation(self) -> None:
         """Test version field validation."""
-        # Valid versions
         server = Server(version="v0")
         assert server.version == "v0"
 
@@ -186,7 +179,6 @@ class TestServer:
         server = Server(version="v9999999")  # Max length test
         assert server.version == "v9999999"
 
-        # Invalid versions
         with pytest.raises(ValidationError):
             Server(version="1")  # Missing 'v' prefix
 
@@ -201,28 +193,23 @@ class TestServer:
 
     def test_model_config_settings(self) -> None:
         """Test model configuration settings."""
-        # Test that extra fields are forbidden
         with pytest.raises(ValidationError):
             Server(invalid_field="value")
 
-        # Test string stripping
         server = Server(name="  Trimmed Name  ")
         assert server.name == "Trimmed Name"
 
     def test_examples_from_field_definitions(self) -> None:
         """Test that examples from field definitions work."""
-        # Test examples from name field
         server = Server(name="SRCnet-Sweden")
         assert server.name == "SRCnet-Sweden"
 
         server = Server(name="SRCnet-UK-CAM")
         assert server.name == "SRCnet-UK-CAM"
 
-        # Test examples from URI field
         server = Server(uri="ivo://swesrc.chalmers.se/skaha")
         assert str(server.uri) == "ivo://swesrc.chalmers.se/skaha"
 
-        # Test examples from URL field
         server = Server(url="https://services.swesrc.chalmers.se/skaha")
         assert str(server.url) == "https://services.swesrc.chalmers.se/skaha"
 

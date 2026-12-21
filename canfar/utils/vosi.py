@@ -5,20 +5,16 @@ from typing import TypedDict, cast
 
 from defusedxml import ElementTree
 
-# --- Constants & helpers ------------------------------------------------------
-
 LEGACY_SESSIONS_STDID = "vos://cadc.nrc.ca~vospace/CADC/std/Proc#sessions-1.0"
 PLATFORM_PREFIX = "http://www.opencadc.org/std/platform#session-"
 VOSPACE_NODES_STDID = "ivo://ivoa.net/std/VOSpace/v2.0#nodes"
 _XSI_TYPE = "{http://www.w3.org/2001/XMLSchema-instance}type"
 
-# Auth mode rename map
 AUTH_RENAME = {
     "token": "oidc",
     "tls-with-certificate": "x509",
 }
 
-# Preferred ordering (after rename)
 AUTH_PRIORITY = {
     "x509": 0,
     "oidc": 1,
@@ -59,7 +55,7 @@ def _split_base_and_version_from_url(url: str) -> tuple[str, str | None]:
         or None if a '/vN' segment is not present.
     """
     u = (url or "").strip()
-    u = re.sub(r"\s+", "", u)  # guard against accidental newlines/whitespace
+    u = re.sub(r"\s+", "", u)
     u = u.rstrip("/")
     m = _VSEG_RE.search(u)
     if not m:
@@ -132,15 +128,7 @@ def capabilities(  # noqa: PLR0912 too many branches (clarity)
         xml: A VOSI capabilities XML payload.
 
     Returns:
-        A list of dictionaries of the form:
-        [
-            {
-                "baseurl": str,
-                "version": Optional[str],
-                "auth_modes": List[str],
-            },
-            ...
-        ]
+        One ``Capability`` per base URL and version, latest version first.
     """
     if not xml.strip():
         return []

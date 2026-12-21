@@ -103,10 +103,9 @@ class HTTPClient(BaseSettings):
         env_prefix="CANFAR_",
         env_nested_delimiter="__",
         case_sensitive=False,
-        extra="ignore",  # Allow extra fields for config composition
+        extra="ignore",
     )
 
-    # Runtime/environment variable settings
     token: SecretStr | None = Field(
         None,
         title="Runtime Authentication Token",
@@ -157,14 +156,12 @@ class HTTPClient(BaseSettings):
         description="Install response hooks that raise HTTP status errors.",
         exclude=True,
     )
-    # Composed configuration object
     config: Configuration = Field(
         default_factory=Configuration,
         title="Configuration Object",
         description="The configuration object for the client.",
     )
 
-    # Private attributes
     _client: Client | None = PrivateAttr(default=None)
     _asynclient: AsyncClient | None = PrivateAttr(default=None)
     _refresh_lock: asyncio.Lock = PrivateAttr(default_factory=asyncio.Lock)
@@ -191,7 +188,6 @@ class HTTPClient(BaseSettings):
         """Return the caller-owned httpx2 transport, if one was injected."""
         return self._transport
 
-    # Client Properties
     @property
     def client(self) -> Client:
         """Get the synchronous HTTPX2 Client.
@@ -247,7 +243,7 @@ class HTTPClient(BaseSettings):
             log.warning("Both runtime token and certificate values provided.")
             log.warning("Runtime token takes precedence over certificate.")
             log.warning("Certificate will be ignored in favor of the token.")
-            self.certificate = None  # Nullify certificate to ensure token is used
+            self.certificate = None
 
         if self.uses_runtime_credentials and not self.url:
             msg = "Server URL must be provided when using runtime credentials."
@@ -567,7 +563,6 @@ class HTTPClient(BaseSettings):
             headers["X-Skaha-Authentication-Type"] = "X509"
         return headers
 
-    # Context Manager Methods
     def __enter__(self) -> Self:
         """Sync context manager entry."""
         return self

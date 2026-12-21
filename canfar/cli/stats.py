@@ -21,7 +21,6 @@ def get_stats() -> None:
         async with AsyncSession() as session:
             data = await session.stats()
 
-        # Main table
         table = Table(
             title="CANFAR Platform Load",
             box=box.SIMPLE,
@@ -32,7 +31,6 @@ def get_stats() -> None:
         table.add_column("CPU", justify="center")
         table.add_column("RAM", justify="center")
 
-        # Nested table for Cores
         cores = data.get("cores", {})
         cores_table = Table(box=box.MINIMAL, show_header=False)
         cores_table.add_column("Metric", justify="left")
@@ -40,7 +38,6 @@ def get_stats() -> None:
         cores_table.add_row("Usage", f"{int(cores.get('requestedCPUCores', -1))}")
         cores_table.add_row("Total", f"{int(cores.get('cpuCoresAvailable', -1))}")
 
-        # Nested table for RAM
         ram = data.get("ram", {})
         ram_table = Table(box=box.MINIMAL, show_header=False)
         ram_table.add_column("Metric", justify="left")

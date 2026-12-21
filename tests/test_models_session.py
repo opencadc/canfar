@@ -24,9 +24,9 @@ class TestCreateSpec:
         assert spec.name == "test-session"
         assert spec.image == "images.canfar.net/skaha/terminal:1.1.1"
         assert spec.kind == "headless"
-        assert spec.cores is None  # default
-        assert spec.ram is None  # default
-        assert spec.replicas == 1  # default
+        assert spec.cores is None
+        assert spec.ram is None
+        assert spec.replicas == 1
         assert spec.gpus is None
         assert spec.cmd is None
         assert spec.args is None
@@ -50,7 +50,7 @@ class TestCreateSpec:
         )
 
         assert spec.name == "full-session"
-        assert spec.image == "images.canfar.net/custom/image:latest"  # Gets prefixed
+        assert spec.image == "images.canfar.net/custom/image:latest"
         assert spec.kind == "headless"
         assert spec.cores == 8
         assert spec.ram == 16
@@ -62,7 +62,6 @@ class TestCreateSpec:
 
     def test_cores_validation(self) -> None:
         """Test cores field validation."""
-        # Valid values
         spec = CreateRequest(name="test", image="skaha/test", kind="headless", cores=1)
         assert spec.cores == 1
 
@@ -71,7 +70,6 @@ class TestCreateSpec:
         )
         assert spec.cores == 256
 
-        # Invalid values
         with pytest.raises(ValidationError):
             CreateRequest(name="test", image="skaha/test", kind="headless", cores=0)
 
@@ -80,14 +78,12 @@ class TestCreateSpec:
 
     def test_ram_validation(self) -> None:
         """Test RAM field validation."""
-        # Valid values
         spec = CreateRequest(name="test", image="skaha/test", kind="headless", ram=1)
         assert spec.ram == 1
 
         spec = CreateRequest(name="test", image="skaha/test", kind="headless", ram=512)
         assert spec.ram == 512
 
-        # Invalid values
         with pytest.raises(ValidationError):
             CreateRequest(name="test", image="skaha/test", kind="headless", ram=0)
 
@@ -96,14 +92,12 @@ class TestCreateSpec:
 
     def test_gpus_validation(self) -> None:
         """Test GPUs field validation."""
-        # Valid values
         spec = CreateRequest(name="test", image="skaha/test", kind="headless", gpus=1)
         assert spec.gpus == 1
 
         spec = CreateRequest(name="test", image="skaha/test", kind="headless", gpus=28)
         assert spec.gpus == 28
 
-        # Invalid values
         with pytest.raises(ValidationError):
             CreateRequest(name="test", image="skaha/test", kind="headless", gpus=0)
 
@@ -112,7 +106,6 @@ class TestCreateSpec:
 
     def test_replicas_validation(self) -> None:
         """Test replicas field validation."""
-        # Valid values
         spec = CreateRequest(
             name="test", image="skaha/test", kind="headless", replicas=1
         )
@@ -123,7 +116,6 @@ class TestCreateSpec:
         )
         assert spec.replicas == 256
 
-        # Invalid values
         with pytest.raises(ValidationError):
             CreateRequest(name="test", image="skaha/test", kind="headless", replicas=0)
 
@@ -134,13 +126,11 @@ class TestCreateSpec:
 
     def test_kind_validation(self) -> None:
         """Test kind field validation."""
-        # Valid kinds
         valid_kinds = ["desktop", "notebook", "carta", "headless", "firefly"]
         for kind in valid_kinds:
             spec = CreateRequest(name="test", image="skaha/test", kind=kind)
             assert spec.kind == kind
 
-        # Invalid kind
         with pytest.raises(ValidationError):
             CreateRequest(name="test", image="skaha/test", kind="invalid")
 
@@ -164,13 +154,11 @@ class TestCreateSpec:
         non_headless_kinds = ["desktop", "notebook", "carta", "firefly"]
 
         for kind in non_headless_kinds:
-            # Test cmd restriction
             with pytest.raises(
                 ValidationError, match="cmd, args, env only allowed for headless"
             ):
                 CreateRequest(name="test", image="skaha/test", kind=kind, cmd="python")
 
-            # Test args restriction
             with pytest.raises(
                 ValidationError, match="cmd, args, env only allowed for headless"
             ):
@@ -178,7 +166,6 @@ class TestCreateSpec:
                     name="test", image="skaha/test", kind=kind, args="--verbose"
                 )
 
-            # Test env restriction
             with pytest.raises(
                 ValidationError, match="cmd, args, env only allowed for headless"
             ):
@@ -191,16 +178,14 @@ class TestCreateSpec:
         with warnings.catch_warnings(record=True) as w:
             warnings.simplefilter("always")
 
-            # Test firefly with ignored parameters
             CreateRequest(
                 name="test",
                 image="skaha/test",
                 kind="firefly",
-                cores=8,  # Should be ignored
-                ram=16,  # Should be ignored
+                cores=8,
+                ram=16,
             )
 
-            # Should have warnings about ignored parameters
             assert len(w) > 0
             assert "ignored for firefly sessions" in str(w[0].message)
 
@@ -221,7 +206,6 @@ class TestCreateSpec:
         """Test that kind field uses 'type' as serialization alias."""
         spec = CreateRequest(name="test", image="skaha/test", kind="headless")
 
-        # Test model dump with by_alias=True uses 'type' instead of 'kind'
         data = spec.model_dump(by_alias=True)
         assert "type" in data
         assert "kind" not in data
@@ -236,17 +220,14 @@ class TestCreateSpec:
         data = spec.model_dump()
         assert "replicas" not in data
 
-        # But should be accessible directly
         assert spec.replicas == 5
 
     def test_populate_by_name(self) -> None:
         """Test that model can be populated by field name or alias."""
-        # Using field name 'kind' (serialization_alias doesn't affect input)
         data = {"name": "test", "image": "skaha/test", "kind": "notebook"}
         spec = CreateRequest.model_validate(data)
         assert spec.kind == "notebook"
 
-        # Test that the model config allows populate_by_name
         assert spec.model_config["populate_by_name"] is True
 
 
@@ -262,43 +243,36 @@ class TestFetchSpec:
 
     def test_kind_validation(self) -> None:
         """Test kind field validation."""
-        # Valid kinds
         valid_kinds = ["desktop", "notebook", "carta", "headless", "firefly"]
         for kind in valid_kinds:
-            spec = FetchRequest(type=kind)  # Using alias
+            spec = FetchRequest(type=kind)
             assert spec.kind == kind
 
-        # None is also valid (default)
         spec = FetchRequest()
         assert spec.kind is None
 
     def test_status_validation(self) -> None:
         """Test status field validation."""
-        # Valid statuses
         valid_statuses = ["Pending", "Running", "Terminating", "Succeeded", "Error"]
         for status in valid_statuses:
             spec = FetchRequest(status=status)
             assert spec.status == status
 
-        # None is also valid (default)
         spec = FetchRequest()
         assert spec.status is None
 
     def test_kind_alias(self) -> None:
         """Test that kind field uses 'type' as alias."""
-        # Using alias 'type'
         data = {"type": "notebook"}
         spec = FetchRequest.model_validate(data)
         assert spec.kind == "notebook"
 
-        # Using field name 'kind' (with populate_by_name=True)
         data = {"kind": "notebook"}
         spec = FetchRequest.model_validate(data)
         assert spec.kind == "notebook"
 
     def test_populate_by_name(self) -> None:
         """Test that model can be populated by field name or alias."""
-        # Test with all fields using aliases
         data = {"type": "headless", "status": "Running"}
         spec = FetchRequest.model_validate(data)
         assert spec.kind == "headless"
@@ -308,33 +282,27 @@ class TestFetchSpec:
         """Test model configuration settings."""
         spec = FetchRequest()
 
-        # Test that validate_assignment is enabled
         spec.kind = "notebook"
         assert spec.kind == "notebook"
 
-        # Test that populate_by_name is enabled
         assert "populate_by_name" in spec.model_config
         assert spec.model_config["populate_by_name"] is True
 
     def test_image_validation_bare_names(self) -> None:
         """Test image validation for bare image names."""
-        # Bare image name without tag
         spec = CreateRequest(name="test", image="skaha/astroml", kind="headless")
         assert spec.image == "images.canfar.net/skaha/astroml:latest"
 
-        # Bare image name with tag
         spec = CreateRequest(name="test", image="skaha/astroml:v1.0", kind="headless")
         assert spec.image == "images.canfar.net/skaha/astroml:v1.0"
 
     def test_image_validation_canfar_registry(self) -> None:
         """Test image validation for CANFAR registry images."""
-        # Full CANFAR registry path without tag
         spec = CreateRequest(
             name="test", image="images.canfar.net/skaha/astroml", kind="headless"
         )
         assert spec.image == "images.canfar.net/skaha/astroml:latest"
 
-        # Full CANFAR registry path with tag
         spec = CreateRequest(
             name="test", image="images.canfar.net/skaha/astroml:v1.0", kind="headless"
         )
@@ -342,13 +310,11 @@ class TestFetchSpec:
 
     def test_image_validation_edge_cases(self) -> None:
         """Test edge cases for image validation."""
-        # Image with complex tag
         spec = CreateRequest(
             name="test", image="skaha/astroml:v1.0-beta.1", kind="headless"
         )
         assert spec.image == "images.canfar.net/skaha/astroml:v1.0-beta.1"
 
-        # Image with digest (should not get :latest appended)
         spec = CreateRequest(
             name="test", image="skaha/astroml@sha256:abc123", kind="headless"
         )
@@ -419,15 +385,13 @@ class TestSessionModelsIntegration:
 
     def test_create_and_fetch_spec_compatibility(self) -> None:
         """Test that CreateSpec and FetchSpec use compatible types."""
-        # Create a session
         create_spec = CreateRequest(
             name="integration-test",
             image="skaha/test",
             kind="notebook",
         )
 
-        # Fetch sessions of the same kind
-        fetch_spec = FetchRequest(type=create_spec.kind)  # Using alias
+        fetch_spec = FetchRequest(type=create_spec.kind)
 
         assert fetch_spec.kind == "notebook"
         assert fetch_spec.kind == create_spec.kind
@@ -437,17 +401,14 @@ class TestSessionModelsIntegration:
         valid_kinds = ["desktop", "notebook", "carta", "headless", "firefly"]
 
         for kind in valid_kinds:
-            # Should work in CreateSpec
             create_spec = CreateRequest(name="test", image="skaha/test", kind=kind)
             assert create_spec.kind == kind
 
-            # Should work in FetchSpec
-            fetch_spec = FetchRequest(type=kind)  # Using alias
+            fetch_spec = FetchRequest(type=kind)
             assert fetch_spec.kind == kind
 
     def test_realistic_session_workflow(self) -> None:
         """Test a realistic session creation and fetching workflow."""
-        # Create a headless session with custom parameters
         create_spec = CreateRequest(
             name="data-processing",
             image="skaha/python:3.9",
@@ -460,15 +421,12 @@ class TestSessionModelsIntegration:
         )
 
         assert create_spec.name == "data-processing"
-        assert (
-            create_spec.image == "images.canfar.net/skaha/python:3.9"
-        )  # Gets prefixed
+        assert create_spec.image == "images.canfar.net/skaha/python:3.9"
         assert create_spec.kind == "headless"
         assert create_spec.cores == 4
         assert create_spec.ram == 8
 
-        # Fetch running headless sessions
-        fetch_spec = FetchRequest(type="headless", status="Running")  # Using alias
+        fetch_spec = FetchRequest(type="headless", status="Running")
 
         assert fetch_spec.kind == "headless"
         assert fetch_spec.status == "Running"
@@ -483,7 +441,6 @@ class TestFetchResponse:
             "id": "abc123",
             "status": "Failed (DeadlineExceeded)",
             "type": "desktop-app",
-            # Deliberately missing: name, startTime, expiryTime, connectURL
         }
 
         response = FetchResponse.model_validate(payload)

@@ -4,14 +4,13 @@ from importlib import import_module
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-# Configuration paths and defaults (defined before logging import to avoid cycles)
-CONFIG_DIR: Path = Path.home() / ".canfar"
-CONFIG_PATH: Path = CONFIG_DIR / "config.yaml"
-
-from .utils.logging import (  # noqa: E402
+from .utils.logging import (
     configure_logging,
     get_logger,
 )
+
+CONFIG_DIR: Path = Path.home() / ".canfar"
+CONFIG_PATH: Path = CONFIG_DIR / "config.yaml"
 
 CERT_PATH: Path = Path.home() / ".ssl" / "cadcproxy.pem"
 

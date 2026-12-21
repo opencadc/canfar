@@ -75,7 +75,6 @@ def stripe(
 
     if replica < 1 or 0 < total < replica:
         return
-    # islice raises ValueError for a non-positive step (total).
     yield from itertools.islice(iterable, replica - 1, None, total)
 
 

@@ -230,6 +230,6 @@ def filesystem(
     """
     if identifier == LOCAL:
         return LocalFileSystem(skip_instance_cache=True)
-    # fsspec's background loop, so this works inside a running loop too.
+    # fsspec's sync() runs on its own loop, so this works inside a running loop.
     endpoint, credential = sync(get_loop(), _resolve, identifier, token, certificate)
     return _build(endpoint, credential, asynchronous=False)
