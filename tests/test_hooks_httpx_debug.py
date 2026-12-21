@@ -55,9 +55,7 @@ async def test_http_debug_hooks_log_url_and_response(
     summaries = [r.getMessage() for r in records if r.levelno == logging.INFO]
     details = [r.getMessage() for r in records if r.levelno == logging.DEBUG]
 
-    # INFO is one redacted line per response, as `canfar -v` shows it.
     assert summaries == ["GET https://example.test/skaha/v0/session -> 200"] * 2
-    # DEBUG adds the full request URL and the response body.
     assert (
         sum(
             1

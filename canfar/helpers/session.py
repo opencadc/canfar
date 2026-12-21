@@ -18,18 +18,12 @@ if TYPE_CHECKING:
     from canfar.models.config import Configuration
     from canfar.models.session import CreateRequest
 
-# Failure records stay on the logger callers configure for the Session clients.
 log = logging.getLogger("canfar.sessions")
 _Result = TypeVar("_Result")
 
 
 def _raise_authentication_failure(result: object) -> None:
-    """Raise a collected Authentication failure, which belongs to the client.
-
-    ``asyncio.gather(..., return_exceptions=True)`` collects one copy per task.
-    Reporting it as a per-Session transport failure would hide that no request
-    was sent, so the asynchronous client raises it as the synchronous one does.
-    """
+    """Re-raise ``result`` when it is an Authentication failure."""
     if isinstance(result, AuthContextError | AuthExpiredError | AuthenticationError):
         raise result
 
@@ -39,10 +33,9 @@ def _task_result(
     context: object,
     result: _Result | Exception,
 ) -> _Result | None:
-    """Keep one failure and logging policy for collected transport results."""
+    """Return ``result``, or log it and return ``None`` when it is an exception."""
     _raise_authentication_failure(result)
     if isinstance(result, Exception):
-        # HTTPX2 response hooks already log the status and safe request context.
         log.error("%s: %s (%s)", operation, context, type(result).__name__)
         return None
     return result

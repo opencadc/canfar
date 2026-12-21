@@ -227,7 +227,6 @@ def test_config_package_importable_before_models_config() -> None:
     """``canfar.config`` can be imported before ``canfar.models.config``."""
     script = """
 import sys
-# Clear any cached canfar modules
 for k in list(sys.modules.keys()):
     if "canfar" in k:
         del sys.modules[k]

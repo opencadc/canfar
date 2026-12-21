@@ -48,7 +48,6 @@ def test_context_resources_use_http_client() -> None:
                 transport=httpx2.MockTransport(respond), **kwargs
             ),
         )
-        # The client is lazy, so the transport is installed before the request.
         assert context.resources() == {"cores": {"default": 1}}
 
     assert len(requests) == 1

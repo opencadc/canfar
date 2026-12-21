@@ -21,7 +21,6 @@ from canfar.auth import x509 as x509_auth
 from canfar.models.auth import X509Credential
 
 
-# Helper function to generate a self-signed certificate for testing
 def generate_cert(
     cert_path: Path,
     valid_for_days: int = 1,
@@ -74,9 +73,6 @@ def generate_cert(
         f.write(certificate.public_bytes(serialization.Encoding.PEM))
 
 
-# --- Tests for canfar.auth.x509.valid --- #
-
-
 def test_valid_happy_path() -> None:
     """Test that `valid` returns the correct path for a valid certificate."""
     with tempfile.NamedTemporaryFile(suffix=".pem") as temp_cert:
@@ -105,13 +101,10 @@ def test_valid_not_readable(tmp_path) -> None:
     """Test that `valid` raises PermissionError for an unreadable file."""
     cert_path = tmp_path / "cert.pem"
     generate_cert(cert_path)
-    cert_path.chmod(0o000)  # Make the file unreadable
+    cert_path.chmod(0o000)
     with pytest.raises(PermissionError, match="is not readable"):
         x509_auth.valid(cert_path)
-    cert_path.chmod(0o600)  # Clean up permissions
-
-
-# --- Tests for canfar.auth.x509.expiry --- #
+    cert_path.chmod(0o600)
 
 
 def test_expiry_happy_path() -> None:
@@ -198,9 +191,6 @@ def test_expiry_uses_current_cryptography_certificate_api(
     assert expiry_ts == pytest.approx(original_cert.not_valid_after_utc.timestamp())
 
 
-# --- Tests for canfar.auth.x509.inspect --- #
-
-
 def test_inspect_happy_path() -> None:
     """Test that `inspect` returns the correct path and expiry."""
     with tempfile.NamedTemporaryFile(suffix=".pem") as temp_cert:
@@ -214,9 +204,6 @@ def test_inspect_happy_path() -> None:
         assert Path(result["path"]).resolve() == cert_path.resolve()
         assert isinstance(result["expiry"], float)
         assert result["expiry"] > dt.datetime.now(dt.UTC).timestamp()
-
-
-# --- Tests for canfar.auth.x509.authenticate_credential --- #
 
 
 @patch("canfar.auth.x509.gather")
@@ -248,9 +235,6 @@ def test_authenticate_credential_gather_fails(mock_gather) -> None:
     credential = X509Credential(idp="test")
     with pytest.raises(ValueError, match="Failed to authenticate"):
         x509_auth.authenticate_credential(credential)
-
-
-# --- Tests for canfar.auth.x509.gather --- #
 
 
 _PEM = "---BEGIN CERT---...---END CERT---"

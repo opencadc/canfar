@@ -42,7 +42,6 @@ class Images(HTTPClient):
             ['images.canfar.net/skaha/terminal:1.1.1']
         """
         data: dict[str, str] = {}
-        # If kind is not None, add it to the data dictionary
         if kind:
             data["type"] = kind
         response: Response = self.client.get("image", params=data)

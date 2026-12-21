@@ -48,10 +48,8 @@ def get_events(
                 table.add_column("First-Seen")
                 table.add_column("Last-Seen")
 
-                # Split the event text into lines and skip the header
                 lines = event_text.strip().split("\n")[1:]
                 for line in lines:
-                    # Use regex to split the line by multiple spaces
                     parts = re.split(r"\s{2,}", line)
                     if len(parts) == 5:
                         table.add_row(*parts)

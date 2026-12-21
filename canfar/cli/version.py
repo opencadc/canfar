@@ -22,33 +22,27 @@ def callback(
     """CANFAR Python Client version information."""
     emit_cli_active_server_banner()
     if not debug:
-        # Simple version output
         get_console().print(f"CANFAR Python Client {__version__}")
         raise typer.Exit(0)
 
-    # Detailed debug information
     get_console().print(
         "\n[bold blue]CANFAR Python Client Debug Information[/bold blue]"
     )
 
-    # Client Information
     table = Table(show_header=False, box=None, padding=(0, 1))
     table.add_column("Field", style="bold green", width=22)
     table.add_column("Value", style="white")
 
-    # Client version and git info
     table.add_row("Client Version", __version__)
     installation_info = _get_installation_info()
     table.add_row("Source", installation_info)
 
-    # Python information
-    table.add_row("", "")  # Empty row for spacing
+    table.add_row("", "")
     table.add_row("Python Version", platform.python_version())
     table.add_row("Python Executable", sys.executable)
     table.add_row("Python Impl", platform.python_implementation())
 
-    # System information
-    table.add_row("", "")  # Empty row for spacing
+    table.add_row("", "")
     table.add_row("Operating System", platform.system())
     table.add_row("OS Version:", platform.release())
     table.add_row("Architecture", platform.machine())
@@ -56,13 +50,11 @@ def callback(
 
     get_console().print(table)
 
-    # Key Dependencies
     get_console().print("\n[bold blue]Key Dependencies[/bold blue]")
     deps_table = Table(show_header=True, box=None)
     deps_table.add_column("Package", style="bold green", width=22)
     deps_table.add_column("Version", style="white")
 
-    # Core dependencies that are most likely to cause issues
     key_deps = [
         "httpx2",
         "typer",
@@ -76,7 +68,6 @@ def callback(
 
     get_console().print(deps_table)
 
-    # Additional information
     get_console().print("\n[bold blue]Additional Information[/bold blue]")
     get_console().print("• Repository: https://github.com/opencadc/canfar")
     get_console().print("• Issues: https://github.com/opencadc/canfar/issues")

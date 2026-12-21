@@ -200,9 +200,6 @@ def _rejection(command: str) -> str | None:
     return (_usage_error(root) if root else None) or _usage_error(rest)
 
 
-# --- commands ---------------------------------------------------------------
-
-
 @pytest.mark.parametrize("example", _params(_examples(SKILL_FILES, _commands)))
 def test_skill_commands_exist(example: Example) -> None:
     """The skill names only commands and options the CLI accepts."""
@@ -252,9 +249,6 @@ def test_skill_machine_output_list_matches_cli() -> None:
     owners = _output_owners()
     assert _listed(text, "Machine output") == owners
     assert not _listed(text, "Human text only") & owners
-
-
-# --- Python -----------------------------------------------------------------
 
 
 def _python(text: str) -> list[str]:
@@ -401,9 +395,6 @@ def _dotted_names(text: str) -> list[str]:
 def test_skill_api_names_resolve(example: Example) -> None:
     """Dotted API names in the skill's prose exist in the library."""
     _resolve(example.text)
-
-
-# --- links and frontmatter --------------------------------------------------
 
 
 def _slug(heading: str) -> str:

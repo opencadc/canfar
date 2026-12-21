@@ -176,7 +176,6 @@ def test_capabilities_multiple_auth() -> None:
     """
     caps = capabilities(xml=xml)
     assert len(caps) == 1
-    # cookie should be ignored, x509 should come before oidc
     assert caps[0]["auth_modes"] == ["x509", "oidc"]
 
 

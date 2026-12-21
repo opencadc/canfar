@@ -23,7 +23,6 @@ from tests.helpers.config import configuration_with_credential, oidc_config, x50
 from tests.test_auth_x509 import generate_cert
 
 
-# Test Fixtures
 @pytest.fixture
 def canfar_client_fixture():
     """Fixture that yields a HTTPClient instance for testing."""
@@ -98,7 +97,6 @@ class TestInitializationAndConfiguration:
         assert client.timeout == 60
         assert client.concurrency == 64
         assert client.token.get_secret_value() == "test-token"
-        # Certificate should be None due to token precedence
         assert client.certificate is None
         assert str(client.url) == "https://example.com/api"
         assert client.config is config
@@ -114,7 +112,6 @@ class TestInitializationAndConfiguration:
         assert client.timeout == 45
         assert client.concurrency == 16
         assert client.token.get_secret_value() == "env-token"
-        # URL gets normalized with trailing slash
         assert str(client.url) == "https://env.example.com/"
 
     def test_precedence_constructor_over_env(
@@ -237,11 +234,9 @@ class TestRuntimeCredentialHandling:
                 url="https://example.com",
             )
 
-            # Token should be set, certificate should be None
             assert client.token.get_secret_value() == "test-token"
             assert client.certificate is None
 
-            # Should log warnings about precedence
             mock_log.warning.assert_called()
 
     def test_token_without_url_raises_error(self, canfar_client_fixture) -> None:
@@ -283,12 +278,10 @@ def _create_test_certificate(
         expired: Whether to create an expired certificate
         not_yet_valid: Whether to create a certificate that's not yet valid
     """
-    # Generate private key
     private_key = rsa.generate_private_key(
         public_exponent=65537, key_size=2048, backend=default_backend()
     )
 
-    # Create certificate
     subject = issuer = x509.Name(
         [
             x509.NameAttribute(NameOID.COUNTRY_NAME, "US"),
@@ -329,7 +322,6 @@ def _create_test_certificate(
         .sign(private_key, hashes.SHA256(), default_backend())
     )
 
-    # Write certificate and private key to file
     with path.open("wb") as f:
         f.write(cert.public_bytes(serialization.Encoding.PEM))
         f.write(
@@ -424,7 +416,6 @@ class TestCertificateValidation:
 
     def test_certificate_validation_with_token_skips_validation(self, tmp_path) -> None:
         """A runtime-token request ignores a supplied certificate."""
-        # Create a valid certificate file for this test
         cert_path = tmp_path / "valid.pem"
         _create_test_certificate(cert_path)
 
@@ -477,10 +468,8 @@ class TestCertificateValidation:
     def test_certificate_not_readable(self, tmp_path) -> None:
         """Test certificate validation when file is not readable."""
         cert_path = tmp_path / "test.pem"
-        # Create a valid certificate file first
         _create_test_certificate(cert_path)
 
-        # Mock the x509.inspect to raise PermissionError
         with (
             patch(
                 "canfar.auth.x509.inspect",
@@ -708,7 +697,6 @@ def test_non_readable_certfile() -> None:
     """Test non-readable certificate file."""
     with tempfile.NamedTemporaryFile(delete=False) as temp:
         temp_path = temp.name
-    # Change the permissions
     Path(temp_path).chmod(0o000)
     with pytest.raises(PermissionError):
         HTTPClient(certificate=temp_path, url="https://example.com")

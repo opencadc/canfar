@@ -152,8 +152,6 @@ def _login_flow(
             )
         raise typer.Exit(1) from exc
 
-    # Discovery raises rather than return no Servers; the prompt returns one
-    # with a URI.
     selector = str(select_server(servers).uri)
     try:
         activate(idp, selector, config=config, dev=dev, timeout=timeout)
