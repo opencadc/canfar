@@ -35,10 +35,9 @@ class TestCreateParameters:
             name="test-session", image="images.canfar.net/skaha/terminal:1.1.1"
         )
 
-        assert len(result) == 1  # Single replica
+        assert len(result) == 1
         payload = result[0]
 
-        # Convert list of tuples to dict for easier testing
         payload_dict = dict(payload)
 
         assert payload_dict["name"] == "test-session"
@@ -48,7 +47,6 @@ class TestCreateParameters:
         assert payload_dict.get("ram") is None  # default
         assert "cores" not in payload_dict
         assert "ram" not in payload_dict
-        # Check environment variables - they are stored as list of "KEY=VALUE" strings
         env_items = [item for key, item in payload if key == "env"]
         env_vars = dict([item.split("=", 1) for item in env_items])
         assert env_vars["REPLICA_ID"] == "1"
@@ -62,15 +60,13 @@ class TestCreateParameters:
             replicas=3,
         )
 
-        assert len(result) == 3  # Three replicas
+        assert len(result) == 3
 
-        # Check each replica has correct naming
         for i, payload in enumerate(result):
             payload_dict = dict(payload)
             expected_name = f"test-session-{i + 1}"
             assert payload_dict["name"] == expected_name
 
-            # Check environment variables
             env_items = [item for key, item in payload if key == "env"]
             env_vars = dict([item.split("=", 1) for item in env_items])
             assert env_vars["REPLICA_ID"] == str(i + 1)
@@ -91,12 +87,11 @@ class TestCreateParameters:
             replicas=2,
         )
 
-        assert len(result) == 2  # Two replicas
+        assert len(result) == 2
 
         for i, payload in enumerate(result):
             payload_dict = dict(payload)
 
-            # Check basic parameters
             assert payload_dict["name"] == f"full-session-{i + 1}"
             assert payload_dict["image"] == "images.canfar.net/custom/image:latest"
             assert payload_dict["cores"] == 8
@@ -106,7 +101,6 @@ class TestCreateParameters:
             assert payload_dict["cmd"] == "python"
             assert payload_dict["args"] == "script.py --verbose"
 
-            # Check environment variables
             env_items = [item for key, item in payload if key == "env"]
             env_vars = dict([item.split("=", 1) for item in env_items])
             assert env_vars["FOO"] == "BAR"

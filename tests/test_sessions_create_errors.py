@@ -167,7 +167,6 @@ async def test_async_create_waits_for_connection_pool_capacity(
             received.append(name)
             active += 1
             peak_active = max(peak_active, active)
-            # Each response fits timeout=1; the third replica's pool wait does not.
             await asyncio.sleep(0.65)
             body = f"{name}-id".encode()
             writer.write(
@@ -433,5 +432,4 @@ async def test_async_create_errors_raise_policy() -> None:
             assert isinstance(exc_info.value.errors[2], httpx2.ConnectError)
             assert exc_info.value.__cause__ is exc_info.value.errors[2]
 
-            # Override with ignore
             assert await session.create(request, errors="ignore") == ["batch-1-id"]

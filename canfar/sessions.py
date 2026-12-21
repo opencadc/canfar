@@ -50,7 +50,6 @@ class Session(HTTPClient):
         >>> from canfar.sessions import Session
         >>> session = Session(
                 timeout=120,
-                concurrency=100, # No effect on sync client
             )
     """
 

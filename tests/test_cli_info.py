@@ -27,28 +27,23 @@ class TestInfoCLI:
         assert isinstance(_format("startTime", now), str)
 
         future = now + timedelta(hours=2)
-        # humanize.precisedelta output
         assert "2 hours" in _format("expiryTime", future)
 
     def test_utilization(self):
         """Test _utilization function."""
-        # Mock FetchResponse object
         data = MagicMock(spec=FetchResponse)
         data.isFixedResources = True
         data.cpuCoresInUse = "1"
         data.requestedCPUCores = "2"
 
-        # Test fixed resources
         result = _utilization(data, "cpuCoresInUse", "requestedCPUCores", "core(s)")
         assert "50%" in result
 
-        # Test flexible resources
         data.isFixedResources = False
         data.cpuCoresInUse = "1"
         result = _utilization(data, "cpuCoresInUse", "requestedCPUCores", "core(s)")
         assert "1 core(s)" in result
 
-        # Test unknown used
         data.cpuCoresInUse = None
         result = _utilization(data, "cpuCoresInUse", "requestedCPUCores", "core(s)")
         assert "[italic]Unknown[/italic]" in result

@@ -106,7 +106,6 @@ def gather(
     if cert_path is None:
         cert_path = Path.home() / ".ssl" / "cadcproxy.pem"
 
-    # httpx2 loads only to fetch a certificate, keeping CLI startup light.
     import httpx2  # noqa: PLC0415
 
     password = getpass.getpass("Password: ")

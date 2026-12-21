@@ -13,21 +13,17 @@ class TestCatch:
 
     def test_catch_successful_response(self) -> None:
         """Test catch with successful response."""
-        # Create mock response that doesn't raise an error
         mock_response = Mock(spec=httpx2.Response)
         mock_response.read.return_value = b"success"
         mock_response.raise_for_status.return_value = None
 
-        # Should not raise any exception
         catch(mock_response)
 
-        # Verify response.read() was called
         mock_response.read.assert_called_once()
         mock_response.raise_for_status.assert_called_once()
 
     def test_catch_http_error_response(self) -> None:
         """Test catch with HTTP error response."""
-        # Create mock response that raises HTTPError
         mock_response = Mock(spec=httpx2.Response)
         mock_response.read.return_value = b"error content"
         mock_response.raise_for_status.side_effect = httpx2.HTTPStatusError(
@@ -40,7 +36,6 @@ class TestCatch:
         with pytest.raises(httpx2.HTTPStatusError):
             catch(mock_response)
 
-        # Verify response.read() was called
         mock_response.read.assert_called_once()
         mock_response.raise_for_status.assert_called_once()
 
@@ -88,7 +83,6 @@ class TestCatch:
         with pytest.raises(httpx2.RequestError):
             catch(mock_response)
 
-        # Verify response.read() was called
         mock_response.read.assert_called_once()
         mock_response.raise_for_status.assert_called_once()
 
@@ -118,22 +112,18 @@ class TestACatch:
     @pytest.mark.asyncio
     async def test_acatch_successful_response(self) -> None:
         """Test acatch with successful response."""
-        # Create mock response that doesn't raise an error
         mock_response = Mock(spec=httpx2.Response)
         mock_response.aread = AsyncMock(return_value=b"success")
         mock_response.raise_for_status.return_value = None
 
-        # Should not raise any exception
         await acatch(mock_response)
 
-        # Verify response.aread() was called
         mock_response.aread.assert_called_once()
         mock_response.raise_for_status.assert_called_once()
 
     @pytest.mark.asyncio
     async def test_acatch_http_error_response(self) -> None:
         """Test acatch with HTTP error response."""
-        # Create mock response that raises HTTPError
         mock_response = Mock(spec=httpx2.Response)
         mock_response.aread = AsyncMock(return_value=b"error content")
         mock_response.raise_for_status.side_effect = httpx2.HTTPStatusError(
@@ -146,7 +136,6 @@ class TestACatch:
         with pytest.raises(httpx2.HTTPStatusError):
             await acatch(mock_response)
 
-        # Verify response.aread() was called
         mock_response.aread.assert_called_once()
         mock_response.raise_for_status.assert_called_once()
 
@@ -165,7 +154,6 @@ class TestACatch:
         with pytest.raises(httpx2.RequestError):
             await acatch(mock_response)
 
-        # Verify response.aread() was called
         mock_response.aread.assert_called_once()
         mock_response.raise_for_status.assert_called_once()
 
@@ -184,7 +172,6 @@ class TestACatch:
         with pytest.raises(httpx2.TimeoutException):
             await acatch(mock_response)
 
-        # Verify response.aread() was called
         mock_response.aread.assert_called_once()
         mock_response.raise_for_status.assert_called_once()
 

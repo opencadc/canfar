@@ -31,7 +31,6 @@ def oidc_client() -> HTTPClient:
         refresh_expiry=time.time() + 3600,
     )
     client = HTTPClient(config=config)
-    # Mock the internal httpx2 clients to check header updates
     client._client = Mock(spec=httpx2.Client, headers={})  # noqa: SLF001
     client._asynclient = Mock(spec=httpx2.AsyncClient, headers={})  # noqa: SLF001
     return client
@@ -66,10 +65,8 @@ class TestSyncHook:
         mock_refresh.assert_called_once()
         mock_save.assert_called_once()
 
-        # Verify the request header was updated
         assert request.headers["Authorization"] == "Bearer new-access-token"
 
-        # Verify the main client's headers were updated
         assert oidc_client.client.headers["Authorization"] == "Bearer new-access-token"
 
         credential = oidc_client.config.authentication[

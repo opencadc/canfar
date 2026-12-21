@@ -90,7 +90,6 @@ def test_every_root_command_loads_as_root_help_lists_it() -> None:
     root = get_command(cli)
     ctx = typer.Context(root)
 
-    # Commands registered directly on ``cli`` (as other tests do) follow these.
     assert root.list_commands(ctx)[: len(_COMMANDS)] == list(_COMMANDS)
     for name, registration in _COMMANDS.items():
         command = root.get_command(ctx, name)

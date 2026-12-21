@@ -315,12 +315,10 @@ def test_stats_renders_only_cpu_and_ram_columns() -> None:
         result = runner.invoke(cli, ["stats"])
 
     assert result.exit_code == 0
-    # The CPU/RAM table and its values are rendered.
     assert "CPU" in result.stdout
     assert "RAM" in result.stdout
     assert "64" in result.stdout
     assert "128Gi" in result.stdout
-    # The Instances column/data is not rendered (dead UI code).
     assert "Instances" not in result.stdout
     assert "Notebook" not in result.stdout
     assert "Desktop" not in result.stdout
@@ -331,18 +329,14 @@ def test_stats_renders_only_cpu_and_ram_columns() -> None:
 def test_stats_command_integration() -> None:
     """Test stats command integration (may fail without proper auth/config)."""
     result = runner.invoke(cli, ["stats"])
-    # Command should exit cleanly even if it fails due to auth/config issues
-    # We're just testing that it doesn't crash with exit code 2 (syntax error)
-    assert result.exit_code in [0, 1]  # 0 = success, 1 = expected failure
+    assert result.exit_code in [0, 1]
 
 
 @pytest.mark.slow
 def test_ps_command_integration() -> None:
     """Test ps command integration (may fail without proper auth/config)."""
     result = runner.invoke(cli, ["ps"])
-    # Command should exit cleanly even if it fails due to auth/config issues
-    # We're just testing that it doesn't crash with exit code 2 (syntax error)
-    assert result.exit_code in [0, 1]  # 0 = success, 1 = expected failure
+    assert result.exit_code in [0, 1]
 
 
 @pytest.mark.parametrize("requested", [15, 0])

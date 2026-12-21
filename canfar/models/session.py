@@ -75,7 +75,6 @@ class CreateRequest(BaseModel):
 
     model_config = ConfigDict(validate_assignment=True, populate_by_name=True)
 
-    # Validate that cmd, args and env are only used with headless sessions.
     @model_validator(mode="after")
     def _validate_headless(self) -> Self:
         """Validate that cmd, args and env are only used for headless sessions.
@@ -91,7 +90,7 @@ class CreateRequest(BaseModel):
     @field_validator("kind", mode="after")
     @classmethod
     def _validate_kind(cls, value: Kind, context: ValidationInfo) -> Kind:
-        """Warn when headless-only fields are set on interactive session kinds.
+        """Warn when cores or ram are set for firefly or desktop sessions.
 
         Args:
             value: Session kind being validated.
@@ -189,8 +188,6 @@ class FetchRequest(BaseModel):
     model_config = ConfigDict(validate_assignment=True, populate_by_name=True)
 
 
-# This model is excluded from pep8-naming checks, since its the data shape
-# of the response from the server. See [tool.ruff.per-file-ignores] in pyproject.toml
 class FetchResponse(BaseModel):
     """Data model for a single session returned by the fetch API."""
 
@@ -334,7 +331,6 @@ class FetchResponse(BaseModel):
         """Collect anomalies for missing or invalid fields."""
         notes: list[str] = []
 
-        # Track missing/invalid fields
         if self.id == "Unknown":
             notes.append("missing id in response")
         if self.name == "Unknown":
@@ -344,7 +340,6 @@ class FetchResponse(BaseModel):
         if self.expiryTime is None:
             notes.append("missing or invalid expiryTime in response")
 
-        # Track missing resource fields
         for attr in ["ramInUse", "cpuCoresInUse"]:
             value = getattr(self, attr)
             if value in (None, "", []):
