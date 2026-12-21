@@ -44,7 +44,7 @@ def _write_config(path: Path, data: dict) -> None:
     path.write_text(yaml.dump(data), encoding="utf-8")
 
 
-def _merge_servers(config: Configuration, discovered: list[Server], idp: str) -> None:  # noqa: ARG001
+def _merge_servers(config: Configuration, discovered: list[Server]) -> None:
     for server in discovered:
         if server.name is not None:
             config.servers[server.name] = server
@@ -98,13 +98,8 @@ def test_login_without_config_file_does_not_require_force(tmp_path: Path) -> Non
         patch("canfar.server._validate_server", return_value=validated),
         patch(
             "canfar.cli.login.discover",
-            side_effect=lambda idp, *, config, **_kwargs: (
-                _merge_servers(
-                    config,
-                    discovered,
-                    idp,
-                )
-                or discovered
+            side_effect=lambda _idp, *, config, **_kwargs: (
+                _merge_servers(config, discovered) or discovered
             ),
         ),
     ):
@@ -141,13 +136,8 @@ def test_login_saves_auth_and_server_atomically(tmp_path: Path) -> None:
         patch("canfar.server._validate_server", return_value=validated),
         patch(
             "canfar.cli.login.discover",
-            side_effect=lambda idp, *, config, **_kwargs: (
-                _merge_servers(
-                    config,
-                    discovered,
-                    idp,
-                )
-                or discovered
+            side_effect=lambda _idp, *, config, **_kwargs: (
+                _merge_servers(config, discovered) or discovered
             ),
         ),
     ):
@@ -197,7 +187,7 @@ def test_login_passes_dev_and_timeout_to_http_steps(tmp_path: Path) -> None:
         assert timeout == 9
         assert save is False
         assert callable(on_probe)
-        _merge_servers(config, discovered, idp)
+        _merge_servers(config, discovered)
         return discovered
 
     with (
@@ -368,7 +358,7 @@ def _login_with_outcomes(
         if not any(probe.status == "connected" for probe in outcomes):
             message = f"No servers discovered for IDP '{idp}'."
             raise ServerDiscoveryError(message, code=ErrorCode.SERVER_NONE_AVAILABLE)
-        _merge_servers(config, discovered, idp)
+        _merge_servers(config, discovered)
         return discovered
 
     with (

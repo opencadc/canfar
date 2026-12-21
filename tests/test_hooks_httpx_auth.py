@@ -1,7 +1,7 @@
 """Tests for the refactored HTTPX2 authentication hooks."""
 
 import time
-from unittest.mock import Mock, patch
+from unittest.mock import AsyncMock, Mock, patch
 
 import httpx2
 import pytest
@@ -128,8 +128,11 @@ class TestSyncHook:
         hook_func(request)
         mock_refresh.assert_not_called()
 
-    @patch("canfar.auth.oidc.sync_refresh", side_effect=ValueError("Network Error"))
-    def test_refresh_failure_raises_error(self, mock_refresh, oidc_client) -> None:  # noqa: ARG002
+    @patch(
+        "canfar.auth.oidc.sync_refresh",
+        new=Mock(side_effect=ValueError("Network Error")),
+    )
+    def test_refresh_failure_raises_error(self, oidc_client) -> None:
         """Verify that a failure during refresh raises AuthenticationError."""
         hook_func = refresh(oidc_client)
         request = httpx2.Request("GET", "/")
@@ -198,12 +201,11 @@ class TestAsyncHook:
         await hook_func(request)
         mock_refresh.assert_not_called()
 
-    @patch("canfar.auth.oidc.refresh", side_effect=ValueError("Async Network Error"))
-    async def test_async_refresh_failure_raises_error(
-        self,
-        mock_refresh,  # noqa: ARG002
-        oidc_client,
-    ) -> None:
+    @patch(
+        "canfar.auth.oidc.refresh",
+        new=AsyncMock(side_effect=ValueError("Async Network Error")),
+    )
+    async def test_async_refresh_failure_raises_error(self, oidc_client) -> None:
         """Verify a failure during async refresh raises AuthenticationError."""
         hook_func = arefresh(oidc_client)
         request = httpx2.Request("GET", "/")
