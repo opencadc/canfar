@@ -356,6 +356,34 @@ def test_invalid_client_settings_take_one_line(entry, monkeypatch, command):
 
 
 @pytest.mark.parametrize(
+    "command",
+    ["ps", "info abc", "events abc", "open abc", "create headless skaha/worker:v1"],
+)
+def test_a_missing_server_takes_one_line(entry, config_path, command):
+    """The message says how to select a server."""
+    active = {"authentication": "cadc", "server": None}
+    config_path.write_text(yaml.safe_dump({"version": 3, "active": active}))
+
+    assert entry(command)[1] == (
+        "Server not found for Authentication Record: cadc\n"
+        "Run `canfar server ls`, then `canfar server use NAME`.\n"
+    )
+    assert json.loads(entry("ps -o json")[1])["code"] == "server.none_available"
+
+
+@pytest.mark.usefixtures("api")
+@pytest.mark.parametrize("command", ["ps", "info abc", "open abc"])
+def test_a_web_page_instead_of_data_takes_one_line(entry, serve, command):
+    """A proxy or a broken server can answer with a page."""
+    serve(lambda _: "<html>Service moved</html>")
+
+    assert entry(command)[1] == (
+        "Request to the Science Platform failed.\n"
+        "Check authentication and Science Platform connectivity, then retry.\n"
+    )
+
+
+@pytest.mark.parametrize(
     ("command", "raised_by"),
     [
         ("ps", "canfar.cli.ps._fetch_sessions"),

@@ -41,6 +41,7 @@ from canfar.models.auth import (
     X509Credential,
 )
 from canfar.models.config import Configuration
+from canfar.server import ServerSelectorError
 
 if TYPE_CHECKING:
     from types import TracebackType
@@ -363,15 +364,16 @@ class HTTPClient(BaseSettings):
             return URL(str(self.url))
         name = self.config.active.server
         server = self.config.servers.get(name) if name is not None else None
+        hint = "Run `canfar server ls`, then `canfar server use NAME`."
         if server is None:
             msg = (
                 "Server not found for Authentication Record: "
                 f"{self.config.active.authentication}"
             )
-            raise ValueError(msg)
+            raise ServerSelectorError(msg, hint=hint)
         if server.url is None:
             msg = f"Active server has no URL configured: {server}"
-            raise ValueError(msg)
+            raise ServerSelectorError(msg, hint=hint)
         return URL(f"{server.url}/{server.version}")
 
     def _unclosable_transport(

@@ -25,12 +25,15 @@ if TYPE_CHECKING:
     from httpx2 import HTTPError
 
     from canfar.hooks.httpx.auth import AuthenticationError
+    from canfar.server import ServerSelectorError
 
     BoundaryError = (
         ConfigResetRequiredError
         | AuthExpiredError
         | AuthContextError
         | AuthenticationError
+        | ServerSelectorError
+        | json.JSONDecodeError
         | HTTPError
     )
     """Session boundary exceptions shared by ``create`` and ``ps``."""
@@ -89,12 +92,17 @@ def boundary_failure(
 ) -> StructuredError:
     """Map a Session boundary exception to its structured error payload.
 
-    ``transport_message`` summarizes an ``httpx2.HTTPError`` for people.
+    ``transport_message`` summarizes a failed request or an unreadable reply.
     """
     from canfar.hooks.httpx.auth import AuthenticationError  # noqa: PLC0415
+    from canfar.server import ServerSelectorError  # noqa: PLC0415
 
     if isinstance(err, ConfigResetRequiredError):
         return StructuredError(code=err.code, message=err.message, hint=err.hint)
+    if isinstance(err, ServerSelectorError):
+        return StructuredError(
+            code=ErrorCode.SERVER_NONE_AVAILABLE, message=str(err), hint=err.hint
+        )
     code, message = ErrorCode.TRANSPORT_FAILURE, str(err)
     if isinstance(err, AuthRequiredError):
         code = ErrorCode.AUTHENTICATION_REQUIRED

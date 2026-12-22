@@ -8,6 +8,7 @@ from dataclasses import dataclass, field
 from importlib import import_module
 from importlib.metadata import EntryPoint, entry_points
 from itertools import pairwise
+from json import JSONDecodeError
 from pathlib import Path  # noqa: TC003 - Typer resolves callback annotations at runtime
 from typing import TYPE_CHECKING, Annotated, Any
 
@@ -380,6 +381,7 @@ def main() -> None:
     except Exception as err:
         from canfar.client import HTTPClient  # noqa: PLC0415
         from canfar.hooks.httpx.auth import AuthenticationError  # noqa: PLC0415
+        from canfar.server import ServerSelectorError  # noqa: PLC0415
 
         mode = _leaf_output_mode(sys.argv[1:])
         if (
@@ -404,6 +406,8 @@ def main() -> None:
             AuthContextError,
             ConfigResetRequiredError,
             AuthenticationError,
+            ServerSelectorError,
+            JSONDecodeError,
         )
         if not isinstance(err, boundary):
             raise

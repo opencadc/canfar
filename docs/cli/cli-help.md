@@ -355,7 +355,8 @@ with a stable `code`, a `message`, and a `hint`, and stdout stays empty:
 | `authentication.expired` | The saved credential has expired. | Run `canfar login IDP` with the IDP named in the hint. |
 | `authentication.credential_invalid` | A credential is saved but cannot be used, such as an unreadable certificate. | Check `canfar auth show`, then log in again. |
 | `command.validation_failed` | A launch option, or a `CANFAR_*` variable such as `CANFAR_TIMEOUT`, is invalid. | Correct what the error names, then retry. |
-| `transport.failure` | A request to the Science Platform or IDP failed. | Follow the hint, check connectivity, then retry. |
+| `server.none_available` | No Server is selected, or none was discovered. | Run `canfar server ls`, then `canfar server use NAME`. |
+| `transport.failure` | A request to the Science Platform or IDP failed, or the reply could not be read. | Follow the hint, check connectivity, then retry. |
 
 Codes are stable; message and hint wording can change. Every command that
 contacts a Server reports a missing login this way, including the human-text
