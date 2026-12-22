@@ -1,533 +1,209 @@
-"""Behavior tests for the public Authentication seam."""
+"""Contracts of the public ``canfar.authentication`` API."""
 
 from __future__ import annotations
 
+import asyncio
 import importlib
-import os
-import subprocess
-import sys
 from pathlib import Path
 from unittest.mock import patch
 
 import pytest
-import yaml
-from pydantic import AnyHttpUrl, AnyUrl
 
 import canfar
-from canfar.authentication import AuthMode
+from canfar import authentication
+from canfar.auth import x509
+from canfar.errors import ErrorCode
+from canfar.models.active import ActiveConfig
+from canfar.models.auth import Authentication, X509Credential
+from canfar.models.config import Configuration
+from canfar.models.http import Server
+from tests.helpers.config import generate_cert, oidc_credential
+from tests.helpers.platform import (
+    DEVICE_LOGIN,
+    ISSUER,
+    REGISTRY_URL,
+    SRC_REGISTRY_URL,
+    platform,
+)
+
+CADC = X509Credential(idp="cadc", path=Path("/saved/cadc.pem"), expiry=1234567890.0)
 
 
-def _write_config(path: Path, data: dict) -> None:
-    path.write_text(yaml.dump(data), encoding="utf-8")
+@pytest.fixture(autouse=True)
+def saved(config_path):
+    """Save one Authentication Record and Server for each Identity Provider."""
+    servers = {
+        name: Server(idp=idp, name=name, uri=f"ivo://{idp}/skaha", url=f"https://{idp}")
+        for name, idp in (("canfar", "cadc"), ("SRCNet", "srcnet"))
+    }
+    config = Configuration(
+        active=ActiveConfig(authentication="cadc", server="canfar"),
+        authentication={"cadc": CADC, "srcnet": oidc_credential("srcnet")},
+        servers=servers,
+    )
+    config.editor.save()
+    return config_path
 
 
-def _patch_config(path: Path):
-    return patch("canfar.models.config.CONFIG_PATH", path)
+@pytest.fixture(params=["login", "alogin"])
+def login(request):
+    """Log in with the sync function, or with its twin inside an event loop."""
+
+    def call(idp: str, **force: bool) -> bool:
+        if request.param == "login":
+            return authentication.login(idp, **force)
+        with patch(
+            "canfar.auth.oidc.sync_authenticate_credential",
+            side_effect=AssertionError("alogin used synchronous I/O"),
+        ):
+            return asyncio.run(authentication.alogin(idp, **force))
+
+    return call
 
 
-def _merge_servers(
-    config: canfar.models.config.Configuration,
-    discovered: list,
-) -> None:
-    config.editor.set(
-        "servers",
-        {
-            **config.servers,
-            **{server.name: server for server in discovered if server.name is not None},
-        },
+def _selection() -> tuple[str, str | None]:
+    """Return the saved active Identity Provider and Server."""
+    active = Configuration().active
+    return active.authentication, active.server
+
+
+def test_list_and_show_summarize_saved_records():
+    """Only the active record names its Server."""
+    cadc = Authentication(
+        idp="cadc",
+        name="Canadian Astronomy Data Centre",
+        mode="x509",
+        expiry=1234567890.0,
+        active=True,
+        server="canfar",
     )
 
-
-class TestAuthenticationList:
-    """Tests for authentication.list()."""
-
-    def test_list_returns_saved_authentication_summaries(self, tmp_path: Path) -> None:
-        """Saved authentication records are exposed as summaries."""
-        config_data = {
-            "version": 3,
-            "active": {
-                "authentication": "cadc",
-                "server": "CADC-CANFAR",
-            },
-            "authentication": {
-                "cadc": {
-                    "mode": "x509",
-                    "path": "/saved/cadc.pem",
-                    "expiry": 1234567890.0,
-                },
-                "srcnet": {
-                    "mode": "oidc",
-                    "endpoints": {},
-                    "client": {},
-                    "token": {},
-                    "expiry": {},
-                },
-            },
-            "servers": {
-                "CADC-CANFAR": {
-                    "idp": "cadc",
-                    "uri": "ivo://cadc.nrc.ca/skaha",
-                    "url": "https://ws-uv.canfar.net/skaha",
-                    "version": "v1",
-                    "auths": ["x509"],
-                }
-            },
-        }
-        config_path = tmp_path / "config.yaml"
-        _write_config(config_path, config_data)
-
-        with _patch_config(config_path):
-            summaries = canfar.authentication.list()
-
-        assert len(summaries) == 2
-        assert all(
-            isinstance(item, canfar.authentication.Authentication) for item in summaries
-        )
-
-        by_idp = {summary.idp: summary for summary in summaries}
-        assert by_idp["cadc"].name == "Canadian Astronomy Data Centre"
-        assert by_idp["cadc"].mode == "x509"
-        assert by_idp["cadc"].expiry == 1234567890.0
-        assert by_idp["cadc"].active is True
-        assert by_idp["cadc"].server == "CADC-CANFAR"
-        assert by_idp["srcnet"].active is False
-        assert by_idp["srcnet"].server is None
+    assert authentication.show() == cadc
+    assert authentication.list() == [
+        cadc,
+        Authentication(
+            idp="srcnet",
+            name="SKA Regional Centre Network",
+            mode="oidc",
+            expiry=9_999_999_999.0,
+            active=False,
+        ),
+    ]
 
 
-class TestAuthenticationShow:
-    """Tests for authentication.show()."""
+def test_use_keeps_only_a_server_of_the_selected_provider():
+    """Switching back restores the Server that was used before."""
+    authentication.use("cadc")
+    assert _selection() == ("cadc", "canfar")
 
-    def test_show_returns_active_authentication_summary(self, tmp_path: Path) -> None:
-        """Active authentication is summarized with server reference when set."""
-        config_data = {
-            "version": 3,
-            "active": {
-                "authentication": "cadc",
-                "server": "CADC-CANFAR",
-            },
-            "authentication": {
-                "cadc": {
-                    "mode": "x509",
-                    "path": "/saved/cadc.pem",
-                    "expiry": 999.0,
-                }
-            },
-            "servers": {
-                "CADC-CANFAR": {
-                    "idp": "cadc",
-                    "uri": "ivo://cadc.nrc.ca/skaha",
-                    "url": "https://ws-uv.canfar.net/skaha",
-                    "version": "v1",
-                    "auths": ["x509"],
-                }
-            },
-        }
-        config_path = tmp_path / "config.yaml"
-        _write_config(config_path, config_data)
+    authentication.use("srcnet")
+    assert _selection() == ("srcnet", None)
 
-        with _patch_config(config_path):
-            summary = canfar.authentication.show()
-
-        assert summary.idp == "cadc"
-        assert summary.name == "Canadian Astronomy Data Centre"
-        assert summary.mode == "x509"
-        assert summary.expiry == 999.0
-        assert summary.active is True
-        assert summary.server == "CADC-CANFAR"
+    authentication.use("cadc")
+    assert _selection() == ("cadc", "canfar")
 
 
-class TestAuthenticationUse:
-    """Tests for authentication.use()."""
+def test_use_needs_a_saved_record():
+    """A removed record cannot be selected."""
+    authentication.remove("srcnet")
 
-    def test_use_switches_active_authentication(self, tmp_path: Path) -> None:
-        """use() selects the requested IDP as active authentication."""
-        config_data = {
-            "version": 3,
-            "active": {
-                "authentication": "cadc",
-                "server": "CADC-CANFAR",
-            },
-            "authentication": {
-                "cadc": {
-                    "mode": "x509",
-                    "path": "/saved/cadc.pem",
-                    "expiry": 1.0,
-                },
-                "srcnet": {
-                    "mode": "oidc",
-                    "endpoints": {},
-                    "client": {},
-                    "token": {},
-                    "expiry": {},
-                },
-            },
-            "servers": {
-                "CADC-CANFAR": {
-                    "idp": "cadc",
-                    "uri": "ivo://cadc.nrc.ca/skaha",
-                    "url": "https://ws-uv.canfar.net/skaha",
-                    "version": "v1",
-                    "auths": ["x509"],
-                },
-                "SRCNet": {
-                    "idp": "srcnet",
-                    "uri": "ivo://srcnet.example/skaha",
-                    "url": "https://srcnet.example/skaha",
-                    "version": "v1",
-                    "auths": ["oidc"],
-                },
-            },
-        }
-        config_path = tmp_path / "config.yaml"
-        _write_config(config_path, config_data)
+    assert _selection() == ("cadc", "canfar")
+    with pytest.raises(authentication.AuthenticationError) as exc_info:
+        authentication.use("srcnet")
 
-        with _patch_config(config_path):
-            canfar.authentication.use("srcnet")
-            config = canfar.models.config.Configuration()
-
-        assert config.active.authentication == "srcnet"
-
-    def test_use_clears_incompatible_active_server(self, tmp_path: Path) -> None:
-        """use() clears active server when it belongs to another IDP."""
-        config_data = {
-            "version": 3,
-            "active": {
-                "authentication": "cadc",
-                "server": "CADC-CANFAR",
-            },
-            "authentication": {
-                "cadc": {
-                    "mode": "x509",
-                    "path": "/saved/cadc.pem",
-                    "expiry": 1.0,
-                },
-                "srcnet": {
-                    "mode": "oidc",
-                    "endpoints": {},
-                    "client": {},
-                    "token": {},
-                    "expiry": {},
-                },
-            },
-            "servers": {
-                "CADC-CANFAR": {
-                    "idp": "cadc",
-                    "uri": "ivo://cadc.nrc.ca/skaha",
-                    "url": "https://ws-uv.canfar.net/skaha",
-                    "version": "v1",
-                    "auths": ["x509"],
-                },
-                "SRCNet": {
-                    "idp": "srcnet",
-                    "uri": "ivo://srcnet.example/skaha",
-                    "url": "https://srcnet.example/skaha",
-                    "version": "v1",
-                    "auths": ["oidc"],
-                },
-            },
-        }
-        config_path = tmp_path / "config.yaml"
-        _write_config(config_path, config_data)
-
-        with _patch_config(config_path):
-            canfar.authentication.use("srcnet")
-            config = canfar.models.config.Configuration()
-
-        assert config.active.authentication == "srcnet"
-        assert config.active.server is None
-
-    def test_import_canfar_with_null_active_server(self, tmp_path: Path) -> None:
-        """Importing canfar stays safe when active server selection is cleared."""
-        home = tmp_path / "home"
-        config_dir = home / ".canfar"
-        config_dir.mkdir(parents=True)
-        config_data = {
-            "version": 3,
-            "active": {"authentication": "srcnet", "server": None},
-            "authentication": {
-                "srcnet": {
-                    "mode": "oidc",
-                    "endpoints": {},
-                    "client": {},
-                    "token": {},
-                    "expiry": {},
-                }
-            },
-            "servers": {
-                "SRCNet": {
-                    "idp": "srcnet",
-                    "uri": "ivo://srcnet.example/skaha",
-                    "url": "https://srcnet.example/skaha",
-                    "version": "v1",
-                    "auths": ["oidc"],
-                }
-            },
-        }
-        (config_dir / "config.yaml").write_text(
-            yaml.dump(config_data), encoding="utf-8"
-        )
-
-        result = subprocess.run(
-            [sys.executable, "-c", "import canfar; print('ok')"],
-            env={**os.environ, "HOME": str(home)},
-            capture_output=True,
-            text=True,
-            check=False,
-        )
-
-        assert result.returncode == 0, result.stderr
-        assert result.stdout.strip() == "ok"
-
-    def test_use_keeps_compatible_active_server(self, tmp_path: Path) -> None:
-        """use() preserves active server when it matches the selected IDP."""
-        config_data = {
-            "version": 3,
-            "active": {
-                "authentication": "srcnet",
-                "server": "SRCNet",
-            },
-            "authentication": {
-                "cadc": {
-                    "mode": "x509",
-                    "path": "/saved/cadc.pem",
-                    "expiry": 1.0,
-                },
-                "srcnet": {
-                    "mode": "oidc",
-                    "endpoints": {},
-                    "client": {},
-                    "token": {},
-                    "expiry": {},
-                },
-            },
-            "servers": {
-                "CADC-CANFAR": {
-                    "idp": "cadc",
-                    "uri": "ivo://cadc.nrc.ca/skaha",
-                    "url": "https://ws-uv.canfar.net/skaha",
-                    "version": "v1",
-                    "auths": ["x509"],
-                },
-                "SRCNet": {
-                    "idp": "srcnet",
-                    "uri": "ivo://srcnet.example/skaha",
-                    "url": "https://srcnet.example/skaha",
-                    "version": "v1",
-                    "auths": ["oidc"],
-                },
-            },
-        }
-        config_path = tmp_path / "config.yaml"
-        _write_config(config_path, config_data)
-
-        with _patch_config(config_path):
-            canfar.authentication.use("srcnet")
-            config = canfar.models.config.Configuration()
-
-        assert config.active.authentication == "srcnet"
-        assert config.active.server == "SRCNet"
-
-    def test_use_unknown_idp_raises_key_error(self) -> None:
-        """Unknown IDP keys are rejected by the built-in catalog."""
-        with pytest.raises(KeyError, match="Unknown IDP"):
-            canfar.authentication.use("unknown")
-
-    def test_use_unconfigured_idp_raises_authentication_required(
-        self, tmp_path: Path
-    ) -> None:
-        """use() fails when no saved authentication exists for the IDP."""
-        config_path = tmp_path / "config.yaml"
-        with (
-            _patch_config(config_path),
-            pytest.raises(canfar.authentication.AuthenticationError) as exc_info,
-        ):
-            canfar.authentication.use("srcnet")
-
-        assert (
-            exc_info.value.error.code == canfar.errors.ErrorCode.AUTHENTICATION_REQUIRED
-        )
+    assert exc_info.value.error.code == ErrorCode.AUTHENTICATION_REQUIRED
 
 
-class TestAuthenticationLogin:
-    """Tests for authentication.login()."""
-
-    def test_login_unknown_idp_raises_key_error(self) -> None:
-        """Unknown IDP keys are rejected by the built-in catalog."""
-        with pytest.raises(KeyError, match="Unknown IDP"):
-            canfar.authentication.login("unknown")
-
-    def test_login_existing_without_force_is_noop(
-        self, tmp_path: Path, capsys: pytest.CaptureFixture[str]
-    ) -> None:
-        """Existing authentication is preserved when force is false."""
-        config_data = {
-            "version": 3,
-            "active": {
-                "authentication": "cadc",
-                "server": "CADC-CANFAR",
-            },
-            "authentication": {
-                "cadc": {
-                    "mode": "x509",
-                    "path": "/existing/cert.pem",
-                    "expiry": 42.0,
-                }
-            },
-            "servers": {
-                "CADC-CANFAR": {
-                    "idp": "cadc",
-                    "uri": "ivo://cadc.nrc.ca/skaha",
-                    "url": "https://ws-uv.canfar.net/skaha",
-                    "version": "v1",
-                    "auths": ["x509"],
-                }
-            },
-        }
-        config_path = tmp_path / "config.yaml"
-        _write_config(config_path, config_data)
-
-        with (
-            _patch_config(config_path),
-            patch("canfar.authentication._authenticate") as mock_auth,
-            patch("canfar.authentication.server_service.discover") as mock_discover,
-        ):
-            assert canfar.authentication.login("cadc") is True
-
-        mock_auth.assert_not_called()
-        mock_discover.assert_not_called()
-        assert "Already authenticated for 'cadc'." in capsys.readouterr().out
-        with _patch_config(config_path):
-            config = canfar.models.config.Configuration()
-        assert config.authentication["cadc"].path == Path("/existing/cert.pem")
-
-    def test_login_saves_auth_and_servers_without_changing_active(
-        self, tmp_path: Path, capsys: pytest.CaptureFixture[str]
-    ) -> None:
-        """login() persists authentication and servers but not active selection."""
-        config_path = tmp_path / "config.yaml"
-        credential = canfar.models.auth.X509Credential(
-            idp="cadc",
-            path=Path("/new/cert.pem"),
-            expiry=777.0,
-        )
-        discovered = [
-            canfar.models.http.Server(
-                idp="cadc",
-                name="CADC-CANFAR",
-                uri=AnyUrl("ivo://cadc.nrc.ca/skaha"),
-                url=AnyHttpUrl("https://ws-uv.canfar.net/skaha"),
-            )
-        ]
-
-        with (
-            _patch_config(config_path),
-            patch(
-                "canfar.authentication._authenticate",
-                return_value=credential,
-            ),
-            patch(
-                "canfar.authentication.server_service.discover",
-                side_effect=lambda _idp, *, config, **_kwargs: (
-                    _merge_servers(
-                        config,
-                        discovered,
-                    )
-                    or discovered
-                ),
-            ),
-        ):
-            assert canfar.authentication.login("cadc", force=True) is True
-
-        output = capsys.readouterr().out
-        assert "Discovering servers for 'cadc'." in output
-        assert "Authenticated for 'cadc'." in output
-
-        with _patch_config(config_path):
-            config = canfar.models.config.Configuration()
-
-        assert config.active.authentication == "cadc"
-        assert config.active.server == "canfar"
-        assert config.authentication["cadc"].path == Path("/new/cert.pem")
-        assert str(config.servers["CADC-CANFAR"].url) == (
-            "https://ws-uv.canfar.net/skaha"
-        )
-
-    def test_login_with_force_replaces_existing_credential(
-        self, tmp_path: Path
-    ) -> None:
-        """force=True overwrites an existing authentication record."""
-        config_data = {
-            "version": 3,
-            "active": {
-                "authentication": "cadc",
-                "server": "CADC-CANFAR",
-            },
-            "authentication": {
-                "cadc": {
-                    "mode": "x509",
-                    "path": "/old/cert.pem",
-                    "expiry": 1.0,
-                }
-            },
-            "servers": {
-                "CADC-CANFAR": {
-                    "idp": "cadc",
-                    "uri": "ivo://cadc.nrc.ca/skaha",
-                    "url": "https://ws-uv.canfar.net/skaha",
-                    "version": "v1",
-                    "auths": ["x509"],
-                }
-            },
-        }
-        config_path = tmp_path / "config.yaml"
-        _write_config(config_path, config_data)
-        credential = canfar.models.auth.X509Credential(
-            idp="cadc",
-            path=Path("/new/cert.pem"),
-            expiry=888.0,
-        )
-
-        with (
-            _patch_config(config_path),
-            patch(
-                "canfar.authentication._authenticate",
-                return_value=credential,
-            ),
-            patch(
-                "canfar.authentication.server_service.discover",
-                return_value=[],
-            ),
-        ):
-            assert canfar.authentication.login("cadc", force=True) is True
-
-        with _patch_config(config_path):
-            config = canfar.models.config.Configuration()
-
-        assert config.authentication["cadc"].path == Path("/new/cert.pem")
-        assert config.authentication["cadc"].expiry == 888.0
+def test_unknown_provider_is_a_key_error(login):
+    """Selecting and logging in both reject a name that is not built in."""
+    with pytest.raises(KeyError, match="Unknown IDP"):
+        authentication.use("unknown")
+    with pytest.raises(KeyError, match="Unknown IDP"):
+        login("unknown")
 
 
-class TestAuthenticationModuleExports:
-    """Tests for package-level Authentication seam exports."""
+def test_login_keeps_a_saved_record_without_force(login, saved, serve, capsys):
+    """A second login sends nothing and leaves the file alone."""
+    serve({})
+    before = saved.read_bytes()
 
-    def test_canfar_exports_authentication_module(self) -> None:
-        """canfar.authentication is importable from the package root."""
-        assert canfar.authentication is importlib.import_module("canfar.authentication")
-        assert callable(canfar.authentication.login)
-        assert callable(canfar.authentication.use)
-        assert callable(canfar.authentication.list)
-        assert callable(canfar.authentication.show)
+    assert login("cadc") is True
 
-    def test_canfar_exports_login_helper(self) -> None:
-        """canfar.login aliases authentication.login."""
-        assert canfar.login is canfar.authentication.login
+    assert capsys.readouterr().out == "Already authenticated for 'cadc'.\n"
+    assert saved.read_bytes() == before
 
-    def test_authentication_re_exports_auth_mode(self) -> None:
-        """AuthMode remains importable from the public authentication module."""
-        assert "AuthMode" in canfar.authentication.__all__
-        assert AuthMode.__args__ == ("x509", "oidc")
 
-    def test_canfar_exports_config_paths(self) -> None:
-        """Configuration paths are explicit package-root exports."""
-        assert "CONFIG_DIR" in canfar.__all__
-        assert "CONFIG_PATH" in canfar.__all__
+def test_forced_x509_login_replaces_the_record_only(login, serve, certificate, capsys):
+    """New Servers are saved, but the active selection does not change."""
+    generate_cert(certificate)
+    serve(platform(REGISTRY_URL, "cadc.nrc.ca", "extra.example"))
+
+    assert login("cadc", force=True) is True
+
+    assert capsys.readouterr().out == (
+        "Discovering servers for 'cadc'.\nAuthenticated for 'cadc'.\n"
+    )
+    config = Configuration()
+    assert _selection() == ("cadc", "canfar")
+    assert config.authentication["cadc"].model_dump() == {
+        "idp": "cadc",
+        "mode": "x509",
+        "path": certificate,
+        "expiry": x509.expiry(certificate),
+    }
+    assert set(config.servers) == {"canfar", "SRCNet", "extra-example"}
+
+
+@pytest.mark.usefixtures("certificate")
+def test_login_without_a_certificate_is_a_structured_error(login):
+    """The error has a stable code and names the Identity Provider."""
+    with pytest.raises(authentication.AuthenticationError) as exc_info:
+        login("cadc", force=True)
+
+    assert exc_info.value.error.code == ErrorCode.AUTHENTICATION_CREDENTIAL_MISSING
+    assert str(exc_info.value) == "No usable X509 credential found for IDP 'cadc'."
+
+
+def test_oidc_login_prints_the_challenge_and_saves_the_record(login, serve, capsys):
+    """Tokens and Servers are saved, but the selection does not change."""
+    serve({**DEVICE_LOGIN, **platform(SRC_REGISTRY_URL, "src.example")})
+    authentication.remove("srcnet")
+
+    assert login("srcnet") is True
+
+    assert capsys.readouterr().out == (
+        f"Verification URL: {ISSUER}/approve\n"
+        f"Verification URL (complete): {ISSUER}/approve?code=ABC123\n"
+        "Device code: ABC123\n"
+        "Waiting for approval.\n"
+        "Discovering servers for 'srcnet'.\n"
+        "Authenticated for 'srcnet'.\n"
+    )
+    config = Configuration()
+    assert _selection() == ("cadc", "canfar")
+    token = config.authentication["srcnet"].token
+    assert token.access.get_secret_value() == "access-token"
+    assert "src-example" in config.servers
+
+
+def test_refused_oidc_login_is_a_structured_error(login, saved, serve):
+    """The file keeps the record it had before."""
+    before = saved.read_bytes()
+    serve({**DEVICE_LOGIN, f"{ISSUER}/device": 503})
+
+    with pytest.raises(authentication.AuthenticationError) as exc_info:
+        login("srcnet", force=True)
+
+    assert exc_info.value.error.code == ErrorCode.AUTHENTICATION_CREDENTIAL_MISSING
+    assert str(exc_info.value).startswith("OIDC authentication failed: ")
+    assert saved.read_bytes() == before
+
+
+def test_package_exports():
+    """``canfar.login`` and the constants can be imported from the package."""
+    assert canfar.authentication is importlib.import_module("canfar.authentication")
+    assert canfar.login is authentication.login
+    assert canfar.alogin is authentication.alogin
+    assert "AuthMode" in authentication.__all__
+    assert authentication.AuthMode.__args__ == ("x509", "oidc")
+    assert {"CONFIG_DIR", "CONFIG_PATH"} <= set(canfar.__all__)

@@ -1,575 +1,41 @@
-"""Focused behavior tests for persisted CANFAR configuration."""
+"""Tests for the configuration file: sources, edits, saves, and upgrades."""
 
 from __future__ import annotations
 
+import json
+from contextlib import nullcontext
 from pathlib import Path
-from typing import Any
 from unittest.mock import patch
 
 import pytest
 import yaml
 from pydantic import ValidationError
+from pydantic_settings import YamlConfigSettingsSource
+from pydantic_settings.sources import EnvSettingsSource
 
-import canfar.authentication as authentication_service
 from canfar.config.migration import UPGRADES, ConfigResetRequiredError, upgrade
+from canfar.models.active import ActiveConfig
 from canfar.models.auth import X509Credential
-from canfar.models.config import Configuration
+from canfar.models.config import Configuration, default_authentication
 from canfar.models.http import Server
+from canfar.models.registry import RegistryCredential
+from tests.helpers.cli import machine_output, plain, run
+from tests.helpers.config import oidc_credential
 
+pytestmark = pytest.mark.usefixtures("config_path")
 
-class TestConfigDefaults:
-    """Test default configuration shape."""
+# Read before any test starts, because ``config_path`` replaces it.
+DEFAULT_CERTIFICATE = default_authentication["cadc"].path
 
-    def test_default_shape_has_cadc_placeholder(self, tmp_path: Path) -> None:
-        """Fresh config uses the default CADC authentication and server."""
-        config_path = tmp_path / "config.yaml"
-        with patch("canfar.models.config.CONFIG_PATH", config_path):
-            config = Configuration()
-
-        assert config.version == 3
-        assert config.active.authentication == "cadc"
-        assert config.active.server == "canfar"
-
-        assert set(config.authentication) == {"cadc"}
-        cred = config.authentication["cadc"]
-        assert cred.idp == "cadc"
-        assert cred.mode == "x509"
-        assert cred.path == Path.home() / ".ssl" / "cadcproxy.pem"
-
-        assert set(config.servers) == {"canfar"}
-        srv = config.servers["canfar"]
-        assert srv.idp == "cadc"
-        assert srv.name == "canfar"
-        assert str(srv.uri) == "ivo://cadc.nrc.ca/skaha"
-        assert str(srv.url) == "https://ws-uv.canfar.net/skaha"
-        assert srv.version == "v1"
-        assert srv.auths == ["x509"]
-        assert srv.resources is None
-        assert config.registries == {}
-        assert config.console.width == 120
-
-    def test_authentication_credentials_have_no_embedded_server(
-        self, tmp_path: Path
-    ) -> None:
-        """Authentication records are decoupled from server selection."""
-        config_path = tmp_path / "config.yaml"
-        with patch("canfar.models.config.CONFIG_PATH", config_path):
-            config = Configuration()
-
-        cred = config.authentication["cadc"]
-        assert not hasattr(cred, "server") or "server" not in cred.model_fields
-
-
-class TestConfigEnvOverrides:
-    """Test nested active environment variable overrides."""
-
-    def test_active_env_overrides_yaml(
-        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-    ) -> None:
-        """CANFAR_ACTIVE__AUTHENTICATION and CANFAR_ACTIVE__SERVER override YAML."""
-        config_data = {
-            "version": 2,
-            "active": {
-                "authentication": "cadc",
-                "server": "canfar",
-            },
-            "authentication": {
-                "cadc": {
-                    "mode": "x509",
-                    "path": "/yaml/cert.pem",
-                    "expiry": 1234567890.0,
-                },
-                "srcnet": {
-                    "mode": "oidc",
-                    "endpoints": {},
-                    "client": {},
-                    "token": {},
-                    "expiry": {},
-                },
-            },
-            "servers": {
-                "canfar": {
-                    "idp": "cadc",
-                    "uri": "ivo://cadc.nrc.ca/skaha",
-                    "url": "https://ws-uv.canfar.net/skaha",
-                    "version": "v1",
-                    "auths": ["x509"],
-                },
-                "SRCNet": {
-                    "idp": "srcnet",
-                    "uri": "ivo://srcnet.example/skaha",
-                    "url": "https://srcnet.example/skaha",
-                    "version": "v1",
-                    "auths": ["oidc"],
-                },
-            },
-        }
-        config_path = tmp_path / "config.yaml"
-        config_path.write_text(yaml.dump(config_data), encoding="utf-8")
-
-        monkeypatch.setenv("CANFAR_ACTIVE__AUTHENTICATION", "srcnet")
-        monkeypatch.setenv("CANFAR_ACTIVE__SERVER", "SRCNet")
-
-        with patch("canfar.models.config.CONFIG_PATH", config_path):
-            config = Configuration()
-
-        assert config.active.authentication == "srcnet"
-        assert config.active.server == "SRCNet"
-
-
-class TestConfigServersPaths:
-    """Test dotted-path access to name-keyed servers."""
-
-    def test_get_and_set_servers_canfar_url(self, tmp_path: Path) -> None:
-        """servers.<name>.<field> paths round-trip through the editor."""
-        config_path = tmp_path / "config.yaml"
-        with patch("canfar.models.config.CONFIG_PATH", config_path):
-            config = Configuration()
-
-        assert str(config.editor.get("servers.canfar.url")) == (
-            "https://ws-uv.canfar.net/skaha"
-        )
-
-        config.editor.set(
-            "servers.canfar.url",
-            "https://example.test/skaha",
-        )
-        assert str(config.editor.get("servers.canfar.url")) == (
-            "https://example.test/skaha"
-        )
-
-
-class TestConfigEditing:
-    """Test validated configuration edits and domain-owned persistence."""
-
-    def test_invalid_server_selection_preserves_configuration(
-        self,
-        tmp_path: Path,
-    ) -> None:
-        """An invalid server mapping changes neither memory nor persisted YAML."""
-        config_path = tmp_path / "config.yaml"
-        with patch("canfar.models.config.CONFIG_PATH", config_path):
-            config = Configuration()
-            config.editor.save()
-            persisted = config_path.read_bytes()
-
-            invalid = Server(
-                idp="cadc",
-                name="invalid.name",
-                uri="ivo://invalid.example/skaha",
-                url="https://invalid.example/skaha",
-                version="v1",
-                auths=["x509"],
-            )
-            with pytest.raises(ValidationError, match="Invalid server name"):
-                config.editor.set("servers", {"invalid.name": invalid})
-
-        assert config.active.server == "canfar"
-        assert set(config.servers) == {"canfar"}
-        assert config_path.read_bytes() == persisted
-
-    def test_editor_credential_update_preserves_other_authentication_records(
-        self,
-        tmp_path: Path,
-    ) -> None:
-        """Adding an Authentication Record preserves and persists existing records."""
-        config_path = tmp_path / "config.yaml"
-        with patch("canfar.models.config.CONFIG_PATH", config_path):
-            config = Configuration()
-            cadc_path = config.authentication["cadc"].path
-            config.editor.set(
-                "authentication.srcnet",
-                X509Credential(
-                    idp="srcnet",
-                    path=Path("/srcnet/cert.pem"),
-                    expiry=42.0,
-                ),
-            )
-            config.editor.save()
-            loaded = Configuration()
-
-        assert set(loaded.authentication) == {"cadc", "srcnet"}
-        assert loaded.authentication["cadc"].path == cadc_path
-        assert loaded.authentication["srcnet"].path == Path("/srcnet/cert.pem")
-
-    def test_update_known_credential_preserves_unrelated_state(
-        self,
-        tmp_path: Path,
-    ) -> None:
-        """Updating a known Authentication Record changes only that record."""
-        config_path = tmp_path / "config.yaml"
-        with patch("canfar.models.config.CONFIG_PATH", config_path):
-            config = Configuration()
-            config.editor.set(
-                "authentication.srcnet",
-                X509Credential(
-                    idp="srcnet",
-                    path=Path("/srcnet/cert.pem"),
-                    expiry=42.0,
-                ),
-            )
-            active = config.active.model_dump(mode="python")
-            servers = config.servers
-
-            config.editor.set(
-                "authentication.cadc",
-                X509Credential(
-                    idp="cadc",
-                    path=Path("/updated/cadc.pem"),
-                    expiry=84.0,
-                ),
-            )
-            config.editor.save()
-            loaded = Configuration()
-
-        assert loaded.authentication["cadc"].path == Path("/updated/cadc.pem")
-        assert loaded.authentication["srcnet"].path == Path("/srcnet/cert.pem")
-        assert loaded.active.model_dump(mode="python") == active
-        assert loaded.servers == servers
-
-    def test_upsert_server_preserves_other_science_platform_servers(
-        self,
-        tmp_path: Path,
-    ) -> None:
-        """Adding a Science Platform Server preserves existing Server Names."""
-        config_path = tmp_path / "config.yaml"
-        with patch("canfar.models.config.CONFIG_PATH", config_path):
-            config = Configuration()
-            config.editor.set(
-                "servers.SRCNet",
-                Server(
-                    idp="srcnet",
-                    name="SRCNet",
-                    uri="ivo://srcnet.example/skaha",
-                    url="https://srcnet.example/skaha",
-                    version="v1",
-                    auths=["oidc"],
-                ),
-            )
-            config.editor.save()
-            loaded = Configuration()
-
-        assert set(loaded.servers) == {"canfar", "SRCNet"}
-        assert str(loaded.servers["canfar"].uri) == "ivo://cadc.nrc.ca/skaha"
-        assert str(loaded.servers["SRCNet"].uri) == "ivo://srcnet.example/skaha"
-
-    def test_remove_authentication_preserves_unrelated_records(
-        self,
-        tmp_path: Path,
-    ) -> None:
-        """Removing one Authentication also removes only its associated Servers."""
-        config_path = tmp_path / "config.yaml"
-        with patch("canfar.models.config.CONFIG_PATH", config_path):
-            config = Configuration()
-            config.editor.set(
-                "authentication.srcnet",
-                X509Credential(
-                    idp="srcnet",
-                    path=Path("/srcnet/cert.pem"),
-                    expiry=42.0,
-                ),
-            )
-            config.editor.set(
-                "servers.SRCNet",
-                Server(
-                    idp="srcnet",
-                    name="SRCNet",
-                    uri="ivo://srcnet.example/skaha",
-                    url="https://srcnet.example/skaha",
-                    version="v1",
-                    auths=["oidc"],
-                ),
-            )
-            config.editor.set(
-                "active",
-                config.active.model_copy(
-                    update={
-                        "authentication": "srcnet",
-                        "server": "SRCNet",
-                        "servers": {"srcnet": "SRCNet"},
-                    }
-                ),
-            )
-            config.editor.save()
-            authentication_service.remove("cadc", force=True)
-            loaded = Configuration()
-
-        assert set(loaded.authentication) == {"srcnet"}
-        assert set(loaded.servers) == {"SRCNet"}
-        assert loaded.active.authentication == "srcnet"
-        assert loaded.active.server == "SRCNet"
-
-    def test_editor_updates_config_without_model_io(
-        self,
-        tmp_path: Path,
-    ) -> None:
-        """Config editing and persistence live outside the Pydantic model."""
-        config_path = tmp_path / "config.yaml"
-        with patch("canfar.models.config.CONFIG_PATH", config_path):
-            config = Configuration()
-            config.editor.set("console.width", 132)
-            config.editor.save()
-            loaded = Configuration()
-
-        assert loaded.console.width == 132
-
-    def test_editor_sets_active_server(self) -> None:
-        """Active server selection remains ordinary validated data."""
-        config = Configuration()
-        server = Server(
-            idp="cadc",
-            name="CADC-CANFAR",
-            uri="ivo://cadc.example/skaha",
-            url="https://cadc.example/skaha",
-            version="v1",
-            auths=["x509"],
-        )
-
-        config.editor.set("servers.CADC-CANFAR", server)
-        config.editor.set(
-            "active",
-            config.active.model_copy(
-                update={
-                    "server": "CADC-CANFAR",
-                    "servers": {"cadc": "CADC-CANFAR"},
-                }
-            ),
-        )
-
-        assert config.active.server == "CADC-CANFAR"
-        assert config.servers["CADC-CANFAR"].name == ("CADC-CANFAR")
-
-
-class TestRetiredServerFields:
-    """Test configuration files written before Server resources existed."""
-
-    def test_v1_4_1_server_limits_load_and_are_dropped_on_save(
-        self, tmp_path: Path
-    ) -> None:
-        """Flat v1.4.1 limits are dropped on migration and stay unknown."""
-        config_path = tmp_path / "config.yaml"
-        config_path.write_text(
-            yaml.dump(
-                {
-                    "version": 1,
-                    "active": {"authentication": "cadc", "server": "canfar"},
-                    "authentication": {
-                        "cadc": {"mode": "x509", "path": "/c.pem", "expiry": 1.0}
-                    },
-                    "servers": {
-                        "canfar": {
-                            "idp": "cadc",
-                            "uri": "ivo://cadc.nrc.ca/skaha",
-                            "url": "https://ws-uv.canfar.net/skaha",
-                            "version": "v1",
-                            "cores": 2,
-                            "ram": 16,
-                            "gpus": 0,
-                            "status": "reachable",
-                        }
-                    },
-                }
-            ),
-            encoding="utf-8",
-        )
-
-        with patch("canfar.models.config.CONFIG_PATH", config_path):
-            config = Configuration()
-            config.editor.save()
-
-        assert config.servers["canfar"].resources is None
-        saved = yaml.safe_load(config_path.read_text(encoding="utf-8"))
-        assert {"cores", "ram", "gpus", "status"}.isdisjoint(saved["servers"]["canfar"])
-
-    def test_editing_a_retired_server_field_fails(self, tmp_path: Path) -> None:
-        """Edits name ``resources`` instead of silently dropping retired keys."""
-        with patch("canfar.models.config.CONFIG_PATH", tmp_path / "config.yaml"):
-            config = Configuration()
-
-            with pytest.raises(ValidationError, match="Extra inputs are not permitted"):
-                config.editor.set("servers.canfar.cores", 4)
-
-
-class TestConfigManualReset:
-    """Test legacy configuration reset-required behavior."""
-
-    def test_legacy_config_requires_manual_reset_without_backup(
-        self, tmp_path: Path
-    ) -> None:
-        """Missing version raises reset-needed without rewriting config."""
-        legacy = {
-            "active": "default",
-            "contexts": {
-                "default": {
-                    "mode": "x509",
-                    "path": "/legacy/cert.pem",
-                    "expiry": 111.0,
-                },
-            },
-        }
-        config_path = tmp_path / "config.yaml"
-        config_path.write_text(yaml.dump(legacy), encoding="utf-8")
-        original = config_path.read_text(encoding="utf-8")
-
-        with (
-            patch("canfar.models.config.CONFIG_PATH", config_path),
-            pytest.raises(ConfigResetRequiredError) as exc_info,
-        ):
-            Configuration()
-
-        assert exc_info.value.code == "config.invalid"
-        assert str(exc_info.value) == (
-            "CANFAR config error:\n  version = <missing> (expected 3)"
-        )
-        assert exc_info.value.hint == (
-            "If you recently updated canfar, reset the configuration with "
-            f"`rm {config_path}`, then run `canfar login` and try again."
-        )
-        assert config_path.read_text(encoding="utf-8") == original
-        assert list(tmp_path.glob("*.back*")) == []
-
-    def test_unsupported_version_requires_reset(self, tmp_path: Path) -> None:
-        """Unsupported version requires manual reset."""
-        legacy = {"version": 99, "active": {"authentication": "cadc", "server": "x"}}
-        config_path = tmp_path / "config.yaml"
-        config_path.write_text(yaml.dump(legacy), encoding="utf-8")
-
-        with (
-            patch("canfar.models.config.CONFIG_PATH", config_path),
-            pytest.raises(ConfigResetRequiredError, match="expected 3"),
-        ):
-            Configuration()
-
-    def test_current_config_loads_without_reset(self, tmp_path: Path) -> None:
-        """Valid current config files load unchanged and create no backup."""
-        current = {
-            "version": 3,
-            "active": {
-                "authentication": "cadc",
-                "server": "canfar",
-            },
-            "authentication": {
-                "cadc": {
-                    "mode": "x509",
-                    "path": "/saved/cert.pem",
-                    "expiry": 9.0,
-                },
-            },
-            "servers": {
-                "canfar": {
-                    "idp": "cadc",
-                    "uri": "ivo://cadc.nrc.ca/skaha",
-                    "url": "https://ws-uv.canfar.net/skaha",
-                    "version": "v1",
-                    "auths": ["x509"],
-                },
-            },
-        }
-        config_path = tmp_path / "config.yaml"
-        config_path.write_text(yaml.dump(current), encoding="utf-8")
-        original = config_path.read_bytes()
-
-        with patch("canfar.models.config.CONFIG_PATH", config_path):
-            config = Configuration()
-
-        assert config.authentication["cadc"].path == Path("/saved/cert.pem")
-        assert config_path.read_bytes() == original
-        assert list(tmp_path.glob("*.back")) == []
-
-    def test_legacy_canfar_active_env_is_not_used(
-        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-    ) -> None:
-        """Legacy CANFAR_ACTIVE env var does not override active selection."""
-        current = {
-            "version": 3,
-            "active": {
-                "authentication": "cadc",
-                "server": "canfar",
-            },
-            "authentication": {
-                "cadc": {
-                    "mode": "x509",
-                    "path": "/saved/cert.pem",
-                    "expiry": 9.0,
-                },
-            },
-            "servers": {
-                "canfar": {
-                    "idp": "cadc",
-                    "uri": "ivo://cadc.nrc.ca/skaha",
-                    "url": "https://ws-uv.canfar.net/skaha",
-                    "version": "v1",
-                    "auths": ["x509"],
-                },
-            },
-        }
-        config_path = tmp_path / "config.yaml"
-        config_path.write_text(yaml.dump(current), encoding="utf-8")
-        monkeypatch.setenv("CANFAR_ACTIVE", "legacy-context-name")
-
-        with patch("canfar.models.config.CONFIG_PATH", config_path):
-            config = Configuration()
-
-        assert config.active.authentication == "cadc"
-
-
-class TestSchemaMigration:
-    """Test rewriting a written version 1 configuration as version 2."""
-
-    def test_every_older_version_has_an_upgrade_step(self) -> None:
-        """Bumping the schema needs a step from the previous version."""
-        current = Configuration.model_fields["version"].default
-        assert set(UPGRADES) == set(range(1, current))
-
-    def test_upgrade_runs_each_step_in_order(self) -> None:
-        """A version 1 document passes through every step to the target."""
-
-        def v2_to_v3(data: dict[str, Any]) -> dict[str, Any]:
-            data["steps"].append(2)
-            return data
-
-        with patch.dict(UPGRADES, {2: v2_to_v3}):
-            upgraded = upgrade(
-                {"version": 1, "steps": [1], "servers": {"a": {"cores": 2}}},
-                1,
-                {"version": 3, "console": {"width": 120}},
-            )
-
-        assert upgraded == {
-            "version": 3,
-            "steps": [1, 2],
-            "servers": {"a": {}},
-            "console": {"width": 120},
-        }
-
-    def test_missing_file_uses_defaults_and_writes_nothing(
-        self, tmp_path: Path, capsys: pytest.CaptureFixture[str]
-    ) -> None:
-        """No configuration file stays missing and prints no migration message."""
-        config_path = tmp_path / "config.yaml"
-        with patch("canfar.models.config.CONFIG_PATH", config_path):
-            config = Configuration()
-
-        assert config.version == 3
-        assert not config_path.exists()
-        assert capsys.readouterr().err == ""
-
-    def test_version_1_file_is_rewritten_once(
-        self, tmp_path: Path, capsys: pytest.CaptureFixture[str]
-    ) -> None:
-        """A v1.4.1 file gains current defaults and keeps the user's settings."""
-        config_path = tmp_path / "config.yaml"
-        config_path.write_text(
-            """
-version: 1
-active:
-  authentication: cadc
-  server: canfar
+SAVED = """\
+version: 3
+active: {authentication: cadc, server: canfar}
 authentication:
-  cadc:
-    mode: x509
-    path: /home/ada/.ssl/cadcproxy.pem
-    expiry: 1800000000.0
+  cadc: {mode: x509, path: /saved/cert.pem, expiry: 9.0}
+  srcnet:
+    mode: oidc
+    client: {identity: client-id, secret: raw-secret}
+    token: {access: raw-access, refresh: raw-refresh}
 servers:
   canfar:
     idp: cadc
@@ -577,391 +43,567 @@ servers:
     url: https://ws-uv.canfar.net/skaha
     version: v1
     auths: [x509]
+  sweSRC:
+    idp: srcnet
+    uri: ivo://swesrc.chalmers.se/skaha
+    url: https://services.swesrc.chalmers.se/skaha
+registries:
+  images.canfar.net: {username: ada, secret: saved-s3cret}
+"""
+SECRETS = ("raw-secret", "raw-access", "raw-refresh", "saved-s3cret", "env-s3cret")
+
+
+@pytest.fixture
+def saved(config_path):
+    """Load a configuration file with two identities."""
+    config_path.write_text(SAVED)
+    return Configuration()
+
+
+# Defaults and sources
+
+
+def test_defaults_describe_the_canfar_server(config_path, capsys):
+    """Reading the defaults creates no file; saving writes exactly these."""
+    assert Path.home() / ".ssl" / "cadcproxy.pem" == DEFAULT_CERTIFICATE
+    config = Configuration()
+
+    document = {
+        "version": 3,
+        "active": {"authentication": "cadc", "server": "canfar", "servers": {}},
+        "authentication": {
+            "cadc": {
+                "idp": "cadc",
+                "mode": "x509",
+                "path": str(config_path.with_name("cadcproxy.pem")),
+                "expiry": 0.0,
+            }
+        },
+        "servers": {
+            "canfar": {
+                "name": "canfar",
+                "idp": "cadc",
+                "uri": "ivo://cadc.nrc.ca/skaha",
+                "url": "https://ws-uv.canfar.net/skaha",
+                "version": "v1",
+                "auths": ["x509"],
+                "storage": {
+                    "arc": {
+                        "uri": "ivo://cadc.nrc.ca/arc",
+                        "url": "https://ws-uv.canfar.net/arc",
+                    },
+                    "vault": {
+                        "uri": "ivo://cadc.nrc.ca/vault",
+                        "url": "https://cadc-west-01.canfar.net/vault",
+                    },
+                },
+            }
+        },
+        "registries": {},
+        "console": {"width": 120, "banner": True},
+    }
+    assert config.model_dump(mode="json", exclude_none=True) == document
+    assert Configuration.model_validate_json(config.model_dump_json()) == config
+    assert not config_path.exists()
+    assert capsys.readouterr().err == ""
+    config.editor.save()
+    assert yaml.safe_load(config_path.read_text()) == document
+
+
+def test_default_records_are_not_shared():
+    """Changing one configuration does not change the next one."""
+    first = Configuration()
+    first.active.servers["cadc"] = "canfar"
+    first.authentication["cadc"].expiry = 42.0
+    first.servers["canfar"].storage.clear()
+
+    second = Configuration()
+
+    assert second.active.servers == {}
+    assert second.authentication["cadc"].expiry == 0.0
+    assert set(second.servers["canfar"].storage) == {"arc", "vault"}
+
+
+@pytest.mark.usefixtures("saved")
+def test_arguments_beat_environment_beats_file(monkeypatch):
+    """A ``CANFAR_ACTIVE`` variable from an old release is ignored."""
+    monkeypatch.setenv("CANFAR_ACTIVE", "legacy-context-name")
+    assert Configuration().active.authentication == "cadc"
+
+    monkeypatch.delenv("CANFAR_ACTIVE")
+    monkeypatch.setenv("CANFAR_ACTIVE__AUTHENTICATION", "srcnet")
+    monkeypatch.setenv("CANFAR_ACTIVE__SERVER", "sweSRC")
+    active = Configuration().active
+    assert (active.authentication, active.server) == ("srcnet", "sweSRC")
+
+    active = ActiveConfig(authentication="cadc", server="canfar")
+    assert Configuration(active=active).active == active
+
+
+def test_sources_are_ranked():
+    """Arguments come first, then the environment, the file, and secrets."""
+    first, environment, file, last = Configuration.settings_customise_sources(
+        Configuration, "arguments", "environment", "dotenv", "secrets"
+    )
+
+    assert (first, last) == ("arguments", "secrets")
+    assert isinstance(environment, EnvSettingsSource)
+    assert isinstance(file, YamlConfigSettingsSource)
+
+
+@pytest.mark.parametrize("key", ["1bad", "bad.name", ""])
+def test_keys_must_work_in_dotted_paths(key):
+    """``canfar config get servers.NAME.url`` needs names without dots."""
+    with pytest.raises(ValidationError, match="Invalid server name"):
+        Configuration(servers={key: Server(idp="cadc")})
+    with pytest.raises(ValidationError, match="Invalid IDP key"):
+        Configuration(authentication={key: X509Credential(idp="cadc")})
+
+
+@pytest.mark.parametrize(
+    ("active", "error"),
+    [
+        ({"authentication": "gone"}, "Active authentication 'gone' not found"),
+        ({"server": "gone"}, "Active server 'gone' not found"),
+        ({"servers": {"cadc": "gone"}}, "Remembered server 'gone' not found"),
+        ({"servers": {"gone": "canfar"}}, "authentication 'gone' not found"),
+        ({"servers": {"cadc": "sweSRC"}}, "'sweSRC' does not belong to IDP 'cadc'"),
+    ],
+)
+def test_selection_must_name_saved_records(active, error):
+    """The error names the record that is missing."""
+    document = yaml.safe_load(SAVED)
+    document["active"] |= active
+
+    with pytest.raises(ValidationError, match=error):
+        Configuration.model_validate(document)
+
+
+def test_unknown_settings_are_rejected():
+    """A misspelled setting fails instead of being ignored."""
+    with pytest.raises(ValidationError, match="Extra inputs are not permitted"):
+        Configuration(invalid_field="value")
+
+
+def test_saved_registry_credential_wins_over_the_environment(
+    saved, config_path, monkeypatch
+):
+    """Credentials from the environment are never written to the file."""
+    monkeypatch.setenv("CANFAR_REGISTRY__URL", "https://images.canfar.net/v2")
+    monkeypatch.setenv("canfar_registry__username", "robot-ci")
+    assert saved.registry_credential("ghcr.io") is None
+
+    monkeypatch.setenv("canfar_registry__secret", "env-s3cret")
+    registries = '{"ghcr.io": {"username": "x", "secret": "from-env-map"}}'
+    monkeypatch.setenv("CANFAR_REGISTRIES", registries)
+    config = Configuration()
+    config.editor.save()
+
+    assert config.registry_credential("images.canfar.net").username == "ada"
+    assert config.registry_credential("ghcr.io").username == "robot-ci"
+    written = config_path.read_text()
+    assert "saved-s3cret" in written
+    for value in ("robot-ci", "env-s3cret", "from-env-map"):
+        assert value not in written
+
+
+# Edits
+
+
+def test_configuration_is_edited_through_its_editor(saved):
+    """The model itself has no other public operations."""
+    public = {name for name in vars(Configuration) if not name.startswith("_")}
+
+    assert public == {
+        *("editor", "from_document", "model_config", "registry_credential"),
+        "settings_customise_sources",
+    }
+    assert "editor" not in saved.model_dump()
+
+
+def test_edits_reach_the_file_and_leave_other_records_alone(saved, config_path):
+    """Only the owner can read the saved file."""
+    before = saved.model_copy(deep=True)
+
+    assert saved.editor.set("console.width", 132) is saved
+    saved.editor.set("servers.canfar.auths", ["x509", "oidc"])
+    saved.editor.set("servers.second", Server(idp="second", url="https://second.test"))
+    record = {"mode": "x509", "path": "/second.pem", "expiry": 0}
+    saved.editor.set("authentication.second", record)
+    saved.editor.save()
+
+    loaded = Configuration()
+    assert loaded == saved
+    assert loaded.console.width == loaded.editor.get("console.width") == 132
+    assert loaded.editor.get("servers.canfar.auths") == ["x509", "oidc"]
+    assert loaded.editor.get("servers.second")["name"] == "second"
+    assert loaded.authentication["second"].idp == "second"
+    assert loaded.active == before.active
+    assert loaded.servers["sweSRC"] == before.servers["sweSRC"]
+    for idp in ("cadc", "srcnet"):
+        assert loaded.authentication[idp] == before.authentication[idp]
+    assert config_path.stat().st_mode & 0o777 == 0o600
+
+    saved.editor.set("authentication", {"cadc": saved.authentication["cadc"]})
+    assert set(saved.authentication) == {"cadc"}
+
+
+@pytest.mark.parametrize(
+    ("key", "value", "error"),
+    [
+        ("console.width", "not-an-int", "valid integer"),
+        ("console.width.deep", 1, "Expected mapping below key 'width'"),
+        ("console..width", 1, "empty segment"),
+        ("servers.canfar.auths.0", "oidc", "List indices are not supported"),
+        ("servers.canfar.cores", 4, "Extra inputs are not permitted"),
+        ("servers", {"invalid.name": Server()}, "Invalid server name"),
+        ("authentication", {}, "Active authentication 'cadc' not found"),
+    ],
+)
+def test_rejected_edits_change_nothing(saved, config_path, key, value, error):
+    """The object and the file both stay as they were."""
+    with pytest.raises((TypeError, ValueError), match=error):
+        saved.editor.set(key, value)
+
+    assert saved == Configuration()
+    assert config_path.read_text() == SAVED
+
+
+@pytest.mark.parametrize(
+    ("key", "error"),
+    [
+        ("missing", "missing"),
+        ("console.width.deep", "Expected mapping for key 'deep'"),
+        ("servers.canfar.auths.0", "List indices are not supported"),
+    ],
+)
+def test_unknown_keys_cannot_be_read(key, error):
+    """The error says which part of the path failed."""
+    with pytest.raises((KeyError, ValueError), match=error):
+        Configuration().editor.get(key)
+
+
+# Saves
+
+
+def test_saved_configuration_loads_unchanged(monkeypatch, tmp_path):
+    """Missing folders are created, and registry hosts become lowercase."""
+    monkeypatch.setattr("canfar.models.config.CONFIG_PATH", tmp_path / "a/b/c.yaml")
+    token = {"token_type": "Bearer", "scope": "openid profile", "refresh_expiry": None}
+    credential = RegistryCredential(username="ada", secret="s3cret")
+    config = Configuration(
+        active=ActiveConfig(authentication="srcnet", server=None),
+        authentication={
+            "srcnet": oidc_credential("srcnet", **token),
+            "cadc": X509Credential(idp="cadc", path=Path("/c.pem"), expiry=9.5),
+        },
+        registries={"Harbor.Example:5000": credential},
+    )
+
+    config.editor.save()
+
+    assert Configuration() == config
+    assert config.registries == {"harbor.example:5000": credential}
+
+
+@pytest.mark.parametrize("original", [SAVED, None], ids=["replace", "create"])
+@pytest.mark.parametrize(
+    ("step", "error"),
+    [
+        ("canfar.config.editor.yaml.dump", TypeError("cannot serialize")),
+        ("canfar.config.editor.os.fsync", OSError("disk full")),
+        ("canfar.config.editor.Path.replace", OSError("cannot replace")),
+        ("active.authentication", "Active authentication 'missing' not found"),
+    ],
+    ids=["serialize", "write", "replace", "validate"],
+)
+def test_failed_save_keeps_the_previous_file(config_path, original, step, error):
+    """No step leaves a temporary file behind when it fails."""
+    if original:
+        config_path.write_text(original)
+    config = Configuration()
+    if step == "active.authentication":
+        config.active.authentication = "missing"
+        failing = nullcontext()
+    else:
+        failing = patch(step, side_effect=error)
+
+    failure = f"(?s)Failed to save configuration to {config_path}: .*{error}"
+    with failing, pytest.raises(OSError, match=failure):
+        config.editor.save()
+
+    files = [path.read_text() for path in config_path.parent.iterdir()]
+    assert files == ([original] if original else [])
+
+
+def test_unusable_config_path_is_reported(monkeypatch, tmp_path):
+    """The path is a folder, or it lies below a file."""
+    config = Configuration()
+
+    monkeypatch.setattr("canfar.models.config.CONFIG_PATH", tmp_path)
+    with pytest.raises(OSError, match=f"Failed to save configuration to {tmp_path}"):
+        config.editor.save()
+    (tmp_path / "file").touch()
+    blocked = tmp_path / "file" / "config.yaml"
+    monkeypatch.setattr("canfar.models.config.CONFIG_PATH", blocked)
+    with pytest.raises(OSError, match="File exists"):
+        config.editor.save()
+
+
+# Upgrades
+
+VERSION_1 = """\
+version: 1
+active: {authentication: srcnet, server: sweSRC}
+authentication:
+  srcnet:
+    mode: oidc
+    client: {secret: raw-secret}
+    token: {access: raw-access, refresh: raw-refresh}
+servers:
+  canfar:
+    idp: cadc
+    uri: ivo://cadc.nrc.ca/skaha
+    url: https://ws-uv.canfar.net/skaha
     cores: 8
     ram: 32
     gpus: 1
-  sweSRC:
-    idp: srcnet
-    uri: ivo://swesrc.chalmers.se/skaha
-    url: https://services.swesrc.chalmers.se/skaha
-    version: v1
-console:
-  width: 100
-  file: /tmp/out.txt
-""".strip(),
-            encoding="utf-8",
-        )
-
-        with patch("canfar.models.config.CONFIG_PATH", config_path):
-            config = Configuration()
-            captured = capsys.readouterr()
-            rewritten = config_path.read_bytes()
-            again = Configuration()
-
-        assert captured.err == "Migrating canfar client config v1 → v3\n"
-        assert capsys.readouterr().err == ""
-        assert config_path.read_bytes() == rewritten
-        assert again.version == 3
-        saved = yaml.safe_load(rewritten)
-        canfar_server = saved["servers"]["canfar"]
-        assert saved["version"] == 3
-        assert saved["authentication"]["cadc"]["path"] == "/home/ada/.ssl/cadcproxy.pem"
-        assert saved["authentication"]["cadc"]["expiry"] == 1800000000.0
-        assert saved["console"]["width"] == 100
-        assert saved["console"]["banner"] is True
-        assert "file" not in saved["console"]
-        assert {"cores", "ram", "gpus", "status"}.isdisjoint(canfar_server)
-        assert "resources" not in canfar_server
-        assert canfar_server["storage"]["arc"]["url"] == "https://ws-uv.canfar.net/arc"
-        assert (
-            canfar_server["storage"]["vault"]["url"]
-            == "https://cadc-west-01.canfar.net/vault"
-        )
-        assert saved["servers"]["sweSRC"]["url"] == (
-            "https://services.swesrc.chalmers.se/skaha"
-        )
-        assert canfar_server["name"] == "canfar"
-        assert saved["servers"]["sweSRC"]["name"] == "sweSRC"
-        assert config.servers["canfar"].resources is None
-        assert config.console.width == 100
-
-    def test_string_version_1_migrates(
-        self, tmp_path: Path, capsys: pytest.CaptureFixture[str]
-    ) -> None:
-        """A quoted version 1 is the same schema as the integer."""
-        config_path = tmp_path / "config.yaml"
-        config_path.write_text(
-            "version: '1'\nactive:\n  authentication: cadc\n  server: canfar\n",
-            encoding="utf-8",
-        )
-
-        with patch("canfar.models.config.CONFIG_PATH", config_path):
-            config = Configuration()
-
-        assert config.version == 3
-        assert yaml.safe_load(config_path.read_text(encoding="utf-8"))["version"] == 3
-        assert capsys.readouterr().err == "Migrating canfar client config v1 → v3\n"
-
-    def test_current_version_string_loads_without_rewrite(
-        self, tmp_path: Path, capsys: pytest.CaptureFixture[str]
-    ) -> None:
-        """A quoted current version is the same schema and is not rewritten."""
-        config_path = tmp_path / "config.yaml"
-        config_path.write_text(
-            """
-version: "3"
-active:
-  authentication: cadc
-  server: canfar
-authentication:
-  cadc:
-    mode: x509
-    path: /saved/cert.pem
-    expiry: 9.0
-servers:
-  canfar:
-    idp: cadc
-    uri: ivo://cadc.nrc.ca/skaha
-    url: https://ws-uv.canfar.net/skaha
-    version: v1
-    auths: [x509]
-""".strip(),
-            encoding="utf-8",
-        )
-        original = config_path.read_bytes()
-
-        with patch("canfar.models.config.CONFIG_PATH", config_path):
-            config = Configuration()
-
-        assert config.version == 3
-        assert config.authentication["cadc"].path == Path("/saved/cert.pem")
-        assert config_path.read_bytes() == original
-        assert capsys.readouterr().err == ""
-
-    def test_removed_default_server_is_restored(self, tmp_path: Path) -> None:
-        """Omitted shipped defaults return because the new defaults are the base."""
-        config_path = tmp_path / "config.yaml"
-        config_path.write_text(
-            """
-version: 1
-active:
-  authentication: srcnet
-  server: sweSRC
-authentication:
-  srcnet:
-    mode: oidc
-servers:
-  sweSRC:
-    idp: srcnet
-    uri: ivo://swesrc.chalmers.se/skaha
-    url: https://services.swesrc.chalmers.se/skaha
-    version: v1
-""".strip(),
-            encoding="utf-8",
-        )
-
-        with patch("canfar.models.config.CONFIG_PATH", config_path):
-            config = Configuration()
-
-        assert set(config.servers) == {"canfar", "sweSRC"}
-        assert set(config.authentication) == {"cadc", "srcnet"}
-        assert config.active.server == "sweSRC"
-
-    def test_saved_storage_endpoint_is_kept(self, tmp_path: Path) -> None:
-        """A saved arc endpoint stays, and an omitted vault endpoint is filled."""
-        config_path = tmp_path / "config.yaml"
-        config_path.write_text(
-            """
-version: 1
-active:
-  authentication: cadc
-  server: canfar
-authentication:
-  cadc:
-    mode: x509
-    path: /c.pem
-    expiry: 1.0
-servers:
-  canfar:
-    idp: cadc
-    uri: ivo://cadc.nrc.ca/skaha
-    url: https://ws-uv.canfar.net/skaha
-    version: v1
+    status: reachable
     storage:
-      arc:
-        uri: ivo://cadc.nrc.ca/arc
-        url: https://example.test/arc
-""".strip(),
-            encoding="utf-8",
-        )
-
-        with patch("canfar.models.config.CONFIG_PATH", config_path):
-            config = Configuration()
-
-        storage = config.servers["canfar"].storage
-        assert str(storage["arc"].url) == "https://example.test/arc"
-        assert str(storage["vault"].url) == "https://cadc-west-01.canfar.net/vault"
-
-    def test_oidc_secrets_are_written_unmasked(self, tmp_path: Path) -> None:
-        """OpenID Connect secrets in the rewritten file match the version 1 file."""
-        config_path = tmp_path / "config.yaml"
-        config_path.write_text(
-            """
-version: 1
-active:
-  authentication: cadc
-  server: canfar
-authentication:
-  cadc:
-    mode: x509
-    path: /c.pem
-    expiry: 1.0
-  srcnet:
-    mode: oidc
-    client:
-      secret: super-secret
-    token:
-      access: access-token
-      refresh: refresh-token
-servers:
-  canfar:
-    idp: cadc
-    uri: ivo://cadc.nrc.ca/skaha
-    url: https://ws-uv.canfar.net/skaha
-    version: v1
-""".strip(),
-            encoding="utf-8",
-        )
-
-        with patch("canfar.models.config.CONFIG_PATH", config_path):
-            config = Configuration()
-
-        saved = yaml.safe_load(config_path.read_text(encoding="utf-8"))
-        srcnet = saved["authentication"]["srcnet"]
-        assert srcnet["client"]["secret"] == "super-secret"
-        assert srcnet["token"]["access"] == "access-token"
-        assert srcnet["token"]["refresh"] == "refresh-token"
-        credential = config.authentication["srcnet"]
-        assert credential.client.secret is not None
-        assert credential.client.secret.get_secret_value() == "super-secret"
-        assert credential.token.access is not None
-        assert credential.token.access.get_secret_value() == "access-token"
-
-    def test_environment_override_is_not_written(
-        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-    ) -> None:
-        """A CANFAR_* override applies in memory and stays out of the file."""
-        config_path = tmp_path / "config.yaml"
-        config_path.write_text(
-            """
-version: 1
-active:
-  authentication: cadc
-  server: canfar
-authentication:
-  cadc:
-    mode: x509
-    path: /c.pem
-    expiry: 1.0
-console:
-  width: 100
-servers:
-  canfar:
-    idp: cadc
-    uri: ivo://cadc.nrc.ca/skaha
-    url: https://ws-uv.canfar.net/skaha
-    version: v1
-""".strip(),
-            encoding="utf-8",
-        )
-        monkeypatch.setenv("CANFAR_CONSOLE__WIDTH", "80")
-
-        with patch("canfar.models.config.CONFIG_PATH", config_path):
-            config = Configuration()
-
-        assert config.console.width == 80
-        saved = yaml.safe_load(config_path.read_text(encoding="utf-8"))
-        assert saved["console"]["width"] == 100
-
-    def test_invalid_version_1_is_not_written(
-        self, tmp_path: Path, capsys: pytest.CaptureFixture[str]
-    ) -> None:
-        """A version 1 file that still fails validation is left untouched."""
-        config_path = tmp_path / "config.yaml"
-        original = "version: 1\nfuture_key: true\n"
-        config_path.write_text(original, encoding="utf-8")
-
-        with (
-            patch("canfar.models.config.CONFIG_PATH", config_path),
-            pytest.raises(ConfigResetRequiredError, match="future_key"),
-        ):
-            Configuration()
-
-        assert config_path.read_text(encoding="utf-8") == original
-        assert capsys.readouterr().err == ""
-
-    def test_invalid_yaml_is_not_written(
-        self, tmp_path: Path, capsys: pytest.CaptureFixture[str]
-    ) -> None:
-        """Malformed YAML raises the reset error and is not rewritten."""
-        config_path = tmp_path / "config.yaml"
-        original = "version: [1\n"
-        config_path.write_text(original, encoding="utf-8")
-
-        with (
-            patch("canfar.models.config.CONFIG_PATH", config_path),
-            pytest.raises(ConfigResetRequiredError, match="invalid YAML"),
-        ):
-            Configuration()
-
-        assert config_path.read_text(encoding="utf-8") == original
-        assert "Migrating" not in capsys.readouterr().err
+      arc: {uri: 'ivo://cadc.nrc.ca/arc', url: 'https://example.test/arc'}
+  sweSRC:
+    idp: srcnet
+    url: https://services.swesrc.chalmers.se/skaha
+console: {width: 100, file: /tmp/out.txt}
+"""
 
 
-_V2_ACTIVE = "version: 2\nactive:\n  authentication: cadc\n  server: canfar\n"
+@pytest.mark.parametrize("version", ["1", "'1'"])
+def test_version_1_file_is_upgraded_once(config_path, monkeypatch, capsys, version):
+    """Values from the environment are used, but not written to the file."""
+    config_path.write_text(VERSION_1.replace("1", version, 1))
+    monkeypatch.setenv("CANFAR_CONSOLE__WIDTH", "80")
+
+    config, upgraded = Configuration(), config_path.read_text()
+
+    assert capsys.readouterr().err == "Migrating canfar client config v1 → v3\n"
+    assert Configuration() == config
+    assert config_path.read_text() == upgraded
+    assert capsys.readouterr().err == ""
+
+    document = yaml.safe_load(upgraded)
+    assert (document["version"], document["active"]["server"]) == (3, "sweSRC")
+    assert config.console.width == 80
+    assert document["console"] == {"width": 100, "banner": True}
+    assert set(document["authentication"]) == {"cadc", "srcnet"}
+    credential = document["authentication"]["srcnet"]
+    assert credential["client"]["secret"] == "raw-secret"
+    assert credential["token"] == {"access": "raw-access", "refresh": "raw-refresh"}
+    assert document["servers"]["sweSRC"]["name"] == "sweSRC"
+    canfar = document["servers"]["canfar"]
+    assert set(canfar) == {
+        *("name", "idp", "uri", "url", "version", "auths"),
+        "storage",
+    }
+    assert {name: service["url"] for name, service in canfar["storage"].items()} == {
+        "arc": "https://example.test/arc",
+        "vault": "https://cadc-west-01.canfar.net/vault",
+    }
 
 
-class TestContainerRegistryCredentials:
-    """Saved credentials win. Environment credentials fill a host that has none."""
+@pytest.mark.parametrize(
+    "block",
+    [
+        "{}",
+        "{url: 'https://images.canfar.net'}",
+        "{url: 'https://Harbor.Example/', username: ada, secret: file-s3cret}",
+    ],
+    ids=["empty", "url-only", "credential"],
+)
+def test_version_2_registry_block_is_dropped(config_path, monkeypatch, block):
+    """Its secret is not kept; ``canfar registry login`` saves a new one."""
+    active = "active: {authentication: cadc, server: canfar}"
+    config_path.write_text(f"version: 2\n{active}\nregistry: {block}\n")
+    monkeypatch.setenv("CANFAR_REGISTRY__USERNAME", "robot-ci")
+    monkeypatch.setenv("CANFAR_REGISTRY__SECRET", "env-s3cret")
 
-    def test_version_2_drops_the_registry_block(
-        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-    ) -> None:
-        """Upgrade deletes ``registry`` and does not write the environment secret."""
-        config_path = tmp_path / "config.yaml"
-        config_path.write_text(
-            _V2_ACTIVE + "registry:\n  url: https://Harbor.Example/\n"
-            "  username: ada\n  secret: file-s3cret\n",
-            encoding="utf-8",
-        )
-        monkeypatch.setenv("CANFAR_REGISTRY__USERNAME", "robot-ci")
-        monkeypatch.setenv("CANFAR_REGISTRY__SECRET", "env-s3cret")
+    config, document = Configuration(), yaml.safe_load(config_path.read_text())
 
-        with patch("canfar.models.config.CONFIG_PATH", config_path):
-            config = Configuration()
+    assert (document["version"], document["registries"]) == (3, {})
+    assert "registry" not in document
+    assert set(document["servers"]) == {"canfar"}
+    assert "s3cret" not in config_path.read_text()
+    assert config.registry_credential("harbor.example").username == "robot-ci"
 
-        saved = yaml.safe_load(config_path.read_text(encoding="utf-8"))
-        written = config_path.read_text(encoding="utf-8")
-        assert saved["version"] == 3
-        assert "registry" not in saved
-        assert saved["registries"] == {}
-        assert "file-s3cret" not in written
-        assert "env-s3cret" not in written
-        credential = config.registry_credential("harbor.example")
-        assert credential is not None
-        assert credential.username == "robot-ci"
-        fallback = config.registry_credential("images.canfar.net")
-        assert fallback is not None
-        assert fallback.username == "robot-ci"
 
-    @pytest.mark.parametrize(
-        "block",
-        ["registry: {}\n", "registry:\n  url: https://images.canfar.net\n"],
-        ids=["empty", "url-only"],
+@pytest.mark.parametrize("version", ["3", "'3'"])
+def test_current_file_is_not_rewritten(config_path, capsys, version):
+    """Loading leaves the file alone, even when its version is quoted."""
+    content = SAVED.replace("3", version, 1)
+    config_path.write_text(content)
+
+    config = Configuration()
+
+    assert config.version == 3
+    assert config.authentication["cadc"].path == Path("/saved/cert.pem")
+    assert config.servers["canfar"].storage == {}
+    assert config_path.read_text() == content
+    assert capsys.readouterr().err == ""
+
+
+@pytest.mark.parametrize(
+    ("content", "problem"),
+    [
+        ("active: default\ncontexts: {}\n", "version = <missing> (expected 3)"),
+        ("version: 99\n", "version = 99 (expected 3)"),
+        ("- a\n", "['a'] (expected a mapping of settings)"),
+        (
+            "version: 1\nfuture_key: true\n",
+            "future_key = True (Extra inputs are not permitted)",
+        ),
+        ("version: [1\n", "invalid YAML: while parsing a flow sequence"),
+    ],
+    ids=["legacy", "newer", "list", "unknown-field", "malformed"],
+)
+def test_unreadable_file_is_left_for_the_user(config_path, capsys, content, problem):
+    """The error says what is wrong and how to reset the file."""
+    config_path.write_text(content)
+
+    with pytest.raises(ConfigResetRequiredError) as caught:
+        Configuration()
+
+    assert caught.value.code == "config.invalid"
+    message = str(caught.value).partition(f' in "{config_path}"')[0]
+    assert message == f"CANFAR config error:\n  {problem}"
+    assert caught.value.hint == (
+        "If you recently updated canfar, reset the configuration with "
+        f"`rm {config_path}`, then run `canfar login` and try again."
     )
-    def test_version_2_registry_without_credential_is_dropped(
-        self, tmp_path: Path, block: str
-    ) -> None:
-        """An empty or URL-only legacy block is removed."""
-        config_path = tmp_path / "config.yaml"
-        config_path.write_text(_V2_ACTIVE + block, encoding="utf-8")
+    assert [path.read_text() for path in config_path.parent.iterdir()] == [content]
+    assert capsys.readouterr().err == ""
 
-        with patch("canfar.models.config.CONFIG_PATH", config_path):
-            config = Configuration()
 
-        assert config.registries == {}
-        assert "registry:" not in config_path.read_text(encoding="utf-8")
-
-    def test_partial_environment_credential_is_ignored(
-        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-    ) -> None:
-        """A username without a secret does not fail loading or supply a credential."""
-        monkeypatch.setenv("CANFAR_REGISTRY__USERNAME", "robot-ci")
-        with patch("canfar.models.config.CONFIG_PATH", tmp_path / "config.yaml"):
-            config = Configuration()
-
-        assert config.registry_credential("images.canfar.net") is None
-
-    def test_saved_credential_wins_and_env_fills_a_missing_host(
-        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-    ) -> None:
-        """Environment credentials apply only to a host with nothing saved."""
-        config_path = tmp_path / "config.yaml"
-        config_path.write_text(
-            "version: 3\nregistries:\n"
-            "  images.canfar.net: {username: ada, secret: saved-a}\n"
-            "  harbor.example: {username: bob, secret: saved-b}\n",
-            encoding="utf-8",
+def test_upgrade_steps_run_in_order(monkeypatch):
+    """Each older version has one step, and defaults fill in the rest."""
+    current = Configuration.model_fields["version"].default
+    assert list(UPGRADES) == list(range(1, current))
+    for version in UPGRADES:
+        monkeypatch.setitem(
+            UPGRADES,
+            version,
+            lambda data, version=version: {"steps": [*data["steps"], version]},
         )
-        monkeypatch.setenv("CANFAR_REGISTRY__USERNAME", "robot-ci")
-        monkeypatch.setenv("CANFAR_REGISTRY__SECRET", "env-s3cret")
+    defaults = {"version": current, "console": {"width": 120}}
 
-        with patch("canfar.models.config.CONFIG_PATH", config_path):
-            config = Configuration()
-            config.editor.save()
+    upgraded = upgrade({"version": 1, "steps": []}, 1, defaults)
 
-        canfar_credential = config.registry_credential("images.canfar.net")
-        other_credential = config.registry_credential("harbor.example")
-        env_credential = config.registry_credential("ghcr.io")
-        assert canfar_credential is not None
-        assert canfar_credential.username == "ada"
-        assert other_credential is not None
-        assert other_credential.username == "bob"
-        assert env_credential is not None
-        assert env_credential.username == "robot-ci"
-        assert "env-s3cret" not in config_path.read_text(encoding="utf-8")
-        assert "robot-ci" not in config_path.read_text(encoding="utf-8")
+    assert upgraded == {**defaults, "steps": list(UPGRADES)}
 
-    def test_bad_environment_url_does_not_hide_username_and_secret(
-        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-    ) -> None:
-        """``CANFAR_REGISTRY__URL`` is not part of the credential lookup."""
-        monkeypatch.setenv("CANFAR_REGISTRY__URL", "https://images.canfar.net/v2")
-        monkeypatch.setenv("canfar_registry__username", "robot-ci")
-        monkeypatch.setenv("canfar_registry__secret", "env-s3cret")
-        with patch("canfar.models.config.CONFIG_PATH", tmp_path / "config.yaml"):
-            config = Configuration()
 
-        credential = config.registry_credential("images.canfar.net")
-        assert credential is not None
-        assert credential.username == "robot-ci"
+# canfar config
+
+
+@machine_output
+def test_config_values_are_printed(config_path, flags, load):
+    """People see plain values; scripts get JSON or YAML."""
+    show, width = run("config", "show"), run("config", "get", "console.width")
+    warning = f"{config_path} does not exist, showing defaults."
+    assert "'version': 3" in show.stdout
+    assert width.stdout.endswith("\n120\n")
+    assert warning.replace(" ", "") in plain(show.stderr).replace(" ", "")
+    machine = run("config", "show", *flags)
+    assert load(machine.stdout) == Configuration().model_dump(mode="json")
+    assert machine.stderr == show.stderr
+
+    for key, text in (
+        ("console", '{\n  "width": 130,\n  "banner": true\n}'),
+        ("servers.canfar.auths", '[\n  "x509"\n]'),
+        ("servers.canfar.resources", "null"),
+        ("servers.canfar.url", "https://example.test/skaha"),
+        ("servers.canfar.name", "canfar"),
+        ("authentication.cadc.idp", "cadc"),
+    ):
+        if key == "console":
+            assert run("config", "set", "console.width", "130").exit_code == 0
+        elif key == "servers.canfar.url":
+            assert run("config", "set", key, text).exit_code == 0
+        human, machine = run("config", "get", key), run("config", "get", key, *flags)
+        assert human.stdout == f"@canfar\n{text}\n"
+        assert load(machine.stdout) == Configuration().editor.get(key)
+    assert "discovered" in run("config", "show").stdout
+
+
+def test_config_output_hides_secrets(config_path, monkeypatch):
+    """An unset secret shows as null, not as a hidden value."""
+    config_path.write_text(SAVED)
+    monkeypatch.setenv("CANFAR_REGISTRY__USERNAME", "robot-ci")
+    monkeypatch.setenv("CANFAR_REGISTRY__SECRET", "env-s3cret")
+    hidden = "**********"
+
+    for command in (
+        "show",
+        "show -o json",
+        "get registries",
+        "get authentication.srcnet.client.secret",
+        "get authentication.srcnet -o json",
+        "get authentication.srcnet.token -o json",
+    ):
+        result = run("config", *command.split())
+        assert result.exit_code == 0
+        assert hidden in result.output
+        assert not [secret for secret in SECRETS if secret in result.output]
+
+    record = json.loads(run("config", "get", "authentication.srcnet", "-ojson").stdout)
+    assert record["client"]["identity"] == "client-id"
+    assert [record["client"]["secret"], *record["token"].values()][:3] == [hidden] * 3
+
+    record = "{mode: oidc, client: {identity: me}}"
+    assert run("config", "set", "authentication.empty", record).exit_code == 0
+    shown = json.loads(run("config", "show", "-ojson").stdout)["authentication"]
+    assert shown["empty"]["client"]["secret"] is None
+    assert {shown["empty"]["token"][name] for name in ("access", "refresh")} == {None}
+
+
+@machine_output
+def test_config_errors_are_reported(config_path, monkeypatch, flags, load):
+    """A refused value writes no file, and scripts get an error code."""
+    for key, value, error in (
+        ("console.width", "not_an_int", "valid integer"),
+        ("console.banner", "sometimes", "valid boolean"),
+        ("console.width.deep", "1", "Expected mapping below key 'width'"),
+    ):
+        result = run("config", "set", key, value)
+        assert result.exit_code == 1
+        assert error in plain(result.stderr)
+    assert not config_path.exists()
+
+    human = run("config", "get", "missing.key")
+    machine = run("config", "get", "missing.key", *flags)
+    assert (human.exit_code, machine.exit_code, machine.stdout) == (1, 1, "")
+    failure = load(machine.stderr)
+    assert failure["code"] == "command.validation_failed"
+    assert "missing.key" in failure["message"]
+    assert failure["message"] in human.stderr
+
+    monkeypatch.setenv("CANFAR_CONSOLE__WIDTH", "wide")
+    for command in ("show", "get console.width"):
+        result = run("config", *command.split(), *flags)
+        assert (result.exit_code, result.stdout) == (1, "")
+        failure = load(result.stderr)
+        assert failure["code"] == "config.invalid"
+        assert "Configuration could not be loaded" in failure["message"]
+
+
+def test_config_group_names_its_commands(config_path):
+    """``path`` prints where the file is."""
+    text = plain(run("config", "--help").stdout)
+    for description in (
+        "show Display client configuration",
+        "get Retrieve a config value.",
+        "set Set a config value.",
+        "path Local path of config",
+    ):
+        assert description in text
+    assert "No such command 'ls'" in run("config", "ls").stderr
+    printed = plain(run("config", "path").stdout)
+    assert printed.replace(" ", "") == f"@canfar{config_path}"

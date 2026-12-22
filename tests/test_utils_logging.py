@@ -1,320 +1,170 @@
-"""Functional tests for stdlib CANFAR logging."""
+"""Tests for CANFAR logging on stderr and in JSON Lines files."""
 
 from __future__ import annotations
 
 import json
 import logging
-from contextlib import ExitStack
 from io import StringIO
 from logging.handlers import RotatingFileHandler
-from typing import TYPE_CHECKING
-from unittest.mock import Mock, patch
+from unittest.mock import Mock
 
 import pytest
 from rich.console import Console
 from rich.logging import RichHandler
 
-from canfar.errors import ErrorCode
 from canfar.utils.logging import (
     LIBRARY_LOGGER_NAMES,
     LOGGER_NAME,
     MAX_LOGFILE_COUNT,
     MAX_LOGFILE_SIZE,
     InvalidLoggingEnvironmentError,
-    LoggingLevel,
     configure_logging,
     get_logger,
     logs_through,
     safe_url,
 )
 
-if TYPE_CHECKING:
-    from collections.abc import Generator
-    from pathlib import Path
 
-
-def _emit_exception_log(logger: logging.Logger) -> None:
-    """Emit one exception record for the JSONL formatter contract."""
-    try:
-        json.loads("not-json")
-    except json.JSONDecodeError:
-        logger.exception("operation failed")
-
-
-def _clear_handlers() -> None:
-    """Release handlers through the stdlib logger boundary."""
-    for name in (LOGGER_NAME, *LIBRARY_LOGGER_NAMES):
-        logger = logging.getLogger(name)
-        for handler in logger.handlers[:]:
-            handler.close()
-            logger.removeHandler(handler)
-
-
-@pytest.fixture
-def clean_handlers() -> Generator[None]:
-    """Start and end each test without CANFAR handlers."""
-    _clear_handlers()
+@pytest.fixture(autouse=True)
+def _own_handlers(monkeypatch):
+    monkeypatch.setattr("canfar.utils.logging._rich_handler", None)
+    loggers = [logging.getLogger(name) for name in (LOGGER_NAME, *LIBRARY_LOGGER_NAMES)]
+    for logger in loggers:
+        monkeypatch.setattr(logger, "handlers", [])
     yield
-    _clear_handlers()
+    for logger in loggers:
+        for handler in logger.handlers:
+            handler.close()
 
 
-@pytest.mark.usefixtures("clean_handlers")
-def test_configure_rich_stderr_defaults() -> None:
-    """Configuring attaches Rich stderr logging and stops propagation."""
-    configure_logging(loglevel="INFO")
-
-    logger = get_logger()
-    rich_handlers = [h for h in logger.handlers if isinstance(h, RichHandler)]
-    assert logger.level == logging.INFO
-    assert len(rich_handlers) == 1
-    assert not logger.propagate
-
-
-@pytest.mark.usefixtures("clean_handlers")
-def test_reconfigure_replaces_handlers() -> None:
-    """Reconfiguration replaces previous handlers."""
-    configure_logging(loglevel=logging.INFO)
-    first = next(
-        handler for handler in get_logger().handlers if isinstance(handler, RichHandler)
-    )
-    configure_logging(loglevel=logging.DEBUG)
-    second = next(
-        handler for handler in get_logger().handlers if isinstance(handler, RichHandler)
-    )
-    assert second is not first
-    assert first not in get_logger().handlers
-
-
-def test_repeated_configuration_does_not_accumulate_handlers(
-    tmp_path: Path,
-) -> None:
-    """Repeated application lifecycles leave one stderr/file sink pair."""
-    try:
-        configure_logging(loglevel=logging.INFO, log_file=tmp_path / "first.jsonl")
-        configure_logging(loglevel=logging.INFO, log_file=tmp_path / "second.jsonl")
-
-        logger = logging.getLogger(LOGGER_NAME)
-        assert len([h for h in logger.handlers if isinstance(h, RichHandler)]) == 1
-        files = [h for h in logger.handlers if isinstance(h, RotatingFileHandler)]
-        assert len(files) == 1
-        assert files[0].baseFilename.endswith("second.jsonl")
-    finally:
-        _clear_handlers()
+def _events(path):
+    """Return the logged events of one JSON Lines file."""
+    return [json.loads(line) for line in path.read_text().splitlines()]
 
 
 @pytest.mark.parametrize(
-    ("kwargs", "expected"),
+    ("options", "level"),
     [
-        ({"loglevel": "DEBUG"}, LoggingLevel.DEBUG),
-        ({"verbosity": 1}, LoggingLevel.INFO),
-        ({"verbosity": 2}, LoggingLevel.DEBUG),
-        ({}, LoggingLevel.CRITICAL),
+        ({"loglevel": "DEBUG"}, "debug"),
+        ({"loglevel": logging.INFO}, "info"),
+        ({"verbosity": 1}, "info"),
+        ({"verbosity": 2}, "debug"),
+        ({}, "critical"),
     ],
 )
-def test_configure_logging_resolves_precedence(
-    monkeypatch: pytest.MonkeyPatch,
-    kwargs: dict[str, object],
-    expected: LoggingLevel,
-) -> None:
-    """CLI level beats verbosity; unset falls back to packaged critical."""
-    monkeypatch.delenv("CANFAR_LOGLEVEL", raising=False)
-    try:
-        assert configure_logging(**kwargs) is expected  # type: ignore[arg-type]
-        assert get_logger().level == getattr(logging, expected.value.upper())
-    finally:
-        _clear_handlers()
+def test_level_and_handlers_are_replaced_by_each_configuration(
+    tmp_path, options, level
+):
+    configure_logging(loglevel="error", log_file=tmp_path / "first.jsonl")
+    first = list(get_logger().handlers)
+
+    assert configure_logging(**options, log_file=tmp_path / "second.jsonl") == level
+
+    logger = get_logger()
+    assert logger.level == getattr(logging, level.upper())
+    assert not logger.propagate
+    assert not {*first} & {*logger.handlers}
+    stderr, file = logger.handlers
+    assert isinstance(stderr, RichHandler)
+    assert isinstance(file, RotatingFileHandler)
+    assert (file.baseFilename, file.maxBytes, file.backupCount) == (
+        str(tmp_path / "second.jsonl"),
+        MAX_LOGFILE_SIZE,
+        MAX_LOGFILE_COUNT,
+    )
 
 
-def test_invalid_canfar_loglevel_fails_fast(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    """Invalid CANFAR_LOGLEVEL raises a structured environment error."""
+def test_invalid_levels_are_named(monkeypatch):
+    with pytest.raises(ValueError, match="Invalid log level: chatty"):
+        configure_logging("chatty")
     monkeypatch.setenv("CANFAR_LOGLEVEL", "chatty")
     with pytest.raises(InvalidLoggingEnvironmentError) as caught:
         configure_logging()
-    assert caught.value.error.env_var == "CANFAR_LOGLEVEL"
-    assert caught.value.error.provided_value == "chatty"
+
+    error = caught.value.error
+    assert (error.env_var, error.provided_value) == ("CANFAR_LOGLEVEL", "chatty")
 
 
-def test_get_logger_names() -> None:
-    """Logger lookup returns the canfar root and prefixed children."""
-    assert get_logger().name == LOGGER_NAME
+def test_public_names_and_limits():
+    assert get_logger().name == LOGGER_NAME == "canfar"
     assert get_logger("sessions").name == "canfar.sessions"
+    assert get_logger("canfar.sessions").name == "canfar.sessions"
     assert MAX_LOGFILE_SIZE == 10 * 1024 * 1024
     assert MAX_LOGFILE_COUNT == 10
 
 
-def test_safe_url_strips_userinfo_query_and_fragment() -> None:
-    """Error helpers can share a URL sanitizer without logging secrets."""
-    assert (
-        safe_url("https://user:pass@example.com/path?token=secret#frag")
-        == "https://example.com/path"
-    )
+def test_safe_url_strips_userinfo_query_and_fragment():
+    url = "https://user:pass@example.com/path?token=secret#frag"
+
+    assert safe_url(url) == "https://example.com/path"
 
 
-def test_jsonl_file_sink_writes_flat_events(
-    tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    """Public configure_logging writes one JSON object per line to --log-file."""
-    log_file = tmp_path / "events.jsonl"
-    monkeypatch.delenv("CANFAR_LOGLEVEL", raising=False)
+def test_file_holds_flat_events_of_canfar_and_its_storage_libraries(tmp_path):
+    names = ["canfar.jsonl", *(f"{name}.transfer" for name in LIBRARY_LOGGER_NAMES)]
+    configure_logging(verbosity=1, log_file=tmp_path / "events.jsonl")
+
+    for name in names:
+        logging.getLogger(name).info("copied")
+        logging.getLogger(name).debug("hidden at -v")
     try:
-        configure_logging(loglevel="INFO", log_file=log_file)
-        get_logger("jsonl").info("hello")
-        for handler in get_logger().handlers:
-            handler.flush()
+        json.loads("not-json")
+    except json.JSONDecodeError:
+        get_logger("jsonl").exception("operation failed")
 
-        event = json.loads(log_file.read_text(encoding="utf-8"))
-        assert event["level"] == "INFO"
-        assert event["logger"] == "canfar.jsonl"
-        assert event["message"] == "hello"
-        assert set(event.keys()) == {"timestamp", "level", "logger", "message"}
-    finally:
-        _clear_handlers()
-
-
-@pytest.mark.parametrize("library", LIBRARY_LOGGER_NAMES)
-def test_storage_library_records_follow_the_cli_verbosity(
-    tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
-    library: str,
-) -> None:
-    """``-v`` shows storage library progress through CANFAR's own sinks."""
-    log_file = tmp_path / "library.jsonl"
-    monkeypatch.delenv("CANFAR_LOGLEVEL", raising=False)
-    try:
-        configure_logging(verbosity=1, log_file=log_file)
-        logging.getLogger(f"{library}.transfer").info("copied")
-        logging.getLogger(f"{library}.transfer").debug("hidden at -v")
-        for handler in logging.getLogger(library).handlers:
-            handler.flush()
-
-        events = [
-            json.loads(line)
-            for line in log_file.read_text(encoding="utf-8").splitlines()
-        ]
-        assert [(event["logger"], event["message"]) for event in events] == [
-            (f"{library}.transfer", "copied")
-        ]
-    finally:
-        _clear_handlers()
+    *copied, failed = _events(tmp_path / "events.jsonl")
+    assert [event["logger"] for event in copied] == names
+    for event in copied:
+        assert set(event) == {"timestamp", "level", "logger", "message"}
+        assert (event["level"], event["message"]) == ("INFO", "copied")
+        assert event["timestamp"].endswith("Z")
+    assert "JSONDecodeError" in failed["exception"]
 
 
-def test_jsonl_file_sink_includes_exception_text(tmp_path: Path) -> None:
-    """Exception diagnostics remain available as one escaped JSONL field."""
-    log_file = tmp_path / "exception.jsonl"
-    try:
-        configure_logging(loglevel="INFO", log_file=log_file)
-        _emit_exception_log(get_logger("jsonl"))
-        for handler in get_logger().handlers:
-            handler.flush()
+def test_file_rotates_at_its_size_limit(tmp_path, monkeypatch):
+    monkeypatch.setattr("canfar.utils.logging.MAX_LOGFILE_SIZE", 256)
+    configure_logging(loglevel="info", log_file=tmp_path / "log.jsonl")
 
-        event = json.loads(log_file.read_text(encoding="utf-8"))
-        assert "exception" in event
-        assert "JSONDecodeError" in event["exception"]
-    finally:
-        _clear_handlers()
+    for index in range(4):
+        get_logger().info("event-%d %s", index, "x" * 80)
+
+    assert {"log.jsonl", "log.jsonl.1"} <= {path.name for path in tmp_path.iterdir()}
 
 
-def test_jsonl_rotates_with_small_max_size(tmp_path: Path) -> None:
-    """Rotating handler keeps JSON Lines across rollover."""
-    log_file = tmp_path / "rotating.jsonl"
-    logger = get_logger()
-    try:
-        with patch("canfar.utils.logging.MAX_LOGFILE_SIZE", 256):
-            configure_logging(loglevel=logging.INFO, log_file=log_file)
-        for index in range(8):
-            logger.info("rotation-event-%d %s", index, "x" * 80)
-        for handler in logger.handlers:
-            handler.flush()
-        files = sorted(tmp_path.glob("rotating.jsonl*"))
-        assert log_file in files
-        assert tmp_path / "rotating.jsonl.1" in files
-    finally:
-        _clear_handlers()
+@pytest.mark.parametrize("failing", ["logging.FileHandler.emit", "doRollover"])
+def test_failing_file_keeps_stderr_and_warns_once(
+    tmp_path, monkeypatch, capsys, failing
+):
+    warn, broken = Mock(), Mock(side_effect=OSError("synthetic failure"))
+    configure_logging(log_file=tmp_path / "log.jsonl", warning_writer=warn)
+    _, file = get_logger().handlers
+    if failing == "doRollover":
+        monkeypatch.setattr(file, "shouldRollover", lambda _: True)
+        monkeypatch.setattr(file, "doRollover", broken)
+    else:
+        monkeypatch.setattr(failing, broken)
+
+    get_logger().critical("event-one")
+    get_logger().critical("event-two")
+
+    stderr = capsys.readouterr().err
+    assert (stderr.count("event-one"), stderr.count("event-two")) == (1, 1)
+    broken.assert_called_once()
+    [[warning], _] = warn.call_args
+    warn.assert_called_once()
+    assert warning.code == "logging.file_sink_unavailable"
 
 
-@pytest.mark.parametrize("failure", ["write", "rollover"])
-def test_file_sink_failure_keeps_stderr_and_warns_once(
-    tmp_path: Path,
-    capsys: pytest.CaptureFixture[str],
-    failure: str,
-) -> None:
-    """Write/rollover errors disable only the file sink."""
-    logger = get_logger()
-    warning_writer = Mock()
-    configure_logging(
-        loglevel=logging.CRITICAL,
-        log_file=tmp_path / f"{failure}.jsonl",
-        warning_writer=warning_writer,
-    )
-    handlers = [
-        candidate
-        for candidate in logger.handlers
-        if isinstance(candidate, RotatingFileHandler)
-    ]
-    assert len(handlers) == 1
-    handler = handlers[0]
-    try:
-        with ExitStack() as stack:
-            if failure == "write":
-                failing = stack.enter_context(
-                    patch(
-                        "logging.FileHandler.emit",
-                        side_effect=OSError("synthetic write failure"),
-                    )
-                )
-            else:
-                stack.enter_context(
-                    patch.object(handler, "shouldRollover", return_value=True)
-                )
-                failing = stack.enter_context(
-                    patch.object(
-                        handler,
-                        "doRollover",
-                        side_effect=OSError("synthetic rollover failure"),
-                    )
-                )
-            logger.critical("critical-event-one")
-            logger.critical("critical-event-two")
-
-        stderr = capsys.readouterr().err
-        assert failing.call_count == 1
-        assert stderr.count("critical-event-one") == 1
-        assert stderr.count("critical-event-two") == 1
-        warning_writer.assert_called_once()
-        assert (
-            warning_writer.call_args.args[0].code
-            == ErrorCode.LOGGING_FILE_SINK_UNAVAILABLE.value
-        )
-    finally:
-        _clear_handlers()
-
-
-def test_logs_through_routes_stderr_records_then_restores(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    """Records print through a borrowed console only inside the block."""
-    monkeypatch.delenv("CANFAR_LOGLEVEL", raising=False)
+def test_logs_through_borrows_a_console_for_a_while():
     borrowed = StringIO()
-    try:
-        configure_logging(loglevel="INFO")
-        with logs_through(Console(file=borrowed, width=120)):
-            get_logger("live").info("inside")
-        get_logger("live").info("outside")
-    finally:
-        _clear_handlers()
+    console = Console(file=borrowed, width=120)
+
+    with logs_through(console):
+        get_logger("live").critical("before logging is configured")
+    configure_logging()
+    with logs_through(console):
+        get_logger("live").critical("inside")
+    get_logger("live").critical("outside")
 
     assert "inside" in borrowed.getvalue()
+    assert "before" not in borrowed.getvalue()
     assert "outside" not in borrowed.getvalue()
-
-
-def test_logs_through_without_configured_logging_is_a_no_op() -> None:
-    """Python callers that never configure logging can still use the block."""
-    _clear_handlers()
-    with (
-        patch("canfar.utils.logging._rich_handler", None),
-        logs_through(Console(file=StringIO())),
-    ):
-        pass

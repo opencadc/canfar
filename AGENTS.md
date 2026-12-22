@@ -17,7 +17,7 @@
 - `canfar/storage.py` resolves configured Storage Identifiers into fsspec filesystems; `canfar/cli/data.py` integrates the delegated storage CLI.
 - `canfar/cli/` contains Typer adapters. `machine.py` declares shared options (leaf output, model-derived ranges); `output.py` renders structured output, and `output.fail()` reports a command failure in the selected mode and exits. `main.py` registers root commands in `_COMMANDS` as `module:attribute` targets that load only when used; keep feature-only dependencies (Authlib, segno, fsspec) and the HTTP stack (`httpx2`, `canfar.authentication`, `canfar.server`, `canfar.client`) out of import-time paths that every command takes. `tests/test_cli_startup.py` guards startup imports.
 - `canfar/hooks/` and `canfar/utils/` contain HTTP/Typer hooks, discovery utilities, logging, and request builders. `canfar/helpers/session.py` holds the Session clients' request, logging, and failure-policy helpers.
-- `tests/` mirrors source modules; `tests/conftest.py` isolates the test home and CANFAR environment.
+- `tests/` mirrors source modules; `tests/conftest.py` isolates the test home and CANFAR environment, and its fixtures provide a private configuration file (`config_path`), HTTP replies (`serve`), and both Session clients (`call`).
 - `docs/` is the MkDocs site; `mkdocs.yml` defines navigation. `skills/canfar/SKILL.md` is the user-facing operations skill, separate from repository engineering guidance.
 
 ## Validation
@@ -35,7 +35,7 @@ Run focused tests for changed behavior before broader validation. Use the determ
 
 Pytest creates an empty temporary home by default, so a certificate in your normal home alone does not configure integration tests. For an authenticated run, set `CANFAR_TEST_HOME` to a prepared temporary home containing a private copy of the test configuration and certificate. Keep the developer's normal configuration untouched and remove the temporary credential copies afterward.
 
-Tests constructing `Configuration` must isolate `CONFIG_PATH`, even when using `model_validate`: settings sources can merge a populated configuration into explicit input. Report deterministic results separately from live service failures; a docs build or local test pass does not establish live workflow success.
+Tests constructing `Configuration` must isolate `CONFIG_PATH` with the `config_path` fixture, even when using `model_validate`: settings sources can merge a populated configuration into explicit input. Report deterministic results separately from live service failures; a docs build or local test pass does not establish live workflow success.
 
 Agent shells may set `NO_COLOR=1`, `FORCE_COLOR=0`, and `TERM=dumb`, which fail CLI colour-output tests; clear them before treating those failures as a baseline.
 

@@ -13,9 +13,9 @@ Use these notes as navigation guardrails. They are not a refactor backlog.
 
 ## Current seams
 
-- `Configuration` is the validated persisted data seam; `config.editor` owns dotted edits and atomic saves. Tests that construct it must isolate `CONFIG_PATH` from the developer's real `~/.canfar/config.yaml`.
+- `Configuration` is the validated persisted data seam; `config.editor` owns dotted edits and atomic saves. Tests that construct it must isolate `CONFIG_PATH` from the developer's real `~/.canfar/config.yaml` with the `config_path` fixture.
 - `HTTPClient` is the transport seam. It decides runtime credential precedence before creating `httpx2` clients. Authlib 1.8.0 or later uses `httpx2` through its `authlib.integrations.httpx_client` integration; the integration name and CANFAR's `canfar/hooks/httpx/` module paths are retained.
-- `Session` and `AsyncSession` duplicate many operations in sync/async form. Keep behavior aligned when changing either adapter.
+- `Session` and `AsyncSession` differ only in how `_send` runs requests. Both take their requests from, and hand the replies to, the shared functions in `canfar/helpers/session.py`; change behavior there.
 - CLI modules are adapters over library modules. Prefer testing command parsing/output separately from library behavior.
 - Request builders in `canfar/utils/build.py` are useful test targets for payload shape and validation.
 - Logging is stdlib `logging` plus Rich stderr and optional `--log-file` JSONL (`canfar/utils/logging.py`). There is no Logfire, OTLP, or `telemetry.py` layer.

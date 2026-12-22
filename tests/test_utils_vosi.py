@@ -1,4 +1,6 @@
-"""Tests for the VOSI utilities module."""
+"""Tests for the VOSI capabilities parser."""
+
+from __future__ import annotations
 
 from xml.etree.ElementTree import ParseError
 
@@ -6,254 +8,85 @@ import pytest
 
 from canfar.utils.vosi import capabilities
 
+LEGACY = "vos://cadc.nrc.ca~vospace/CADC/std/Proc#sessions-1.0"
+PLATFORM = "http://www.opencadc.org/std/platform#session-"
+NAMESPACES = (
+    'xmlns:vosi="http://www.ivoa.net/xml/VOSICapabilities/v1.0" '
+    'xmlns:vs="http://www.ivoa.net/xml/VODataService/v1.1" '
+    'xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"'
+)
 
-@pytest.fixture
-def samples() -> list[tuple[str, str]]:
-    """Provide sample capabilities data for testing."""
-    samples: list[tuple[str, str]] = []
-    samples.append(
+
+def _capability(standard: str, *interfaces: tuple[str, ...]) -> str:
+    """Return one capability; each interface is a URL and its security methods."""
+    body = "".join(
+        '<interface xsi:type="vs:ParamHTTP" role="std" version="1.0">'
+        f'<accessURL use="base">{url}</accessURL>'
+        + "".join(
+            f'<securityMethod standardID="ivo://ivoa.net/sso#{mode}"/>'
+            for mode in modes
+        )
+        + "</interface>"
+        for url, *modes in interfaces
+    )
+    return f'<capability standardID="{standard}">{body}</capability>'
+
+
+def _parse(*entries: str) -> list[tuple[str, str | None, list[str]]]:
+    xml = f"<vosi:capabilities {NAMESPACES}>{''.join(entries)}</vosi:capabilities>"
+    return [tuple(family.values()) for family in capabilities(xml)]
+
+
+BASE = "https://a.example/skaha"
+
+
+@pytest.mark.parametrize(
+    ("capability", "expected"),
+    [
         (
-            "case1",
-            """
-            <vosi:capabilities xmlns:vosi="http://www.ivoa.net/xml/VOSICapabilities/v1.0"
-                xmlns:vr="http://www.ivoa.net/xml/VOResource/v1.0"
-                xmlns:vs="http://www.ivoa.net/xml/VODataService/v1.1"
-                xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
-            <capability standardID="vos://cadc.nrc.ca~vospace/CADC/std/Proc#sessions-1.0">
-                <interface xsi:type="vs:ParamHTTP" role="std" version="1.0">
-                <accessURL use="base">https://src.canfar.net/skaha/v0</accessURL>
-                </interface>
-                <interface xsi:type="vs:ParamHTTP" role="std" version="1.0">
-                <accessURL use="base">https://src.canfar.net/skaha/v0</accessURL>
-                </interface>
-                <interface xsi:type="vs:ParamHTTP" role="std" version="1.0">
-                <accessURL use="base">https://src.canfar.net/skaha/v0</accessURL>
-                <securityMethod standardID="ivo://ivoa.net/sso#token"/>
-                </interface>
-            </capability>
-            </vosi:capabilities>
-    """.strip(),
+            (LEGACY, (f"{BASE}/v0",), (f"{BASE}/v0", "token")),
+            [(BASE, "v0", ["oidc"])],
+        ),
+        ((f"{PLATFORM}1", (f"{BASE}/v1", "token")), [(BASE, "v1", ["oidc"])]),
+        ((f"{PLATFORM}2", (f"{BASE}/v2.1",)), [(BASE, "v2.1", [])]),
+        ((f"{PLATFORM}3", (f" {BASE}/ ",)), [(BASE, "v3", [])]),
+        (
+            (
+                f"{PLATFORM}1",
+                (f"{BASE}/v1", "basic", "cookie", "token", "tls-with-certificate"),
+            ),
+            [(BASE, "v1", ["x509", "oidc", "basic"])],
+        ),
+        (("ivo://ivoa.net/std/VOSI#availability", (f"{BASE}/v1",)), []),
+        ((f"{PLATFORM}1", ("",)), []),
+    ],
+    ids=["legacy", "platform", "url", "standard", "modes", "unrelated", "no-url"],
+)
+def test_session_endpoints_name_their_version_and_modes(capability, expected):
+    assert _parse(_capability(*capability)) == expected
+
+
+def test_endpoints_are_merged_and_newest_first():
+    v1, v2, v2_oidc, beta = (
+        _capability(f"{PLATFORM}{version}", (url, *modes))
+        for version, url, *modes in (
+            (1, f"{BASE}/v1"),
+            (2, f"{BASE}/v2", "tls-with-certificate"),
+            (2, f"{BASE}/v2", "token"),
+            (2, "https://b.example/skaha/v2", "token"),
         )
     )
-    samples.append(
-        (
-            "case2",
-            """
-            <vosi:capabilities xmlns:vosi="http://www.ivoa.net/xml/VOSICapabilities/v1.0"
-                xmlns:vr="http://www.ivoa.net/xml/VOResource/v1.0"
-                xmlns:vs="http://www.ivoa.net/xml/VODataService/v1.1"
-                xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
-            <capability standardID="vos://cadc.nrc.ca~vospace/CADC/std/Proc#sessions-1.0">
-                <interface xsi:type="vs:ParamHTTP" role="std" version="1.0">
-                <accessURL use="base">https://services.swesrc.chalmers.se/skaha/v0</accessURL>
-                </interface>
-                <interface xsi:type="vs:ParamHTTP" role="std" version="1.0">
-                <accessURL use="base">https://services.swesrc.chalmers.se/skaha/v0</accessURL>
-                </interface>
-                <interface xsi:type="vs:ParamHTTP" role="std" version="1.0">
-                <accessURL use="base">https://services.swesrc.chalmers.se/skaha/v0</accessURL>
-                <securityMethod standardID="ivo://ivoa.net/sso#token"/>
-                </interface>
-            </capability>
-            </vosi:capabilities>
-    """.strip(),
-        )
-    )
-    samples.append(
-        (
-            "case3",
-            """
-            <vosi:capabilities xmlns:vosi="http://www.ivoa.net/xml/VOSICapabilities/v1.0"
-                xmlns:vr="http://www.ivoa.net/xml/VOResource/v1.0"
-                xmlns:vs="http://www.ivoa.net/xml/VODataService/v1.1"
-                xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
-            <capability standardID="vos://cadc.nrc.ca~vospace/CADC/std/Proc#sessions-1.0">
-                <interface xsi:type="vs:ParamHTTP" role="std" version="1.0">
-                <accessURL use="base">https://canfar.cam.uksrc.org/skaha/v0</accessURL>
-                </interface>
-                <interface xsi:type="vs:ParamHTTP" role="std" version="1.0">
-                <accessURL use="base">https://canfar.cam.uksrc.org/skaha/v0</accessURL>
-                </interface>
-                <interface xsi:type="vs:ParamHTTP" role="std" version="1.0">
-                <accessURL use="base">https://canfar.cam.uksrc.org/skaha/v0</accessURL>
-                <securityMethod standardID="ivo://ivoa.net/sso#token"/>
-                </interface>
-            </capability>
-            </vosi:capabilities>
-    """.strip(),
-        )
-    )
-    return samples
-
-
-def test_capabilities(samples: list[tuple[str, str]]) -> None:
-    expected = {
-        "case3": [
-            {
-                "baseurl": "https://canfar.cam.uksrc.org/skaha",
-                "version": "v0",
-                "auth_modes": ["oidc"],
-            }
-        ],
-        "case2": [
-            {
-                "baseurl": "https://services.swesrc.chalmers.se/skaha",
-                "version": "v0",
-                "auth_modes": ["oidc"],
-            }
-        ],
-        "case1": [
-            {
-                "baseurl": "https://src.canfar.net/skaha",
-                "version": "v0",
-                "auth_modes": ["oidc"],
-            }
-        ],
-    }
-
-    for name, xml in samples:
-        caps = capabilities(xml=xml)
-        assert caps, f"Failed to parse {name}"
-        assert expected[name] == caps, f"Failed to parse {name}"
-
-
-def test_capabilities_platform_prefix() -> None:
-    """Test capabilities with platform prefix."""
-    xml = """
-        <vosi:capabilities xmlns:vosi="http://www.ivoa.net/xml/VOSICapabilities/v1.0"
-            xmlns:vr="http://www.ivoa.net/xml/VOResource/v1.0"
-            xmlns:vs="http://www.ivoa.net/xml/VODataService/v1.1"
-            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
-        <capability standardID="http://www.opencadc.org/std/platform#session-1">
-            <interface xsi:type="vs:ParamHTTP" role="std" version="1.0">
-            <accessURL use="base">https://example.com/skaha/v1</accessURL>
-            <securityMethod standardID="ivo://ivoa.net/sso#token"/>
-            </interface>
-        </capability>
-        </vosi:capabilities>
-    """
-    caps = capabilities(xml=xml)
-    assert len(caps) == 1
-    assert caps[0]["version"] == "v1"
-    assert caps[0]["auth_modes"] == ["oidc"]
-
-
-def test_capabilities_version_in_url() -> None:
-    """Test capabilities with version in URL."""
-    xml = """
-        <vosi:capabilities xmlns:vosi="http://www.ivoa.net/xml/VOSICapabilities/v1.0"
-            xmlns:vr="http://www.ivoa.net/xml/VOResource/v1.0"
-            xmlns:vs="http://www.ivoa.net/xml/VODataService/v1.1"
-            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
-        <capability standardID="http://www.opencadc.org/std/platform#session-2">
-            <interface xsi:type="vs:ParamHTTP" role="std" version="1.0">
-            <accessURL use="base">https://example.com/skaha/v2.1</accessURL>
-            </interface>
-        </capability>
-        </vosi:capabilities>
-    """
-    caps = capabilities(xml=xml)
-    assert len(caps) == 1
-    assert caps[0]["version"] == "v2.1"
-
-
-def test_capabilities_multiple_auth() -> None:
-    """Test capabilities with multiple auth methods."""
-    xml = """
-        <vosi:capabilities xmlns:vosi="http://www.ivoa.net/xml/VOSICapabilities/v1.0"
-            xmlns:vr="http://www.ivoa.net/xml/VOResource/v1.0"
-            xmlns:vs="http://www.ivoa.net/xml/VODataService/v1.1"
-            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
-        <capability standardID="http://www.opencadc.org/std/platform#session-1">
-            <interface xsi:type="vs:ParamHTTP" role="std" version="1.0">
-            <accessURL use="base">https://example.com/skaha/v1</accessURL>
-            <securityMethod standardID="ivo://ivoa.net/sso#tls-with-certificate"/>
-            <securityMethod standardID="ivo://ivoa.net/sso#token"/>
-            <securityMethod standardID="ivo://ivoa.net/sso#cookie"/>
-            </interface>
-        </capability>
-        </vosi:capabilities>
-    """
-    caps = capabilities(xml=xml)
-    assert len(caps) == 1
-    assert caps[0]["auth_modes"] == ["x509", "oidc"]
-
-
-def test_capabilities_sorting() -> None:
-    """Test capabilities sorting by version."""
-    xml = """
-        <vosi:capabilities xmlns:vosi="http://www.ivoa.net/xml/VOSICapabilities/v1.0"
-            xmlns:vr="http://www.ivoa.net/xml/VOResource/v1.0"
-            xmlns:vs="http://www.ivoa.net/xml/VODataService/v1.1"
-            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
-        <capability standardID="http://www.opencadc.org/std/platform#session-1">
-            <interface xsi:type="vs:ParamHTTP" role="std" version="1.0">
-            <accessURL use="base">https://example.com/skaha/v1</accessURL>
-            </interface>
-        </capability>
-        <capability standardID="http://www.opencadc.org/std/platform#session-2">
-            <interface xsi:type="vs:ParamHTTP" role="std" version="1.0">
-            <accessURL use="base">https://example.com/skaha/v2</accessURL>
-            </interface>
-        </capability>
-        </vosi:capabilities>
-    """
-    caps = capabilities(xml=xml)
-    assert len(caps) == 2
-    assert caps[0]["version"] == "v2"
-    assert caps[1]["version"] == "v1"
-
-
-def test_capabilities_merge_is_independent_of_document_order() -> None:
-    """Capability merging has a stable version/base URL/auth ordering."""
-    alpha_x509 = """
-        <capability standardID="http://www.opencadc.org/std/platform#session-2">
-          <interface>
-            <accessURL use="base">https://alpha.example/skaha/v2</accessURL>
-            <securityMethod standardID="ivo://ivoa.net/sso#tls-with-certificate"/>
-          </interface>
-        </capability>
-    """
-    alpha_oidc = """
-        <capability standardID="http://www.opencadc.org/std/platform#session-2">
-          <interface>
-            <accessURL use="base">https://alpha.example/skaha/v2</accessURL>
-            <securityMethod standardID="ivo://ivoa.net/sso#token"/>
-          </interface>
-        </capability>
-    """
-    beta = """
-        <capability standardID="http://www.opencadc.org/std/platform#session-2">
-          <interface>
-            <accessURL use="base">https://beta.example/skaha/v2</accessURL>
-            <securityMethod standardID="ivo://ivoa.net/sso#token"/>
-          </interface>
-        </capability>
-    """
     expected = [
-        {
-            "baseurl": "https://alpha.example/skaha",
-            "version": "v2",
-            "auth_modes": ["x509", "oidc"],
-        },
-        {
-            "baseurl": "https://beta.example/skaha",
-            "version": "v2",
-            "auth_modes": ["oidc"],
-        },
+        (BASE, "v2", ["x509", "oidc"]),
+        ("https://b.example/skaha", "v2", ["oidc"]),
+        (BASE, "v1", []),
     ]
 
-    for entries in ((beta, alpha_x509, alpha_oidc), (alpha_oidc, beta, alpha_x509)):
-        xml = f"<capabilities>{''.join(entries)}</capabilities>"
-        assert capabilities(xml=xml) == expected
+    assert _parse(v1, beta, v2, v2_oidc) == expected
+    assert _parse(v2_oidc, beta, v2, v1) == expected
 
 
-def test_capabilities_returns_empty_for_empty_document() -> None:
-    """An empty VOSI document has no session capabilities."""
+def test_empty_and_malformed_documents():
     assert capabilities(xml="  \n") == []
-
-
-def test_capabilities_rejects_malformed_document() -> None:
-    """Malformed XML is not confused with an empty capability set."""
     with pytest.raises(ParseError):
         capabilities(xml="<capabilities>")

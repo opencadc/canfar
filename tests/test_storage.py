@@ -1,516 +1,229 @@
-"""Tests for the VOSpace and local storage source adapters."""
+"""Tests for Storage Identifiers and the filesystems they open."""
 
 from __future__ import annotations
 
 import asyncio
-from typing import TYPE_CHECKING, Any
-from unittest.mock import AsyncMock, Mock
+from types import SimpleNamespace
+from unittest.mock import AsyncMock
 
 import fsspec
 import pytest
 import vosfs
 from fsspec.implementations.local import LocalFileSystem
-from pydantic import AnyHttpUrl, AnyUrl
 
 from canfar import storage
-from canfar.auth.oidc import ReauthenticationRequiredError
+from canfar.auth.x509 import CertificateError
 from canfar.exceptions.context import AuthContextError, AuthRequiredError
 from canfar.hooks.httpx.auth import AuthenticationError
 from canfar.models.active import ActiveConfig
 from canfar.models.config import Configuration
-from canfar.models.http import Server, VOSpaceService
-from canfar.storage import _sources, _vospace
-from tests.helpers.config import oidc_credential, x509_credential
+from canfar.models.http import Server
+from canfar.storage import _local, _sources, _vospace
+from tests.helpers.config import generate_cert, oidc_credential, x509_credential
 
-if TYPE_CHECKING:
-    from pathlib import Path
-
-_LISTINGS = {
+ENDPOINT = "https://inactive.example/vospace"
+TOKEN_URL = "https://oidc.example.com/token"
+OPTIONS = {
+    "skip_instance_cache": True,
     "use_listings_cache": True,
     "listings_expiry_time": 30,
     "max_paths": 1000,
 }
-"""Directory-listing cache settings every VOSpace filesystem is built with."""
+
+pytestmark = pytest.mark.usefixtures("config_path")
 
 
-class _Filesystem:
-    """Record construction and cleanup without VOSpace I/O."""
+@pytest.fixture
+def built(monkeypatch):
+    """Record the VOSpace filesystems that are built, without connecting them."""
+    filesystems = []
 
-    def __init__(self, endpoint: str, **kwargs: Any) -> None:
-        self.endpoint = endpoint
-        self.kwargs = kwargs
-        self.asynchronous = kwargs.get("asynchronous", False)
-        self.closed = False
+    def build(endpoint: str, **options) -> SimpleNamespace:
+        opened = {"endpoint": endpoint, "options": options, "aclose": AsyncMock()}
+        filesystems.append(SimpleNamespace(**opened))
+        return filesystems[-1]
 
-    async def aclose(self) -> None:
-        self.closed = True
+    monkeypatch.setattr(vosfs, "VOSpaceFileSystem", build)
+    return filesystems
 
 
-def _config(
-    *,
-    credential: Any,
-    endpoint: str = "https://inactive.example/vospace",
-) -> Configuration:
-    server = Server(
-        idp=credential.idp,
-        uri=AnyUrl("ivo://inactive.example/skaha"),
-        url=AnyHttpUrl("https://inactive.example/skaha"),
-        version="v1",
-        storage={
-            "archive": VOSpaceService(
-                uri=AnyUrl("ivo://inactive.example/arc"),
-                url=AnyHttpUrl(endpoint),
-            )
-        },
-    )
-    return Configuration(
+@pytest.fixture
+def certificate(tmp_path):
+    path = tmp_path / "client.pem"
+    generate_cert(path)
+    return path
+
+
+def _save(credential=None, **storages: str) -> Configuration:
+    """Save storage of a Server whose Identity Provider is not the active one."""
+    credential = credential or oidc_credential("inactive")
+    config = Configuration(
         active=ActiveConfig(authentication="active", server=None),
         authentication={
             "active": x509_credential("active"),
-            credential.idp: credential,
+            "inactive": credential,
         },
-        servers={"inactive": server},
-    )
-
-
-@pytest.fixture(autouse=True)
-def _isolate_configuration(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
-    """Isolate every source test from the developer's configuration."""
-    config_path = tmp_path / "config.yaml"
-    monkeypatch.setattr("canfar.models.config.CONFIG_PATH", config_path)
-
-
-@pytest.mark.asyncio
-async def test_source_reloads_config_on_entry(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    """Entry reloads endpoint state and closes the filesystem on exit."""
-    config = _config(credential=oidc_credential("inactive"))
-    config.editor.save()
-    source = _vospace("archive")
-
-    config.servers["inactive"].storage["archive"].url = AnyHttpUrl(
-        "https://changed.example/vospace"
+        servers={
+            name: Server(
+                idp="inactive",
+                storage={name: {"uri": f"ivo://a.example/{name}", "url": endpoint}},
+            )
+            for name, endpoint in (storages or {"archive": ENDPOINT}).items()
+        },
     )
     config.editor.save()
-    monkeypatch.setattr(vosfs, "VOSpaceFileSystem", _Filesystem)
-
-    async with source() as filesystem:
-        assert filesystem.endpoint == "https://changed.example/vospace"
-        assert filesystem.kwargs == {
-            "token": "access-token",
-            "asynchronous": True,
-            "skip_instance_cache": True,
-            **_LISTINGS,
-        }
-        assert filesystem.asynchronous is True
-        assert filesystem.closed is False
-
-    assert filesystem.closed is True
+    return config
 
 
-def test_runtime_token_wins_over_certificate(
-    monkeypatch: pytest.MonkeyPatch,
-    tmp_path: Path,
-) -> None:
-    """A runtime token takes precedence over a runtime certificate."""
-    _config(credential=oidc_credential("inactive")).editor.save()
-    monkeypatch.setattr(vosfs, "VOSpaceFileSystem", _Filesystem)
-
-    filesystem = storage.filesystem(
-        "archive",
-        token="runtime-token",
-        certificate=tmp_path / "ignored.pem",
-    )
-
-    assert filesystem.kwargs == {
-        "token": "runtime-token",
-        "asynchronous": False,
-        "skip_instance_cache": True,
-        **_LISTINGS,
-    }
-
-
-@pytest.mark.asyncio
-async def test_source_factory_constructs_fresh_filesystem_per_acquisition(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    """Repeated acquisition constructs and closes distinct VOSpace filesystems."""
-    _config(
-        credential=oidc_credential("inactive", access="current-token")
-    ).editor.save()
-    filesystems: list[_Filesystem] = []
-
-    def build(endpoint: str, **kwargs: Any) -> _Filesystem:
-        filesystem = _Filesystem(endpoint, **kwargs)
-        filesystems.append(filesystem)
-        return filesystem
-
-    monkeypatch.setattr(vosfs, "VOSpaceFileSystem", build)
+async def test_source_opens_a_fresh_filesystem_each_time(built):
     source = _vospace("archive")
+    _save(archive="https://changed.example/vospace")
 
     async with source() as first:
-        assert first.closed is False
-    assert first.closed is True
-
+        assert first.endpoint == "https://changed.example/vospace"
+        assert first.options == {
+            **OPTIONS,
+            "asynchronous": True,
+            "token": "access-token",
+        }
+        first.aclose.assert_not_awaited()
     async with source() as second:
-        assert second.closed is False
-    assert second.closed is True
+        pass
 
-    assert first is not second
-    assert filesystems == [first, second]
+    assert built == [first, second]
+    for filesystem in built:
+        filesystem.aclose.assert_awaited_once_with()
 
 
-@pytest.mark.asyncio
-async def test_environment_token_preserves_runtime_precedence(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    """The source leaves an omitted token open to HTTPClient environment settings."""
-    _config(credential=x509_credential("inactive")).editor.save()
-    monkeypatch.delenv("CANFAR_CERTIFICATE", raising=False)
+@pytest.mark.parametrize("failure", [RuntimeError, asyncio.CancelledError])
+async def test_source_closes_after_a_failure(built, failure):
+    _save()
+
+    with pytest.raises(failure):
+        async with _vospace("archive")():
+            raise failure
+
+    built[0].aclose.assert_awaited_once_with()
+
+
+async def test_runtime_credentials_win(built, monkeypatch, certificate):
+    """Arguments beat the environment, which beats the saved record."""
+    path = certificate.as_posix()
+    _save()
+    monkeypatch.setenv("CANFAR_CERTIFICATE", path)
+    async with _vospace("archive")():
+        pass
+    storage.filesystem("archive", token="runtime-token", certificate="ignored.pem")
+    monkeypatch.delenv("CANFAR_CERTIFICATE")
+    storage.filesystem("archive", certificate=certificate)
     monkeypatch.setenv("CANFAR_TOKEN", "environment-token")
-    monkeypatch.setattr(vosfs, "VOSpaceFileSystem", _Filesystem)
+    storage.filesystem("archive")
 
-    async with _vospace("archive")() as filesystem:
-        assert filesystem.kwargs == {
-            "token": "environment-token",
-            "asynchronous": True,
-            "skip_instance_cache": True,
-            **_LISTINGS,
-        }
-
-
-@pytest.mark.asyncio
-async def test_environment_certificate_preserves_runtime_precedence(
-    monkeypatch: pytest.MonkeyPatch,
-    tmp_path: Path,
-) -> None:
-    """The source leaves an omitted certificate open to settings sources."""
-    certificate = tmp_path / "environment.pem"
-    _config(credential=oidc_credential("inactive")).editor.save()
-    monkeypatch.delenv("CANFAR_TOKEN", raising=False)
-    monkeypatch.setenv("CANFAR_CERTIFICATE", certificate.as_posix())
-    monkeypatch.setattr(
-        "canfar.client.x509.inspect",
-        lambda path: {"path": path.as_posix(), "expiry": 9_999_999_999.0},
-    )
-    valid = Mock(return_value=certificate.as_posix())
-    monkeypatch.setattr("canfar.client.x509.valid", valid)
-    monkeypatch.setattr(vosfs, "VOSpaceFileSystem", _Filesystem)
-
-    async with _vospace("archive")() as filesystem:
-        assert filesystem.kwargs == {
-            "certfile": certificate.as_posix(),
-            "asynchronous": True,
-            "skip_instance_cache": True,
-            **_LISTINGS,
-        }
-
-    valid.assert_called_once_with(certificate)
+    assert [filesystem.options for filesystem in built] == [
+        {**OPTIONS, "asynchronous": True, "certfile": path},
+        {**OPTIONS, "asynchronous": False, "token": "runtime-token"},
+        {**OPTIONS, "asynchronous": False, "certfile": path},
+        {**OPTIONS, "asynchronous": False, "token": "environment-token"},
+    ]
 
 
-@pytest.mark.asyncio
-async def test_expired_inactive_oidc_refreshes_once_and_persists(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    """An inactive Science Platform Server uses its IDP and persists refresh."""
-    config = _config(
-        credential=oidc_credential(
-            "inactive",
-            access="old-access-secret",
-            refresh="refresh-secret",
-            access_expiry=1.0,
-        )
-    )
-    config.editor.save()
-    refresh = AsyncMock(
-        return_value={
-            "access_token": "new-access-secret",
-            "expires_at": 9_999_999_999.0,
-        }
-    )
-    monkeypatch.setattr("canfar.client.oidc.refresh", refresh)
-    monkeypatch.setattr(vosfs, "VOSpaceFileSystem", _Filesystem)
+def test_saved_certificate_is_checked_first(built, certificate):
+    _save(x509_credential("inactive", path=certificate))
+    opened = storage.filesystem("archive")
+    assert opened is built.pop()
+    assert opened.options["certfile"] == str(certificate.resolve())
 
-    async with _vospace("archive")() as filesystem:
-        assert filesystem.kwargs["token"] == "new-access-secret"
+    certificate.write_text("certificate parse detail")
+    with pytest.raises(AuthContextError, match="canfar login") as caught:
+        storage.filesystem("archive")
 
-    refresh.assert_awaited_once_with(
-        "https://oidc.example.com/token",
-        "test-client",
-        "test-secret",
-        "refresh-secret",
-    )
-    persisted = Configuration()  # ty: ignore[missing-argument]
-    saved = persisted.authentication["inactive"]
-    assert saved.mode == "oidc"
-    assert saved.token.access is not None
-    assert saved.token.access.get_secret_value() == "new-access-secret"
+    assert "certificate parse detail" not in str(caught.value)
+    assert not isinstance(caught.value, CertificateError)
+    assert built == []
 
 
-@pytest.mark.asyncio
-async def test_valid_saved_oidc_access_token_is_reused(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    """A current saved OIDC Authentication Record needs no refresh."""
-    _config(
-        credential=oidc_credential("inactive", access="current-token")
-    ).editor.save()
-    refresh = AsyncMock()
-    monkeypatch.setattr("canfar.client.oidc.refresh", refresh)
-    monkeypatch.setattr(vosfs, "VOSpaceFileSystem", _Filesystem)
+def test_expired_token_is_refreshed_once_and_saved(built, serve):
+    renewed = {"access_token": "new-access", "expires_at": 9_999_999_999}
+    requests = serve({TOKEN_URL: renewed})
+    _save(oidc_credential("inactive", access="old-access", access_expiry=1.0))
 
-    async with _vospace("archive")() as filesystem:
-        assert filesystem.kwargs["token"] == "current-token"
+    for _ in range(2):
+        storage.filesystem("archive")
 
-    refresh.assert_not_awaited()
+    assert [filesystem.options["token"] for filesystem in built] == ["new-access"] * 2
+    [request] = requests
+    assert b"refresh_token=refresh-token" in request.content
+    saved = Configuration().authentication["inactive"].token.access
+    assert saved.get_secret_value() == "new-access"
 
 
-@pytest.mark.asyncio
-async def test_saved_x509_is_validated_before_construction(
-    monkeypatch: pytest.MonkeyPatch,
-    tmp_path: Path,
-) -> None:
-    """Saved X.509 material becomes only an inspected literal certfile path."""
-    certificate = tmp_path / "saved.pem"
-    _config(credential=x509_credential("inactive", path=certificate)).editor.save()
-    inspect = Mock()
-
-    def inspect_certificate(path: Path) -> dict[str, object]:
-        inspect(path)
-        return {"path": path.as_posix(), "expiry": 9_999_999_999.0}
-
-    monkeypatch.setattr("canfar.client.x509.inspect", inspect_certificate)
-    monkeypatch.setattr(vosfs, "VOSpaceFileSystem", _Filesystem)
-
-    async with _vospace("archive")() as filesystem:
-        assert filesystem.kwargs["certfile"] == certificate.as_posix()
-
-    inspect.assert_called_once_with(certificate)
-
-
-def test_runtime_x509_overrides_saved_authentication_record(
-    monkeypatch: pytest.MonkeyPatch,
-    tmp_path: Path,
-) -> None:
-    """A validated runtime certificate wins over the saved Authentication Record."""
-    certificate = tmp_path / "runtime.pem"
-    _config(credential=oidc_credential("inactive")).editor.save()
-    monkeypatch.setattr(
-        "canfar.client.x509.inspect",
-        lambda path: {"path": path.as_posix(), "expiry": 9_999_999_999.0},
-    )
-    valid = Mock(return_value=certificate.as_posix())
-    monkeypatch.setattr("canfar.client.x509.valid", valid)
-    monkeypatch.setattr(vosfs, "VOSpaceFileSystem", _Filesystem)
-
-    filesystem = storage.filesystem("archive", certificate=certificate)
-
-    assert filesystem.kwargs["certfile"] == certificate.as_posix()
-
-    valid.assert_called_once_with(certificate)
-
-
-@pytest.mark.asyncio
-async def test_invalid_saved_x509_fails_before_vospace(
-    monkeypatch: pytest.MonkeyPatch,
-    tmp_path: Path,
-) -> None:
-    """An invalid X.509 Authentication Record fails with a clean login hint."""
-    certificate = tmp_path / "invalid.pem"
-    _config(credential=x509_credential("inactive", path=certificate)).editor.save()
-    monkeypatch.setattr(
-        "canfar.client.x509.inspect",
-        Mock(side_effect=ValueError("certificate parse detail")),
-    )
-    constructor = Mock()
-    monkeypatch.setattr(vosfs, "VOSpaceFileSystem", constructor)
-
-    with pytest.raises(AuthContextError, match="canfar login") as exc_info:
-        async with _vospace("archive")():
-            pass
-
-    assert "certificate parse detail" not in str(exc_info.value)
-    constructor.assert_not_called()
-
-
-@pytest.mark.asyncio
-@pytest.mark.parametrize("exit_kind", ["error", "cancel"])
-async def test_source_closes_on_failure_and_cancellation(
-    exit_kind: str,
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    """Context exit always closes a yielded filesystem."""
-    _config(credential=oidc_credential("inactive")).editor.save()
-    filesystems: list[_Filesystem] = []
-
-    def build(endpoint: str, **kwargs: Any) -> _Filesystem:
-        filesystem = _Filesystem(endpoint, **kwargs)
-        filesystems.append(filesystem)
-        return filesystem
-
-    monkeypatch.setattr(vosfs, "VOSpaceFileSystem", build)
-
-    async def use_source() -> None:
-        async with _vospace("archive")():
-            if exit_kind == "error":
-                raise RuntimeError
-            await asyncio.Event().wait()
-
-    task = asyncio.create_task(use_source())
-    await asyncio.sleep(0)
-    if exit_kind == "error":
-        with pytest.raises(RuntimeError):
-            await task
-    else:
-        task.cancel()
-        with pytest.raises(asyncio.CancelledError):
-            await task
-
-    assert filesystems[0].closed is True
-
-
-@pytest.mark.asyncio
-async def test_unrefreshable_oidc_fails_secret_safe_before_vospace(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    """Bad saved Authentication Record reports a secret-safe login hint."""
-    _config(
-        credential=oidc_credential(
-            "inactive",
-            access="old-access-secret",
-            refresh="refresh-secret",
-            access_expiry=1.0,
-            refresh_expiry=1.0,
-        )
-    ).editor.save()
-    constructor = AsyncMock()
-    monkeypatch.setattr(vosfs, "VOSpaceFileSystem", constructor)
-
-    with pytest.raises(AuthContextError, match="canfar login") as exc_info:
-        async with _vospace("archive")():
-            pass
-
-    message = str(exc_info.value)
-    assert "old-access-secret" not in message
-    assert "refresh-secret" not in message
-    constructor.assert_not_called()
-
-
-@pytest.mark.parametrize("rejected", [False, True], ids=["outage", "rejected"])
-async def test_storage_refresh_failure_preserves_recovery_and_saved_state(
-    monkeypatch, tmp_path, rejected
-) -> None:
-    """Storage reports its owning IDP and never diagnoses an outage as expiry."""
-    config = _config(credential=oidc_credential("inactive", access_expiry=1))
-    config.editor.save()
-    config_path = tmp_path / "config.yaml"
+@pytest.mark.parametrize(
+    ("credential", "reply", "error", "advice"),
+    [
+        (
+            {"access_expiry": 1.0, "refresh_expiry": 1.0},
+            None,
+            AuthRequiredError,
+            "canfar login inactive",
+        ),
+        (
+            {"access": "", "refresh": None},
+            None,
+            AuthRequiredError,
+            "canfar login inactive",
+        ),
+        (
+            {"access_expiry": 1.0},
+            {"error": "invalid_grant"},
+            AuthRequiredError,
+            "canfar login inactive",
+        ),
+        ({"access_expiry": 1.0}, 503, AuthenticationError, None),
+    ],
+    ids=["expired", "empty", "rejected", "outage"],
+)
+def test_unusable_token_opens_nothing(
+    built, serve, config_path, credential, reply, error, advice
+):
+    serve({} if reply is None else {TOKEN_URL: reply})
+    _save(oidc_credential("inactive", **credential))
     original = config_path.read_bytes()
-    failure = ReauthenticationRequiredError if rejected else ValueError
-    monkeypatch.setattr(
-        "canfar.client.oidc.refresh", AsyncMock(side_effect=failure("refresh failed"))
-    )
-    constructor = Mock()
-    monkeypatch.setattr(vosfs, "VOSpaceFileSystem", constructor)
 
-    with pytest.raises(AuthRequiredError if rejected else AuthenticationError) as err:
-        async with _vospace("archive")():
-            pass
+    with pytest.raises(error) as caught:
+        storage.filesystem("archive")
 
-    if rejected:
-        assert "canfar login inactive" in str(err.value)
-    else:
-        assert "canfar login" not in str(err.value)
+    message = str(caught.value)
+    assert (advice or "Failed to refresh") in message
+    assert ("canfar login" in message) is bool(advice)
+    assert "access-token" not in message
+    assert "refresh-token" not in message
     assert config_path.read_bytes() == original
-    constructor.assert_not_called()
+    assert built == []
 
 
-@pytest.mark.asyncio
-async def test_empty_unrefreshable_saved_oidc_token_fails_cleanly(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    """An empty token without refresh cannot fall through to certificate setup."""
-    _config(
-        credential=oidc_credential("inactive", access="", refresh=None)
-    ).editor.save()
-    constructor = Mock()
-    monkeypatch.setattr(vosfs, "VOSpaceFileSystem", constructor)
+def test_identifiers_come_from_every_server(built):
+    _save(second=ENDPOINT, archive=ENDPOINT)
 
-    with pytest.raises(AuthContextError, match="canfar login"):
-        async with _vospace("archive")():
-            pass
-
-    constructor.assert_not_called()
+    assert storage.identifiers() == ["archive", "second", "local"]
+    assert set(_sources()) == {"archive", "second", "local"}
+    assert not {"archive", "sources"} & set(vars(storage))
+    assert isinstance(storage.filesystem("local"), LocalFileSystem)
+    assert fsspec.get_filesystem_class("file") is LocalFileSystem
+    with pytest.raises(KeyError, match="'missing' is not configured"):
+        storage.filesystem("missing")
+    assert built == []
 
 
-class TestPublicSurface:
-    """Tests for the public Storage Identifier accessors."""
+async def test_local_source_wraps_a_fresh_filesystem():
+    async with _local() as first, _local() as second:
+        assert first.asynchronous is second.asynchronous is True
+        assert first.sync_fs is not second.sync_fs
 
-    def test_identifiers_lists_configured_services_and_local(self) -> None:
-        """Every configured Storage Identifier is listed, with local last."""
-        _config(credential=x509_credential("inactive")).editor.save()
 
-        assert storage.identifiers() == ["archive", "local"]
+def test_storage_needs_a_server_with_an_identity_provider():
+    config = _save()
+    config.servers["archive"].idp = None
+    config.editor.save()
 
-    def test_identifiers_discovers_services_on_every_server(self) -> None:
-        """Discovery does not narrow the list to the active Server Selection."""
-        config = _config(credential=x509_credential("inactive"))
-        config.servers["other"] = Server(
-            idp="inactive",
-            uri=AnyUrl("ivo://other.example/skaha"),
-            url=AnyHttpUrl("https://other.example/skaha"),
-            storage={
-                "second": VOSpaceService(
-                    uri=AnyUrl("ivo://other.example/second"),
-                    url=AnyHttpUrl("https://other.example/second"),
-                )
-            },
-        )
-        config.editor.save()
-
-        assert storage.identifiers() == ["archive", "second", "local"]
-
-    def test_local_identifier_returns_a_local_filesystem(self) -> None:
-        """The reserved local identifier needs no credential."""
-        assert isinstance(storage.filesystem("local"), LocalFileSystem)
-        assert fsspec.get_filesystem_class("file") is LocalFileSystem
-
-    def test_filesystem_builds_a_configured_identifier(
-        self,
-        monkeypatch: pytest.MonkeyPatch,
-        tmp_path: Path,
-    ) -> None:
-        """The explicit filesystem API resolves a configured identifier."""
-        certificate = tmp_path / "saved.pem"
-        _config(credential=x509_credential("inactive", path=certificate)).editor.save()
-        monkeypatch.setattr(
-            "canfar.client.x509.inspect",
-            lambda path: {"path": path.as_posix(), "expiry": 9_999_999_999.0},
-        )
-        monkeypatch.setattr(vosfs, "VOSpaceFileSystem", _Filesystem)
-
-        filesystem = storage.filesystem("archive")
-
-        assert filesystem.endpoint == "https://inactive.example/vospace"
-        assert filesystem.kwargs["certfile"] == certificate.as_posix()
-        assert filesystem.kwargs["use_listings_cache"] is True
-
-    def test_unknown_identifier_raises_key_error(self) -> None:
-        """An unconfigured Storage Identifier fails explicitly."""
-        _config(credential=x509_credential("inactive")).editor.save()
-
-        with pytest.raises(KeyError, match="missing"):
-            storage.filesystem("missing")
-
-    def test_data_source_mapping_is_private(self) -> None:
-        """The fss-cli source mapping is not a public storage API."""
-        _config(credential=x509_credential("inactive")).editor.save()
-
-        assert not hasattr(storage, "sources")
-        assert set(_sources()) == {"archive", "local"}
-
-    def test_storage_identifiers_are_not_dynamic_module_imports(self) -> None:
-        """Storage Identifiers must be passed to the explicit filesystem API."""
-        _config(credential=x509_credential("inactive")).editor.save()
-
-        assert "archive" not in storage.__dict__
+    with pytest.raises(ValueError, match="'archive' belongs to a Science Platform"):
+        storage.filesystem("archive")

@@ -1,4 +1,4 @@
-"""Test main CLI entrypoint."""
+"""Tests for the root command: help, plugins, logging options, and failures."""
 
 from __future__ import annotations
 
@@ -6,16 +6,17 @@ import json
 import logging
 import sys
 from pathlib import Path
-from typing import TYPE_CHECKING
-from unittest.mock import patch
+from typing import get_args
+from unittest.mock import Mock
 
 import pytest
 import yaml
-from rich.text import Text
-from typer.testing import CliRunner
 
+from canfar import __version__
+from canfar.cli.create import Creatable
 from canfar.cli.main import cli, main
 from canfar.config.migration import ConfigResetRequiredError
+from canfar.errors import LoggingEnvironmentError
 from canfar.exceptions.context import (
     AuthContextError,
     AuthExpiredError,
@@ -23,231 +24,359 @@ from canfar.exceptions.context import (
 )
 from canfar.hooks.httpx.auth import AuthenticationError
 from canfar.utils.console import get_console
+from tests.helpers.cli import machine_output, plain, run
 
-if TYPE_CHECKING:
-    from collections.abc import Iterator
+GET_WIDTH = ("config", "get", "console.width")
 
-runner = CliRunner()
+pytestmark = pytest.mark.usefixtures("config_path")
 
-_LOG_MESSAGES = {
-    logging.DEBUG: "logging-contract-debug",
-    logging.INFO: "logging-contract-info",
-    logging.WARNING: "logging-contract-warning",
-    logging.ERROR: "logging-contract-error",
-    logging.CRITICAL: "logging-contract-critical",
+
+# Help
+
+COMMANDS = [
+    *("login", "auth", "auth show", "auth ls", "auth use", "auth rm", "auth purge"),
+    *("server", "server ls", "server use", "create", "ps", "events", "info", "open"),
+    *("logs", "renew", "delete", "prune", "stats", "image", "image ls", "registry"),
+    *("registry login", "registry logout", "registry ls", "config", "config show"),
+    *("config get", "config set", "config path", "data", "version", "feedback"),
+]
+DEBUG = {
+    "version": "Show detailed information for bug reports.",
+    "info": "Show Session response warnings.",
+    "ps": "Show Session response warnings.",
+    "create": "Print parsed Session request details.",
 }
+
+
+@pytest.mark.parametrize("command", COMMANDS)
+def test_every_command_has_help_without_a_banner(command):
+    """Only the commands in ``DEBUG`` offer ``--debug``."""
+    result = run(*command.split(), "--help")
+
+    text = plain(result.stdout)
+    assert result.exit_code == 0
+    assert text.startswith(f"Usage: canfar {command} [OPTIONS]")
+    assert ("--debug" in text) is (command in DEBUG)
+    assert DEBUG.get(command, "") in text
+
+
+def test_root_help_lists_the_root_commands():
+    """``canfar`` alone prints the same help as ``canfar --help``."""
+    bare, asked = run(), run("--help")
+
+    assert (bare.exit_code, asked.exit_code) == (0, 0)
+    for text in (plain(bare.stdout), plain(asked.stdout)):
+        assert text.startswith("Usage: canfar [OPTIONS] COMMAND [ARGS]...")
+        assert all(f" {name} " in text for name in COMMANDS if " " not in name)
+
+
+def test_usage_of_commands_with_trailing_arguments(monkeypatch):
+    """Usage names the ``--`` separator and the accepted Session kinds."""
+    monkeypatch.setattr("typer.rich_utils.MAX_WIDTH", 220)
+    create, prune = (plain(run(name, "-h").stdout) for name in ("create", "prune"))
+
+    usage = "Usage: canfar create [OPTIONS] KIND IMAGE [-- CMD [ARGS]...]"
+    assert create.startswith(usage)
+    assert f"kind <{'|'.join(get_args(Creatable))}>" in create
+    usage = "Usage: canfar prune [OPTIONS] PREFIX KIND STATUS COMMAND [ARGS]..."
+    assert prune.startswith(usage)
+    assert "default shows Pending and Running" in plain(run("ps", "--help").stdout)
+
+
+def test_groups_without_a_subcommand_show_usage():
+    """A bare group is a usage error and shows no Server banner."""
+    result = run("config")
+
+    assert result.exit_code == 2
+    assert "@" not in result.stdout
+
+
+def test_version_can_describe_the_installation():
+    """``--debug`` adds the details that a bug report needs."""
+    short, debug = run("version"), run("version", "--debug")
+    full = plain(debug.stdout)
+
+    assert debug.exit_code == 0
+    assert short.stdout == f"@canfar\nCANFAR Python Client {__version__}\n"
+    assert "CANFAR Python Client Debug Information" in full
+    assert f"Client Version {__version__}" in full
+    for label in (
+        *("Python Version", "Python Executable", "Python Impl", "Operating System"),
+        *("OS Version", "Architecture", "Platform", "Key Dependencies"),
+    ):
+        assert label in full
+
+
+@pytest.mark.parametrize("contents", [None, "[invalid yaml", "version: 1\n"])
+def test_feedback_neither_reads_nor_changes_a_configuration(config_path, contents):
+    """The link works even when the configuration file is broken."""
+    if contents is not None:
+        config_path.write_text(contents)
+
+    result = run("feedback")
+
+    assert (result.exit_code, result.stderr) == (0, "")
+    assert result.stdout == "https://github.com/opencadc/canfar/issues/new/choose\n"
+    assert (config_path.read_text() if config_path.exists() else None) == contents
+
+
+# Plugins
+
+DEMO = "tests.cli_plugin_demo"
+
+
+@pytest.fixture
+def install(tmp_path, monkeypatch):
+    """Install a distribution that adds one command."""
+    monkeypatch.syspath_prepend(str(tmp_path))
+    monkeypatch.delitem(sys.modules, DEMO, raising=False)
+
+    def install(name: str, value: str, summary: str = "Demo extension.") -> None:
+        dist = tmp_path / f"{name}_demo-1.0.dist-info"
+        dist.mkdir()
+        (dist / "METADATA").write_text(
+            f"Metadata-Version: 2.1\nName: {name}-demo\nVersion: 1.0\n"
+            f"Summary: {summary}\n"
+        )
+        (dist / "entry_points.txt").write_text(f"[canfar.commands]\n{name} = {value}\n")
+
+    return install
+
+
+def _complete(words: str) -> str:
+    """Return what the shell offers after ``words``."""
+    environment = {"_CANFAR_COMPLETE": "complete_bash", "COMP_WORDS": words}
+    environment["COMP_CWORD"] = str(words.count(" "))
+    result = run(prog_name="canfar", env=environment)
+    assert result.exit_code == 0, result.output
+    return result.stdout
+
+
+def test_plugins_are_listed_without_importing_them(install):
+    """Help and completion read package metadata; built-in commands win."""
+    install("plug", f"{DEMO}:app")
+    install("bare", "missing_plugin:app", summary="")
+    install("version", "missing_plugin:app")
+
+    text, offered = plain(run("--help").stdout), _complete("canfar ").split()
+
+    assert "Extensions" in text
+    assert "plug Demo extension." in text
+    assert "bare Installed extension." in text
+    assert "version View client info" in text
+    assert {"plug", "bare", "version"} <= set(offered)
+    assert run("version").exit_code == 0
+    assert not {DEMO, "missing_plugin"} & set(sys.modules)
+
+    assert "hello" in _complete("canfar plug h")
+    assert DEMO in sys.modules
+
+
+@pytest.mark.parametrize("target", ["app", "commands.app", "app [extra]", " app "])
+def test_plugins_load_when_invoked(install, target):
+    """An entry point may name a nested attribute, an extra, or have spaces."""
+    install("plug", f"{DEMO}:{target}")
+
+    assert run("plug").stdout == "plugin-ok\n"
+
+
+# Logging options
 
 
 @cli.command("logging-contract-probe", hidden=True)
 def _logging_contract_probe() -> None:
-    """Emit one message at each supported level through the public CLI runtime."""
-    logger = logging.getLogger("canfar.contract")
-    for level, message in _LOG_MESSAGES.items():
-        logger.log(level, message)
-
-
-def _write_null_active_server_config(path: Path) -> None:
-    data = {
-        "version": 3,
-        "active": {"authentication": "cadc", "server": None},
-        "authentication": {
-            "cadc": {
-                "mode": "x509",
-                "path": "/saved/cadc.pem",
-                "expiry": 123.0,
-            }
-        },
-        "servers": {
-            "CADC-CANFAR": {
-                "idp": "cadc",
-                "uri": "ivo://cadc.nrc.ca/skaha",
-                "url": "https://ws-uv.canfar.net/skaha",
-                "version": "v1",
-                "auths": ["x509"],
-            }
-        },
-    }
-    path.write_text(yaml.dump(data), encoding="utf-8")
-
-
-def test_main_cli_no_subcommand() -> None:
-    """Test main CLI entrypoint with no subcommand."""
-    result = runner.invoke(cli)
-    assert result.exit_code == 0
-
-
-def test_main_cli_with_help_option() -> None:
-    """Test main CLI entrypoint with --help option."""
-    result = runner.invoke(cli, ["--help"])
-    assert result.exit_code == 0
-
-
-def test_nested_help_does_not_emit_banner() -> None:
-    """Nested help remains free of command output decoration."""
-    result = runner.invoke(cli, ["config", "--help"])
-
-    assert result.exit_code == 0
-    assert not result.stdout.startswith("@")
-
-
-def test_short_nested_help_does_not_emit_banner() -> None:
-    """Nested short help remains free of command output decoration."""
-    result = runner.invoke(cli, ["create", "-h"])
-
-    assert result.exit_code == 0
-    assert not result.stdout.startswith("@")
-
-
-def test_implicit_nested_help_does_not_emit_banner() -> None:
-    """Bare nested groups keep implicit help free of command output."""
-    result = runner.invoke(cli, ["config"])
-
-    assert result.exit_code == 2
-    assert not result.stdout.startswith("@")
-
-
-def test_human_cli_runs_when_active_server_is_null(tmp_path: Path) -> None:
-    """Human-mode CLI remains usable when no active server is selected."""
-    config_path = tmp_path / "config.yaml"
-    _write_null_active_server_config(config_path)
-
-    with patch("canfar.models.config.CONFIG_PATH", config_path):
-        result = runner.invoke(cli, ["auth", "ls"])
-
-    assert result.exit_code == 0
-    assert result.stdout.startswith("@unknown")
-
-
-def test_version_debug_retains_bug_report_diagnostics() -> None:
-    """The domain-specific version flag remains separate from root logging."""
-    result = runner.invoke(cli, ["version", "--debug"])
-
-    assert result.exit_code == 0, result.output
-    assert "CANFAR Python Client Debug Information" in result.output
-    assert "Python Version" in result.output
+    """Log one record at each level."""
+    for level in ("debug", "info", "warning", "error", "critical"):
+        getattr(logging.getLogger("canfar.contract"), level)("probe-%s", level)
 
 
 @pytest.mark.parametrize(
-    ("root_options", "env_level", "minimum_level"),
+    ("options", "variable", "shown"),
     [
-        ([], None, logging.CRITICAL),
-        (["-v"], None, logging.INFO),
-        (["-vv"], None, logging.DEBUG),
-        (["-vvv"], None, logging.DEBUG),
-        ([], "info", logging.INFO),
-        (["-v"], "chatty", logging.INFO),
-        (["--log-level", "warning", "-vvvv"], "chatty", logging.WARNING),
+        ("", None, 1),
+        ("-v", None, 4),
+        ("-vv", None, 5),
+        ("-vvv", None, 5),
+        ("", "info", 4),
+        ("-v", "chatty", 4),
+        ("--log-level warning -vvvv", "chatty", 3),
     ],
 )
-def test_root_logging_controls_emit_only_the_effective_levels(
-    root_options: list[str],
-    env_level: str | None,
-    minimum_level: int,
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    """Root controls apply CLI, environment, and packaged-default precedence."""
-    if env_level is None:
-        monkeypatch.delenv("CANFAR_LOGLEVEL", raising=False)
-    else:
-        monkeypatch.setenv("CANFAR_LOGLEVEL", env_level)
+def test_logging_level_comes_from_options_then_environment(
+    monkeypatch, options, variable, shown
+):
+    """An option wins, and hides a variable that is not valid."""
+    if variable:
+        monkeypatch.setenv("CANFAR_LOGLEVEL", variable)
 
-    result = runner.invoke(cli, [*root_options, "logging-contract-probe"])
+    result = run(*options.split(), "logging-contract-probe")
 
-    assert result.exit_code == 0, result.output
-    for level, message in _LOG_MESSAGES.items():
-        assert result.stdout.count(message) == 0
-        assert result.stderr.count(message) == int(level >= minimum_level)
+    assert (result.exit_code, result.stdout) == (0, "")
+    levels = ["critical", "error", "warning", "info", "debug"]
+    assert [level for level in levels if f"probe-{level}" in result.stderr] == (
+        levels[:shown]
+    )
 
 
-def test_invalid_logging_environment_fails_with_actionable_details(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    """An invalid known logging value fails before command execution."""
+@pytest.mark.parametrize(
+    "command",
+    [
+        "config get console.width",
+        "auth ls",
+        "create --dry-run headless example.invalid/image -- echo --output json",
+    ],
+)
+def test_invalid_logging_variable_is_a_usage_error(monkeypatch, command):
+    """The command stops before it prints anything to stdout."""
     monkeypatch.setenv("CANFAR_LOGLEVEL", "chatty")
 
-    result = runner.invoke(cli, ["logging-contract-probe"])
+    result = run(*command.split())
 
-    assert result.exit_code != 0
-    assert "logging.invalid_env_value" in result.output
-    assert "env_var=CANFAR_LOGLEVEL" in result.output
-    assert "provided_value=chatty" in result.output
-    assert "expected=critical,error,warning,info,debug" in result.output
-
-
-def test_main_without_login_fails_as_not_authenticated(
-    monkeypatch: pytest.MonkeyPatch,
-    capsys: pytest.CaptureFixture[str],
-) -> None:
-    """A human-text command with no saved credential names the fix and exits 1."""
-    monkeypatch.setattr(sys, "argv", ["canfar", "image", "ls"])
-
-    with pytest.raises(SystemExit) as stopped:
-        main()
-
-    assert stopped.value.code == 1
-    captured = capsys.readouterr()
-    assert "Not authenticated" in captured.err
-    assert "canfar login" in captured.err
-    assert "Traceback" not in captured.err
-
-
-def test_ps_machine_output_without_login_reports_authentication_required(
-    monkeypatch: pytest.MonkeyPatch,
-    capsys: pytest.CaptureFixture[str],
-) -> None:
-    """Machine mode reports the same condition with its stable error code."""
-    monkeypatch.setattr(sys, "argv", ["canfar", "ps", "-o", "json"])
-
-    with pytest.raises(SystemExit) as stopped:
-        main()
-
-    assert stopped.value.code == 1
-    captured = capsys.readouterr()
-    assert captured.out == ""
-    assert json.loads(captured.err)["code"] == "authentication.required"
+    assert (result.exit_code, result.stdout) == (2, "")
+    assert result.stderr == (
+        "logging.invalid_env_value env_var=CANFAR_LOGLEVEL provided_value=chatty "
+        "expected=critical,error,warning,info,debug\n"
+    )
 
 
 @pytest.mark.parametrize(
-    ("error", "expected"),
+    ("option", "load"),
     [
-        (AuthContextError("cadc", "X.509 certificate cannot be used."), "invalid"),
-        (AuthExpiredError("cadc", "certificate expired"), "canfar login cadc"),
-        (AuthenticationError("Failed to refresh OIDC token"), "Retry the command"),
-        (
-            ConfigResetRequiredError(Path("/home/me/.canfar/config.yaml"), []),
-            "CANFAR config error",
-        ),
+        ("-o json", json.loads),
+        ("--output yaml", yaml.safe_load),
+        ("-oyaml", yaml.safe_load),
+        ("--output=json", json.loads),
     ],
 )
-def test_main_exits_nonzero_for_boundary_errors(
-    error: Exception,
-    expected: str,
-    capsys: pytest.CaptureFixture[str],
-) -> None:
-    """Every handled boundary error is printed to stderr and exits 1 cleanly."""
-    with (
-        patch("canfar.cli.main.cli", side_effect=error),
-        pytest.raises(SystemExit) as stopped,
-    ):
-        main()
+def test_setup_errors_use_the_output_format_of_the_command(monkeypatch, option, load):
+    """Errors raised before the command starts still honor its ``-o``."""
+    monkeypatch.setenv("CANFAR_LOGLEVEL", "chatty")
 
-    assert stopped.value.code == 1
-    captured = capsys.readouterr()
-    assert expected in captured.err
-    assert captured.out == ""
+    result = run(*GET_WIDTH, *option.split())
+
+    assert (result.exit_code, result.stdout) == (2, "")
+    assert result.stderr.startswith("{" if load is json.loads else "code:")
+    error = LoggingEnvironmentError.model_validate(load(result.stderr))
+    assert (error.code, error.env_var, error.provided_value, error.expected) == (
+        "logging.invalid_env_value",
+        "CANFAR_LOGLEVEL",
+        "chatty",
+        ["critical", "error", "warning", "info", "debug"],
+    )
+
+
+@machine_output
+def test_log_file_problems_keep_the_payload_clean(monkeypatch, tmp_path, flags, load):
+    """A missing folder is created, a wrong target stops, a failing file does not."""
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "taken").touch()
+    fine, *wrong, failing = (
+        [run("--log-file", target, *GET_WIDTH, *options) for options in ((), flags)]
+        for target in ("nested/logs/canfar.jsonl", "-", ".", "taken/log.jsonl")
+    )
+
+    assert (tmp_path / "nested/logs/canfar.jsonl").is_file()
+    for human, machine in (fine, failing):
+        assert (human.exit_code, machine.exit_code) == (0, 0)
+        assert human.stdout.endswith("\n120\n")
+        assert load(machine.stdout) == 120
+    assert (fine[0].stderr, fine[1].stderr) == ("", "")
+    code = "logging.file_sink_unavailable"
+    assert failing[0].stderr == f"{code}: File logging is unavailable.\n"
+    assert load(failing[1].stderr)["code"] == code
+
+    for human, machine in wrong:
+        assert (human.exit_code, human.stdout) == (2, "")
+        assert (machine.exit_code, machine.stdout) == (2, "")
+        code = "logging.invalid_file_path"
+        assert human.stderr.startswith(f"{code}: Invalid log file path. Choose a")
+        assert load(machine.stderr)["code"] == code
+
+
+# Failures
 
 
 @pytest.fixture
-def unreadable_config(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> Iterator[Path]:
-    """Point the client at a config file and build consoles without cached state."""
-    config_path = tmp_path / "config.yaml"
-    monkeypatch.setattr("canfar.models.config.CONFIG_PATH", config_path)
+def entry(monkeypatch, capsys):
+    """Run the installed ``canfar`` program, which must stop with status 1."""
     monkeypatch.setenv("COLUMNS", "500")
     get_console.cache_clear()
-    yield config_path
+
+    def entry(command: str) -> tuple[str, str]:
+        monkeypatch.setattr(sys, "argv", ["canfar", *command.split()])
+        with pytest.raises(SystemExit) as stopped:
+            main()
+        out, err = capsys.readouterr()
+        assert stopped.value.code == 1
+        assert "Traceback" not in err
+        return out, err
+
+    yield entry
     get_console.cache_clear()
+
+
+def test_commands_need_a_login(entry):
+    """Without a saved login, commands stop and say how to log in."""
+    _, human = entry("image ls")
+    out, machine = entry("ps -o json")
+
+    assert "Not authenticated" in human
+    assert "canfar login" in human
+    assert out == ""
+    assert json.loads(machine)["code"] == "authentication.required"
+
+
+@pytest.mark.parametrize(
+    ("command", "raised_by"),
+    [
+        ("ps", "canfar.cli.ps._fetch_sessions"),
+        ("create headless skaha/worker:v1", "canfar.cli.create._create_sessions"),
+        ("server ls", "canfar.cli.main.cli"),
+    ],
+    ids=["ps", "create", "entry-point"],
+)
+@pytest.mark.parametrize(
+    ("error", "code", "hint"),
+    [
+        (
+            *(AuthExpiredError("cadc", "expired"), "authentication.expired"),
+            "Run `canfar login cadc` to authenticate again, then retry.",
+        ),
+        (
+            *(AuthRequiredError("srcnet", "expired"), "authentication.required"),
+            "Run `canfar login srcnet` and retry.",
+        ),
+        (
+            AuthContextError("cadc", "X.509 certificate cannot be used."),
+            "authentication.credential_invalid",
+            "Check the active Authentication Record and retry.",
+        ),
+        (
+            *(AuthenticationError("Failed to refresh"), "transport.failure"),
+            "Retry the command. If it still fails, check the Identity Provider.",
+        ),
+        (
+            ConfigResetRequiredError(Path("/home/me/.canfar/config.yaml"), []),
+            *("config.invalid", "canfar login"),
+        ),
+    ],
+)
+def test_account_failures_say_how_to_recover(
+    entry, monkeypatch, command, raised_by, error, code, hint
+):
+    """The same message and hint reach both output modes from any command."""
+    monkeypatch.setattr(raised_by, Mock(side_effect=error))
+
+    _, human = entry(command)
+    out, machine = entry(f"{command} -o json")
+
+    message = error.message if hasattr(error, "message") else str(error)
+    assert message in human
+    assert hint in human
+    assert out == ""
+    failure = json.loads(machine)
+    assert (failure["code"], failure["message"]) == (code, message)
+    assert hint in failure["hint"]
 
 
 @pytest.mark.parametrize(
@@ -262,132 +391,38 @@ def unreadable_config(
     ],
     ids=["unknown-field", "unsupported-version", "malformed-yaml"],
 )
-def test_main_reports_unreadable_config_without_traceback(
-    content: str,
-    problem: str,
-    unreadable_config: Path,
-    monkeypatch: pytest.MonkeyPatch,
-    capsys: pytest.CaptureFixture[str],
-) -> None:
-    """A config file this client cannot read names the problem and the reset."""
-    unreadable_config.write_text(content, encoding="utf-8")
-    monkeypatch.setattr(sys, "argv", ["canfar", "version"])
+def test_unreadable_config_is_explained(entry, config_path, content, problem):
+    """Every command names the bad setting and how to reset the file."""
+    config_path.write_text(content)
 
-    with pytest.raises(SystemExit) as stopped:
-        main()
+    out, human = entry("version")
 
-    assert stopped.value.code == 1
-    captured = capsys.readouterr()
-    assert captured.out == ""
-    assert "CANFAR config error:" in captured.err
-    assert problem in captured.err
-    assert f"`rm {unreadable_config}`" in captured.err
-    assert "canfar login" in captured.err
-    assert "Traceback" not in captured.err
-    assert "ValidationError" not in captured.err
+    assert out == ""
+    assert "CANFAR config error:" in human
+    assert problem in human
+    assert f"`rm {config_path}`" in human
+    assert "canfar login" in human
+    assert "ValidationError" not in human
+
+    for command in (" ".join(GET_WIDTH), "auth show", "auth ls", "server ls", "ps"):
+        out, machine = entry(f"{command} --output json")
+        assert out == ""
+        assert run(*command.split(), "--output", "json").stderr == machine
+        failure = json.loads(machine)
+        assert failure["code"] == "config.invalid"
+        assert problem in failure["message"]
+        assert f"rm {config_path}" in failure["hint"]
 
 
-def test_main_hides_credential_values_in_config_errors(
-    unreadable_config: Path,
-    monkeypatch: pytest.MonkeyPatch,
-    capsys: pytest.CaptureFixture[str],
-) -> None:
-    """Invalid fields in credential sections print their key, never their value."""
-    unreadable_config.write_text(
+def test_config_errors_hide_credential_values(entry, config_path):
+    """The error names the field of a bad secret, never its value."""
+    config_path.write_text(
         "version: 3\nregistries:\n  images.canfar.net:\n"
-        "    username: me\n    secret: [hunter2]\n",
-        encoding="utf-8",
+        "    username: me\n    secret: [hunter2]\n"
     )
-    monkeypatch.setattr(sys, "argv", ["canfar", "version"])
 
-    with pytest.raises(SystemExit):
-        main()
+    field, _, value = plain(entry("version")[1]).partition(" = ")
 
-    plain = Text.from_ansi(capsys.readouterr().err).plain
-    field, _separator, value = plain.partition(" = ")
     assert field.endswith(".secret")
     assert "hidden" in value
-    assert "hunter2" not in plain
-
-
-def test_main_reports_unreadable_config_as_structured_error(
-    unreadable_config: Path,
-    monkeypatch: pytest.MonkeyPatch,
-    capsys: pytest.CaptureFixture[str],
-) -> None:
-    """Machine output keeps stdout empty and names the reset command."""
-    unreadable_config.write_text("version: 1\nfuture_key: true\n", encoding="utf-8")
-    monkeypatch.setattr(sys, "argv", ["canfar", "ps", "-o", "json"])
-
-    with pytest.raises(SystemExit) as stopped:
-        main()
-
-    assert stopped.value.code == 1
-    captured = capsys.readouterr()
-    assert captured.out == ""
-    error = json.loads(captured.err)
-    assert error["code"] == "config.invalid"
-    assert "future_key = True" in error["message"]
-    assert f"rm {unreadable_config}" in error["hint"]
-
-
-def test_main_keeps_machine_errors_structured(
-    monkeypatch: pytest.MonkeyPatch,
-    capsys: pytest.CaptureFixture[str],
-) -> None:
-    """An unrendered boundary error in machine mode stays parseable on stderr."""
-    monkeypatch.setattr(sys, "argv", ["canfar", "server", "ls", "-o", "json"])
-    error = AuthExpiredError("cadc", "certificate expired")
-
-    with patch("canfar.cli.main.cli", side_effect=error), pytest.raises(SystemExit):
-        main()
-
-    payload = json.loads(capsys.readouterr().err)
-    assert payload["code"] == "authentication.expired"
-    assert "canfar login cadc" in payload["hint"]
-
-
-@pytest.mark.parametrize("machine", [False, True], ids=["human", "json"])
-@pytest.mark.parametrize(
-    ("arguments", "operation"),
-    [
-        (["ps"], "canfar.cli.ps._fetch_sessions"),
-        (
-            ["create", "headless", "skaha/worker:v1"],
-            "canfar.cli.create._create_sessions",
-        ),
-    ],
-)
-@pytest.mark.parametrize(
-    ("error", "code", "hint"),
-    [
-        (
-            AuthExpiredError("cadc", "X.509 certificate expired."),
-            "authentication.expired",
-            "canfar login cadc",
-        ),
-        (
-            AuthRequiredError("srcnet", "OIDC client secret expired."),
-            "authentication.required",
-            "canfar login srcnet",
-        ),
-        (
-            AuthenticationError("Failed to refresh OIDC token"),
-            "transport.failure",
-            "Retry the command",
-        ),
-    ],
-)
-def test_session_commands_show_authentication_recovery(
-    *, machine, arguments, operation, error, code, hint
-) -> None:
-    """Leaf error handlers retain the same recovery guidance as the entrypoint."""
-    with patch(operation, side_effect=error):
-        result = runner.invoke(cli, [*arguments, *(["-o", "json"] if machine else [])])
-
-    assert result.exit_code == 1
-    assert hint in result.stderr
-    assert "Traceback" not in result.stderr
-    if machine:
-        assert result.stdout == ""
-        assert json.loads(result.stderr)["code"] == code
+    assert "hunter2" not in value

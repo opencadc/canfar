@@ -35,8 +35,8 @@ uv run --no-sync pytest tests -m "not slow" --no-cov -q \
 Useful focused checks include:
 
 ```bash
-uv run --no-sync pytest tests/test_sessions_fetch.py tests/test_sessions_lifecycle.py \
-  tests/test_storage.py tests/test_config_editor.py -q
+uv run --no-sync pytest tests/test_sessions.py tests/test_storage.py \
+  tests/test_config.py -q
 uv run --no-sync ruff check . --no-cache
 uv run ty check canfar
 uv run --group docs mkdocs build
@@ -52,7 +52,6 @@ generated Python API pages.
 Use markers to select known test categories:
 
 ```bash
-uv run --no-sync pytest -m unit
 uv run --no-sync pytest -m integration
 uv run --no-sync pytest -m slow
 ```
@@ -91,4 +90,7 @@ library regression.
 - Mark network or long-running tests with `integration` and/or `slow`.
 - Prefer observable public seams such as `httpx2.MockTransport`, `CliRunner`,
   and the public Configuration editor.
-- Keep sync tests synchronous and async tests on the native async path.
+- Use the shared fixtures in `tests/conftest.py`: `config_path` gives a test its
+  own configuration file and default login, `serve` answers its HTTP requests and
+  fails on any other, and `call` runs it once through `Session` and once through
+  `AsyncSession`.

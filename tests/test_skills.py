@@ -15,15 +15,19 @@ import re
 import shlex
 import textwrap
 import unicodedata
+from itertools import takewhile
 from pathlib import Path
-from typing import Any, NamedTuple
+from typing import TYPE_CHECKING, Any, NamedTuple
 
 import pytest
 import typer
 import yaml
-from typer.testing import CliRunner
 
 from canfar.cli.main import cli
+from tests.helpers.cli import run
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
 
 ROOT = Path(__file__).parents[1]
 SKILLS = ROOT / "skills"
@@ -39,28 +43,23 @@ DOC_FILES = sorted(
     and path.relative_to(DOCS).as_posix() not in {"client/migration.md", "changelog.md"}
 )
 # The current launch notes must describe commands and APIs this client has.
-DOC_FILES.append(DOCS / "releases/2026-3.md")
-DOC_FILES.append(ROOT / "README.md")
+DOC_FILES += [DOCS / "releases/2026-3.md", ROOT / "README.md"]
 # Removed commands the user docs name while telling readers what replaced them.
 # The skill gets no such allowance: it names only commands that exist.
-REMOVED_COMMANDS = {("context",), ("storage",)}
+REMOVED_COMMANDS = {"context", "storage"}
 
 DOCS_SITES = (
     "https://www.opencadc.org/canfar/",
     "https://opencadc.github.io/canfar/",
 )
-SHELL_LANGUAGES = {"bash", "sh", "shell", "zsh", "console"}
-PYTHON_LANGUAGES = {"python", "py"}
-SHELL_OPERATORS = {"|", "||", "&&", ";", ">", ">>", "<", "2>", "2>&1", "&"}
+END_OF_COMMAND = {"--", "|", "||", "&&", ";", ">", ">>", "<", "2>", "2>&1", "&"}
 
-RUNNER = CliRunner()
-
-
-class Block(NamedTuple):
-    """One fenced code block."""
-
-    language: str
-    source: str
+_FENCED = re.compile(
+    r"^[ \t]*(?P<fence>`{3,}|~{3,})[ \t]*(?P<language>[\w+-]*).*\n"
+    r"(?P<source>(?:.*\n)*?)[ \t]*(?P=fence)[`~]*[ \t]*$",
+    re.MULTILINE,
+)
+"""Fenced code blocks, including fences indented inside tabs."""
 
 
 class Example(NamedTuple):
@@ -69,94 +68,57 @@ class Example(NamedTuple):
     path: Path
     text: str
 
-    @property
-    def label(self) -> str:
-        """Return a stable, readable parametrization ID."""
-        summary = " ".join(self.text.split())[:60]
-        return f"{self.path.relative_to(ROOT).as_posix()}::{summary}"
 
-
-def _blocks(text: str) -> list[Block]:
-    """Return fenced code blocks, including fences indented inside tabs."""
-    blocks: list[Block] = []
-    fence: str | None = None
-    language = ""
-    lines: list[str] = []
-    for line in text.splitlines():
-        stripped = line.strip()
-        if fence is None:
-            opened = re.match(r"(`{3,}|~{3,})\s*([\w+-]*)", stripped)
-            if opened:
-                fence, language, lines = opened.group(1), opened.group(2).lower(), []
-        elif stripped.startswith(fence) and not stripped.strip(fence[0]):
-            blocks.append(Block(language, textwrap.dedent("\n".join(lines))))
-            fence = None
-        else:
-            lines.append(line)
-    return blocks
-
-
-def _prose(text: str) -> str:
-    """Return the text outside fenced code blocks."""
-    kept: list[str] = []
-    fence: str | None = None
-    for line in text.splitlines():
-        stripped = line.strip()
-        if fence is None:
-            opened = re.match(r"(`{3,}|~{3,})", stripped)
-            if opened:
-                fence = opened.group(1)
-            else:
-                kept.append(line)
-        elif stripped.startswith(fence) and not stripped.strip(fence[0]):
-            fence = None
-    return "\n".join(kept)
-
-
-def _commands(text: str) -> list[str]:
-    """Return every ``canfar`` command shown in shell blocks or inline code."""
-    found: list[str] = []
-    for block in _blocks(text):
-        if block.language not in SHELL_LANGUAGES:
-            continue
-        joined = re.sub(r"\\\n\s*", " ", block.source)
-        found += [
-            line.strip().removeprefix("$ ")
-            for line in joined.splitlines()
-            if line.strip().removeprefix("$ ").startswith("canfar ")
-        ]
-    found += re.findall(r"`(canfar [^`\n]+)`", _prose(text))
-    return found
-
-
-def _argv(command: str) -> list[str] | None:
-    """Return the CLI arguments of one shown command, or None for shorthand."""
-    try:
-        tokens = shlex.split(command, comments=True)[1:]
-    except ValueError:
-        return None
-    for index, token in enumerate(tokens):
-        if token in SHELL_OPERATORS:
-            tokens = tokens[:index]
-            break
-    if "--" in tokens:
-        tokens = tokens[: tokens.index("--")]
-    # `canfar auth …` abbreviates a command family rather than showing a command.
-    if any(token in {"…", "..."} for token in tokens):
-        return None
-    return tokens
-
-
-def _examples(files: list[Path], extract: Any) -> list[Example]:
-    return [
+def _each(files: list[Path], extract: Callable[[str], list[str]]) -> Any:
+    """Run a test for every distinct example that ``extract`` finds in the files."""
+    examples = [
         Example(path, item)
         for path in files
         for item in dict.fromkeys(extract(path.read_text(encoding="utf-8")))
     ]
+    ids = [
+        f"{path.relative_to(ROOT).as_posix()}::{' '.join(text.split())[:60]}"
+        for path, text in examples
+    ]
+    return pytest.mark.parametrize("example", examples, ids=ids)
 
 
-def _params(examples: list[Example]) -> list[Any]:
-    return [pytest.param(example, id=example.label) for example in examples]
+def _blocks(text: str, *languages: str) -> list[str]:
+    """Return the source of every fenced code block in one of the languages."""
+    return [
+        textwrap.dedent(block["source"])
+        for block in _FENCED.finditer(text)
+        if block["language"].lower() in languages
+    ]
+
+
+def _prose(text: str) -> str:
+    """Return the text outside fenced code blocks."""
+    return _FENCED.sub("", text)
+
+
+# Commands
+
+
+def _commands(text: str) -> list[str]:
+    """Return every ``canfar`` command shown in shell blocks or inline code."""
+    shell = "\n".join(_blocks(text, "bash", "sh", "shell", "zsh", "console"))
+    shell = re.sub(r"\\\n\s*", " ", shell)
+    return [
+        *re.findall(r"^[ \t]*(?:\$ )?(canfar .*?)[ \t]*$", shell, re.MULTILINE),
+        *re.findall(r"`(canfar [^`\n]+)`", _prose(text)),
+    ]
+
+
+def _argv(command: str) -> list[str]:
+    """Return the CLI arguments of one shown command, or none for shorthand."""
+    try:
+        tokens = shlex.split(command, comments=True)[1:]
+    except ValueError:
+        return []
+    shown = list(takewhile(lambda token: token not in END_OF_COMMAND, tokens))
+    # `canfar auth …` abbreviates a command family rather than showing a command.
+    return [] if {"…", "..."} & set(shown) else shown
 
 
 def _split_root(argv: list[str]) -> tuple[list[str], list[str]]:
@@ -167,15 +129,14 @@ def _split_root(argv: list[str]) -> tuple[list[str], list[str]]:
         for name in getattr(param, "opts", [])
     }
     index = 0
-    while index < len(argv) and argv[index].startswith("-") and argv[index] != "--":
-        name = argv[index].split("=", 1)[0]
-        index += 2 if takes_value.get(name) and "=" not in argv[index] else 1
+    while index < len(argv) and argv[index].startswith("-"):
+        index += 2 if takes_value.get(argv[index]) else 1
     return argv[:index], argv[index:]
 
 
 def _usage_error(argv: list[str]) -> str | None:
     """Return the usage error for arguments followed by an eager ``--help``."""
-    result = RUNNER.invoke(cli, [*argv, "--help"])
+    result = run(*argv, "--help")
     if result.exit_code == 0:
         return None
     lines = [line.strip(" │╭╰─╮╯") for line in result.output.splitlines()]
@@ -193,66 +154,52 @@ def _rejection(command: str) -> str | None:
     apart from the command, because a root callback runs, and would configure
     logging or create a log file, before a leaf ``--help`` is reached.
     """
-    argv = _argv(command)
-    if argv is None:
-        return None
-    root, rest = _split_root(argv)
+    root, rest = _split_root(_argv(command))
     return (_usage_error(root) if root else None) or _usage_error(rest)
 
 
-@pytest.mark.parametrize("example", _params(_examples(SKILL_FILES, _commands)))
+@_each(SKILL_FILES, _commands)
 def test_skill_commands_exist(example: Example) -> None:
     """The skill names only commands and options the CLI accepts."""
-    assert _rejection(example.text) is None, (
-        f"`{example.text}` is not part of the CLI: {_rejection(example.text)}. "
-        "State the command that exists instead."
-    )
+    rejection = _rejection(example.text)
+    assert rejection is None, "State the command that exists instead."
 
 
-@pytest.mark.parametrize("example", _params(_examples(DOC_FILES, _commands)))
+@_each(DOC_FILES, _commands)
 def test_doc_commands_exist(example: Example) -> None:
     """The user docs show only commands and options the CLI accepts."""
-    argv = _argv(example.text) or []
-    if tuple(argv[:1]) in REMOVED_COMMANDS:
+    if REMOVED_COMMANDS & set(_argv(example.text)[:1]):
         pytest.skip("named by the docs as a removed command")
-    assert _rejection(example.text) is None, (
-        f"`{example.text}` is not part of the CLI: {_rejection(example.text)}"
-    )
+    assert _rejection(example.text) is None
 
 
-def _output_owners() -> set[str]:
+def _output_owners(command: Any, *path: str) -> set[str]:
     """Return the command paths that own the ``-o/--output`` option."""
-    owners: set[str] = set()
-
-    def walk(command: Any, path: tuple[str, ...]) -> None:
-        if any("--output" in getattr(p, "opts", []) for p in command.params):
-            owners.add(" ".join(path))
-        # `data` mounts an upstream application that owns its own stdout.
-        if hasattr(command, "list_commands") and path != ("data",):
-            ctx = typer.Context(command)
-            for name in command.list_commands(ctx):
-                walk(command.get_command(ctx, name), (*path, name))
-
-    walk(typer.main.get_command(cli), ())
+    owned = any("--output" in getattr(p, "opts", []) for p in command.params)
+    owners = {" ".join(path)} if owned else set()
+    # `data` mounts an upstream application that owns its own stdout.
+    if hasattr(command, "list_commands") and path != ("data",):
+        context = typer.Context(command)
+        for name in command.list_commands(context):
+            leaf = command.get_command(context, name)
+            owners |= _output_owners(leaf, *path, name)
     return owners
-
-
-def _listed(text: str, label: str) -> set[str]:
-    """Return the backticked command names on the skill's labelled list line."""
-    line = next(ln for ln in text.splitlines() if ln.startswith(f"- **{label}**"))
-    return set(re.findall(r"`([a-z][a-z ]*)`", line.split(":", 1)[1]))
 
 
 def test_skill_machine_output_list_matches_cli() -> None:
     """The skill's machine-output list is exactly the commands that own ``-o``."""
-    text = (SKILLS / "canfar" / "SKILL.md").read_text(encoding="utf-8")
-    owners = _output_owners()
-    assert _listed(text, "Machine output") == owners
-    assert not _listed(text, "Human text only") & owners
+    text = (SKILLS / "canfar/SKILL.md").read_text(encoding="utf-8")
+    listed = dict(re.findall(r"^- \*\*(.+?)\*\*[^:\n]*:(.*)$", text, re.MULTILINE))
+    machine, human = (
+        set(re.findall(r"`([a-z][a-z ]*)`", listed[label]))
+        for label in ("Machine output", "Human text only")
+    )
+    owners = _output_owners(typer.main.get_command(cli))
+    assert machine == owners
+    assert not human & owners
 
 
-def _python(text: str) -> list[str]:
-    return [b.source for b in _blocks(text) if b.language in PYTHON_LANGUAGES]
+# Python examples
 
 
 def _resolve(dotted: str) -> Any:
@@ -269,77 +216,69 @@ def _resolve(dotted: str) -> Any:
     raise ImportError(dotted)
 
 
-def _call_error(target: Any, call: ast.Call) -> str | None:
-    """Check argument names and required arguments without running the example."""
-    try:
-        signature = inspect.signature(target)
-    except (TypeError, ValueError):
-        return None
-    if any(
-        isinstance(arg, ast.Starred)
-        or (isinstance(arg, ast.Constant) and arg.value is Ellipsis)
-        for arg in call.args
-    ) or any(keyword.arg is None for keyword in call.keywords):
-        return None
-    parameters = list(signature.parameters.values())
-    # Example instance names resolve to classes, whose methods still have self.
-    if parameters and parameters[0].name == "self":
-        signature = signature.replace(parameters=parameters[1:])
-    try:
-        signature.bind(
-            *[None for _ in call.args],
-            **{keyword.arg: None for keyword in call.keywords},
-        )
-    except TypeError as exc:
-        return str(exc)
-    return None
-
-
 def _imports(tree: ast.AST, problems: list[str]) -> dict[str, Any]:
-    """Bind the names an example imports from ``canfar``, noting failures."""
-    names: dict[str, Any] = {}
+    """Resolve the names an example imports from canfar."""
+    wanted: dict[str, str] = {}
     for node in ast.walk(tree):
-        wanted: dict[str, str] = {}
-        if isinstance(node, ast.ImportFrom) and (node.module or "").startswith(
-            "canfar"
-        ):
-            wanted = {a.asname or a.name: f"{node.module}.{a.name}" for a in node.names}
+        if isinstance(node, ast.ImportFrom):
+            if (module := node.module or "").startswith("canfar"):
+                wanted |= {a.asname or a.name: f"{module}.{a.name}" for a in node.names}
         elif isinstance(node, ast.Import):
-            wanted = {
-                a.asname or "canfar": a.name if a.asname else "canfar"
-                for a in node.names
-                if a.name.split(".")[0] == "canfar"
-            }
-        for name, dotted in wanted.items():
-            try:
-                names[name] = _resolve(dotted)
-            except (ImportError, AttributeError):
-                problems.append(f"cannot import {dotted}")
+            for alias in node.names:
+                if alias.name.split(".")[0] == "canfar":
+                    wanted[alias.asname or "canfar"] = (
+                        alias.name if alias.asname else "canfar"
+                    )
+    names: dict[str, Any] = {}
+    for name, dotted in wanted.items():
+        try:
+            names[name] = _resolve(dotted)
+        except (ImportError, AttributeError):
+            problems.append(f"cannot import {dotted}")
     return names
 
 
 def _clients(tree: ast.AST, names: dict[str, Any]) -> dict[str, Any]:
-    """Bind ``with Session() as s`` and ``s = Session()`` to their class."""
+    """Map variables to the imported classes they are instances of."""
     clients: dict[str, Any] = {}
     for node in ast.walk(tree):
-        pairs: list[tuple[ast.expr | None, ast.expr]] = []
-        if isinstance(node, ast.With | ast.AsyncWith):
-            pairs = [(item.optional_vars, item.context_expr) for item in node.items]
-        elif isinstance(node, ast.Assign) and len(node.targets) == 1:
-            pairs = [(node.targets[0], node.value)]
-        for variable, value in pairs:
-            if (
-                isinstance(variable, ast.Name)
-                and isinstance(value, ast.Call)
-                and isinstance(value.func, ast.Name)
-                and inspect.isclass(names.get(value.func.id))
-            ):
-                clients[variable.id] = names[value.func.id]
+        variable = value = None
+        if isinstance(node, ast.withitem):
+            variable, value = node.optional_vars, node.context_expr
+        elif isinstance(node, ast.Assign):
+            variable, value = node.targets[0], node.value
+        made = names.get(getattr(getattr(value, "func", None), "id", ""))
+        if isinstance(variable, ast.Name) and inspect.isclass(made):
+            clients[variable.id] = made
     return clients
 
 
+def _call_error(target: Any, call: ast.Call) -> str | None:
+    """Return why a call does not fit the signature of its target, if so."""
+    elided = any(
+        isinstance(arg, ast.Starred) or getattr(arg, "value", None) is Ellipsis
+        for arg in call.args
+    )
+    if elided or any(keyword.arg is None for keyword in call.keywords):
+        return None
+    try:
+        signature = inspect.signature(target)
+    except (TypeError, ValueError):
+        return None
+    # Example instance names resolve to classes, whose methods still have self.
+    method = next(iter(signature.parameters), None) == "self"
+    try:
+        signature.bind(
+            *[None] * (len(call.args) + method),
+            **{keyword.arg: None for keyword in call.keywords},
+        )
+    except TypeError as error:
+        return str(error)
+    return None
+
+
 def _python_problems(source: str) -> list[str]:
-    """Return every way a Python example disagrees with the library."""
+    """Return the imports and calls of an example that canfar does not support."""
     flags = ast.PyCF_ONLY_AST | ast.PyCF_ALLOW_TOP_LEVEL_AWAIT
     try:
         tree = compile(source, "<example>", "exec", flags=flags)
@@ -348,57 +287,48 @@ def _python_problems(source: str) -> list[str]:
         return []
     problems: list[str] = []
     names = _imports(tree, problems)
-    clients = _clients(tree, names)
-    for node in ast.walk(tree):
-        if not isinstance(node, ast.Call):
-            continue
-        func = node.func
+    owners = names | _clients(tree, names)
+    for call in ast.walk(tree):
+        func = getattr(call, "func", None)
         if isinstance(func, ast.Name) and func.id in names:
             shown, target = func.id, names[func.id]
-        elif isinstance(func, ast.Attribute) and isinstance(func.value, ast.Name):
-            owner = clients.get(func.value.id, names.get(func.value.id))
-            if owner is None:
-                continue
-            shown, target = (
-                f"{func.value.id}.{func.attr}",
-                getattr(owner, func.attr, None),
-            )
-            if target is None:
-                problems.append(f"{shown} does not exist")
-                continue
+        elif getattr(getattr(func, "value", None), "id", None) in owners:
+            shown = f"{func.value.id}.{func.attr}"
+            target = getattr(owners[func.value.id], func.attr, None)
         else:
             continue
-        error = _call_error(target, node)
+        error = "does not exist" if target is None else _call_error(target, call)
         if error is not None:
-            problems.append(f"{shown}(): {error}")
+            problems.append(f"{shown}: {error}")
     return problems
 
 
-@pytest.mark.parametrize(
-    "example", _params(_examples([*SKILL_FILES, *DOC_FILES], _python))
-)
+@_each([*SKILL_FILES, *DOC_FILES], lambda text: _blocks(text, "python", "py"))
 def test_python_examples_match_library(example: Example) -> None:
-    """Python examples import real names and pass arguments the API accepts."""
+    """Python examples import and call only what the library provides."""
     assert _python_problems(example.text) == []
 
 
 def _dotted_names(text: str) -> list[str]:
-    spans = re.findall(r"`([^`\n]+)`", _prose(text))
+    """Return every ``canfar.*`` name in inline code."""
     return [
         f"canfar{match}"
-        for span in spans
+        for span in re.findall(r"`([^`\n]+)`", _prose(text))
         for match in re.findall(r"(?<![\w.@/-])canfar((?:\.[A-Za-z_]\w*)+)", span)
     ]
 
 
-@pytest.mark.parametrize("example", _params(_examples(SKILL_FILES, _dotted_names)))
+@_each(SKILL_FILES, _dotted_names)
 def test_skill_api_names_resolve(example: Example) -> None:
-    """Dotted API names in the skill's prose exist in the library."""
+    """Dotted API names in the skill exist."""
     _resolve(example.text)
 
 
+# Links and metadata
+
+
 def _slug(heading: str) -> str:
-    """Slugify a heading the way the Markdown ``toc`` extension does."""
+    """Return the anchor that MkDocs gives a heading."""
     text = re.sub(r"`|\[([^\]]*)\]\([^)]*\)", r"\1", heading)
     text = unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode()
     text = re.sub(r"[^\w\s-]", "", text).strip().lower()
@@ -406,6 +336,7 @@ def _slug(heading: str) -> str:
 
 
 def _anchors(page: Path) -> set[str]:
+    """Return every anchor of one Markdown page."""
     text = page.read_text(encoding="utf-8")
     explicit = re.findall(r'id="([^"]+)"', text) + re.findall(r"\{#([^}\s]+)", text)
     headings = re.findall(r"^#{1,6}\s+(.+?)\s*#*$", _prose(text), flags=re.MULTILINE)
@@ -413,52 +344,51 @@ def _anchors(page: Path) -> set[str]:
 
 
 def _doc_page(url: str) -> tuple[Path | None, str]:
-    """Map a published docs URL to its source page and anchor."""
+    """Return the source page and the anchor of a published docs link."""
     site = next(base for base in DOCS_SITES if url.startswith(base))
     location, _, anchor = url.removeprefix(site).partition("#")
     parts = [part for part in location.split("/") if part]
     # `mike` publishes each version under an alias such as `latest`.
     if parts and not (DOCS / parts[0]).exists() and parts[0] != "index.md":
         parts = parts[1:]
-    if not parts:
-        return DOCS / "index.md", anchor
     stem = DOCS.joinpath(*parts)
-    candidates = (stem.with_suffix(".md"), stem / "index.md")
+    candidates = (stem / "index.md", stem.with_suffix(".md"))
     return next((page for page in candidates if page.is_file()), None), anchor
 
 
 def _links(text: str) -> list[str]:
+    """Return every inline and bare link."""
     inline = re.findall(r"\[[^\]]*\]\(([^)\s]+)\)", text)
     bare = re.findall(r"(?<![(\w])(https?://[^\s)>`\]]+)", text)
     return [link.rstrip(".,;") for link in (*inline, *bare)]
 
 
-@pytest.mark.parametrize("example", _params(_examples(SKILL_FILES, _links)))
+@_each(SKILL_FILES, _links)
 def test_skill_links_resolve(example: Example) -> None:
-    """The skill points only at docs pages, anchors, and files that exist."""
+    """Links lead to a docs page or a file of the installed skill."""
     link = example.text
     if link.startswith(DOCS_SITES) and link.endswith("/llms.txt"):
         # Written into the built site by the docs hook, not kept under docs/.
         assert "docs/hooks/llmstxt.py" in (ROOT / "mkdocs.yml").read_text()
-    elif link.startswith(DOCS_SITES):
+        return
+    if link.startswith(DOCS_SITES):
         page, anchor = _doc_page(link)
         assert page is not None, f"{link} has no page under docs/"
-        assert not anchor or anchor in _anchors(page), f"{link}: no such anchor"
     elif not re.match(r"[a-z][a-z0-9+.-]*:", link):
         location, _, anchor = link.partition("#")
-        target = example.path
-        if location:
-            target = (example.path.parent / location).resolve()
-        assert target.is_file(), f"{link} does not exist"
-        assert SKILLS in target.parents, f"{link} leaves the installed skill"
-        assert not anchor or anchor in _anchors(target), f"{link}: no such anchor"
+        page = (example.path.parent / location).resolve() if location else example.path
+        assert page.is_file(), f"{link} does not exist"
+        assert SKILLS in page.parents, f"{link} leaves the installed skill"
+    else:
+        return
+    assert not anchor or anchor in _anchors(page), f"{link}: no such anchor"
 
 
 @pytest.mark.parametrize(
     "skill", sorted(SKILLS.glob("*/SKILL.md")), ids=lambda path: path.parent.name
 )
 def test_skill_frontmatter(skill: Path) -> None:
-    """Frontmatter follows the Agent Skills format installers rely on."""
+    """The skill's metadata follows the format that installers read."""
     text = skill.read_text(encoding="utf-8")
     assert text.startswith("---\n")
     meta = yaml.safe_load(text.split("\n---\n", 1)[0].removeprefix("---\n"))
