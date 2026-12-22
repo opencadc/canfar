@@ -1,3 +1,7 @@
+---
+description: Open CANFAR storage as a filesystem in Python.
+---
+
 # Storage API
 
 [Data access](data.md) shows what you can do with a storage once it is open.

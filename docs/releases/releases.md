@@ -1,5 +1,6 @@
 ---
 icon: lucide/history
+description: Release notes and dates of the CANFAR Science Platform, which the CADC team releases every three months.
 ---
 
 # CANFAR Releases

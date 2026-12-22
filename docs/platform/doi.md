@@ -2,7 +2,7 @@
 icon: lucide/book-marked
 ---
 
-<span id="data-publication-service-dois"></span>
+<div id="data-publication-service-dois"></div>
 
 # Publish data with a DOI
 

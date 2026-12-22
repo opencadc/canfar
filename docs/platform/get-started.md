@@ -2,7 +2,7 @@
 icon: lucide/rocket
 ---
 
-<span id="getting-started-with-canfar"></span>
+<div id="getting-started-with-canfar"></div>
 
 # Get started
 

@@ -2,8 +2,8 @@
 icon: lucide/hammer
 ---
 
-<span id="building-custom-containers"></span>
-<span id="container-development-process"></span>
+<div id="building-custom-containers"></div>
+<div id="container-development-process"></div>
 
 # Build a Container Image
 

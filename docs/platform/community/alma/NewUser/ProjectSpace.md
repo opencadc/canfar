@@ -1,6 +1,6 @@
-<span id="what-is-a-project-space"></span>
-<span id="how-to-request-a-project-space"></span>
-<span id="how-to-give-collaborators-access"></span>
+<div id="what-is-a-project-space"></div>
+<div id="how-to-request-a-project-space"></div>
+<div id="how-to-give-collaborators-access"></div>
 
 # Project spaces
 

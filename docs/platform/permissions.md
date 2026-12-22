@@ -2,8 +2,8 @@
 icon: lucide/lock-keyhole
 ---
 
-<span id="user-management-permissions"></span>
-<span id="api-integration-examples"></span>
+<div id="user-management-permissions"></div>
+<div id="api-integration-examples"></div>
 
 # Accounts, groups, and permissions
 

@@ -1,3 +1,7 @@
+---
+description: canfar.helpers.distributed partitions an ordered list across Session replicas.
+---
+
 # Helpers API
 
 !!! info "Overview"

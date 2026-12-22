@@ -1,4 +1,4 @@
-<span id="interactive-sessions"></span>
+<div id="interactive-sessions"></div>
 
 # Sessions
 

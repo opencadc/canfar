@@ -1,8 +1,9 @@
 ---
 icon: lucide/key-round
+description: How to log in, switch between identities, and choose a Science Platform Server with the canfar CLI.
 ---
 
-<span id="python-equivalents"></span>
+<div id="python-equivalents"></div>
 
 # Authentication and Servers
 

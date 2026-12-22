@@ -1,4 +1,4 @@
-<span id="canfar-storage-systems"></span>
+<div id="canfar-storage-systems"></div>
 
 # Storage
 

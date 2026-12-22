@@ -1,10 +1,11 @@
 ---
 icon: lucide/milestone
+description: How to upgrade commands, scripts and configuration from v1.4.1 or the older skaha package.
 ---
 
-<span id="skaha-canfar"></span>
-<span id="summary-of-changes"></span>
-<span id="code-examples"></span>
+<div id="skaha-canfar"></div>
+<div id="summary-of-changes"></div>
+<div id="code-examples"></div>
 
 # Upgrade the CANFAR client
 

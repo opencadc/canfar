@@ -1,5 +1,6 @@
 ---
 icon: lucide/presentation
+description: A workshop for astronomers who want to run analysis code on CANFAR without setting up a remote machine.
 ---
 
 # From interactive notebooks to batch processing with CANFAR

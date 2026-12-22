@@ -37,6 +37,7 @@ PAGES = [
     # client/agents.md only sends readers of its old address to the new page.
     if not _matches(page, [*PROJECT["exclude_docs"].split(), "client/agents.md"])
 ]
+TEXT = {page: (ROOT / "docs" / page).read_text(encoding="utf-8") for page in PAGES}
 
 
 def test_navigation_names_every_page_once() -> None:
@@ -54,5 +55,10 @@ def test_llms_txt_names_every_page_once() -> None:
 
 def test_icons_stand_before_links() -> None:
     """The Markdown copy of a page loses a link that has an icon inside it."""
-    text = {page: (ROOT / "docs" / page).read_text(encoding="utf-8") for page in PAGES}
-    assert [page for page in PAGES if re.search(r"\[:[\w-]+:", text[page])] == []
+    assert [page for page in PAGES if re.search(r"\[:[\w-]+:", TEXT[page])] == []
+
+
+def test_no_empty_paragraph_above_a_title() -> None:
+    """The first paragraph of a page is its description in search results."""
+    above = {page: f"\n{text}".partition("\n# ")[0] for page, text in TEXT.items()}
+    assert [page for page in PAGES if "\n<span id=" in above[page]] == []

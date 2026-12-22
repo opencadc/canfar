@@ -2,13 +2,13 @@
 icon: lucide/lightbulb
 ---
 
-<span id="canfar-platform-concepts"></span>
-<span id="canfar-science-platform-overview"></span>
-<span id="platform-design-philosophy"></span>
-<span id="platform-architecture"></span>
-<span id="key-architectural-principles"></span>
-<span id="platform-integration"></span>
-<span id="understanding-platform-connections"></span>
+<div id="canfar-platform-concepts"></div>
+<div id="canfar-science-platform-overview"></div>
+<div id="platform-design-philosophy"></div>
+<div id="platform-architecture"></div>
+<div id="key-architectural-principles"></div>
+<div id="platform-integration"></div>
+<div id="understanding-platform-connections"></div>
 
 # Platform concepts
 

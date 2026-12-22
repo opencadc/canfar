@@ -1,5 +1,6 @@
 ---
 icon: lucide/shield
+description: How to report a security vulnerability in CANFAR privately.
 ---
 
 # Security

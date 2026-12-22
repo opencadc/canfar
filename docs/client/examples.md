@@ -1,5 +1,6 @@
 ---
 icon: lucide/code
+description: Python examples that create, find, inspect and clean up Sessions, with the sync and the async client.
 ---
 
 # Python client examples

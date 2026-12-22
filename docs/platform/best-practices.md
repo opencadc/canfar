@@ -2,7 +2,7 @@
 icon: lucide/list-checks
 ---
 
-<span id="best-practices-for-astronomy-pipelines-on-canfar-science-platform"></span>
+<div id="best-practices-for-astronomy-pipelines-on-canfar-science-platform"></div>
 
 # Best practices for research workflows
 

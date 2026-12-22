@@ -2,7 +2,7 @@
 icon: lucide/hard-drive
 ---
 
-<span id="vospace"></span>
+<div id="vospace"></div>
 
 # VOSpace Services
 

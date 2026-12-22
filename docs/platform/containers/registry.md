@@ -2,7 +2,7 @@
 icon: lucide/warehouse
 ---
 
-<span id="harbor-container-registry"></span>
+<div id="harbor-container-registry"></div>
 
 # Container Registry
 

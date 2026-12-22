@@ -1,5 +1,5 @@
-<span id="containers"></span>
-<span id="technical-details"></span>
+<div id="containers"></div>
+<div id="technical-details"></div>
 
 # Container Images
 

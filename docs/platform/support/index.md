@@ -1,4 +1,4 @@
-<span id="getting-help-and-support"></span>
+<div id="getting-help-and-support"></div>
 
 # Support
 

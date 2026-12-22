@@ -1,8 +1,8 @@
-<span id="upload-files"></span>
-<span id="download-files"></span>
-<span id="download-url-list-option"></span>
-<span id="download-html-list-option"></span>
-<span id="download-zip-option"></span>
+<div id="upload-files"></div>
+<div id="download-files"></div>
+<div id="download-url-list-option"></div>
+<div id="download-html-list-option"></div>
+<div id="download-zip-option"></div>
 
 # Using web storage
 

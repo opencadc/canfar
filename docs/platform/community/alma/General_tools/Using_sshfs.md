@@ -1,8 +1,8 @@
-<span id="installation"></span>
-<span id="prepare-your-arc-account"></span>
-<span id="mount-the-remote-file-system"></span>
-<span id="synch-local-and-remote-directories-with-rsync"></span>
-<span id="unmounting-the-file-system"></span>
+<div id="installation"></div>
+<div id="prepare-your-arc-account"></div>
+<div id="mount-the-remote-file-system"></div>
+<div id="synch-local-and-remote-directories-with-rsync"></div>
+<div id="unmounting-the-file-system"></div>
 
 # Using SSHFS
 

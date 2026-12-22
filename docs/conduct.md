@@ -1,5 +1,6 @@
 ---
 icon: lucide/heart-handshake
+description: CANFAR follows the Contributor Covenant Code of Conduct.
 ---
 
 --8<-- "CODE_OF_CONDUCT.md"

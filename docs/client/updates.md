@@ -1,9 +1,10 @@
 ---
 icon: lucide/sparkles
+description: What changed in the CANFAR Python client and CLI since v1.4.1, and what is not released yet.
 ---
 
-<span id="whats-new-in-canfar"></span>
-<span id="recent-updates"></span>
+<div id="whats-new-in-canfar"></div>
+<div id="recent-updates"></div>
 
 # What's new in the client
 

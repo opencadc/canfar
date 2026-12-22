@@ -1,3 +1,7 @@
+---
+description: The models of the CANFAR configuration file, ~/.canfar/config.yaml.
+---
+
 # Configuration models
 
 [Install and set up](../get-started.md#edit-and-save-configuration) shows how to change

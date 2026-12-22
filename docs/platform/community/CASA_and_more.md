@@ -2,7 +2,7 @@
 icon: lucide/telescope
 ---
 
-<span id="casa-containers-and-adjacent-software"></span>
+<div id="casa-containers-and-adjacent-software"></div>
 
 # CASA and adjacent astronomy software
 

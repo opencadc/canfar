@@ -1,3 +1,7 @@
+---
+description: Log in to an Identity Provider, and manage your Authentication Records.
+---
+
 # Authentication API
 
 [Install and set up](get-started.md#authenticate) walks you through a first login.

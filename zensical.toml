@@ -246,6 +246,9 @@ type = "date"
 enable_creation_date = true
 fallback_to_build_date = true
 
+# The first paragraph of a page is its description, unless its front matter has one.
+[project.plugins.meta-descriptions]
+
 # Publishes llms.txt and a Markdown copy of every page for coding agents.
 [project.plugins.llmstxt.sections]
 "Home" = ["index.md"]

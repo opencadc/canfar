@@ -1,5 +1,6 @@
 ---
 icon: lucide/circle-question-mark
+description: Short answers about access, login, Sessions, storage and images on the CANFAR Science Platform.
 ---
 
 # Frequently asked questions

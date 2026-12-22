@@ -1,5 +1,6 @@
 ---
 icon: lucide/handshake
+description: The partners of CANFAR are the National Research Council of Canada, CANARIE, the Digital Research Alliance of Canada and the Canadian Space Agency.
 hide:
   - toc
 ---

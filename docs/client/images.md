@@ -1,4 +1,4 @@
-<span id="images-api"></span>
+<div id="images-api"></div>
 
 # Container Images API
 

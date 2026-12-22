@@ -1,6 +1,6 @@
-<span id="transfer-file-into-notebook-session"></span>
-<span id="directly-upload-the-file"></span>
-<span id="copy-paste-text"></span>
+<div id="transfer-file-into-notebook-session"></div>
+<div id="directly-upload-the-file"></div>
+<div id="copy-paste-text"></div>
 
 # Uploading files in a Notebook session
 

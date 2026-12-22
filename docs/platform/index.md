@@ -1,4 +1,4 @@
-<span id="platform-documentation"></span>
+<div id="platform-documentation"></div>
 
 # CANFAR Science Platform
 

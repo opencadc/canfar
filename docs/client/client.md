@@ -1,4 +1,4 @@
-<span id="features"></span>
+<div id="features"></div>
 
 # HTTPClient
 

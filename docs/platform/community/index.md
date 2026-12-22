@@ -1,4 +1,4 @@
-<span id="canfar-community-resources"></span>
+<div id="canfar-community-resources"></div>
 
 # Community workflows
 
