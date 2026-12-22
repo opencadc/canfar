@@ -11,7 +11,6 @@ import threading
 from contextlib import contextmanager, suppress
 from datetime import UTC, datetime
 from enum import StrEnum
-from pathlib import Path
 from typing import TYPE_CHECKING
 from urllib.parse import urlsplit, urlunsplit
 
@@ -23,6 +22,7 @@ from canfar.errors import ErrorCode, LoggingEnvironmentError, StructuredError
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Generator
+    from pathlib import Path
 
 LOGGER_NAME = "canfar"
 LIBRARY_LOGGER_NAMES = ("vosfs", "fss_cli")
@@ -96,16 +96,11 @@ class InvalidLogFilePathError(ValueError):
 
 def _resolve_log_file_path(log_file: Path) -> Path:
     """Resolve and validate one explicitly requested file sink path."""
-    if str(log_file) == "-":
+    path = log_file.absolute()
+    # Unlike Path.is_dir(), an unreadable parent counts as "not a directory".
+    if str(log_file) == "-" or os.path.isdir(path):  # noqa: PTH112
         raise InvalidLogFilePathError
-    resolved = log_file if log_file.is_absolute() else Path.cwd() / log_file
-    try:
-        is_directory = resolved.is_dir()
-    except OSError:
-        is_directory = False
-    if is_directory:
-        raise InvalidLogFilePathError
-    return resolved
+    return path
 
 
 def _warn_file_sink_unavailable(
@@ -176,8 +171,6 @@ def _resolve_log_level(
 ) -> LoggingLevel:
     """Resolve CLI, environment, and packaged logging-level precedence."""
     if loglevel is not None:
-        if isinstance(loglevel, LoggingLevel):
-            return loglevel
         if isinstance(loglevel, int):
             loglevel = logging.getLevelName(loglevel)
         try:

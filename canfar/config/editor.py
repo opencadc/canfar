@@ -19,15 +19,14 @@ if TYPE_CHECKING:
 
 
 def _parse_dotted_path(path: str) -> list[str]:
-    segments: list[str] = []
-    for raw in path.split("."):
-        if not raw:
+    segments = path.split(".")
+    for segment in segments:
+        if not segment:
             msg = f"Invalid path {path!r}: empty segment"
             raise ValueError(msg)
-        if raw.isdigit():
+        if segment.isdigit():
             msg = "List indices are not supported in configuration paths"
             raise ValueError(msg)
-        segments.append(raw)
     return segments
 
 
@@ -65,35 +64,19 @@ def _updated_data(config: Configuration, path: str, value: Any) -> dict[str, Any
 
 def _restore_secrets(config: Configuration, data: dict[str, Any]) -> None:
     """Replace masked ``SecretStr`` placeholders with values for YAML persistence."""
-    registries = data.get("registries")
-    if isinstance(registries, dict):
-        for host, registry_data in registries.items():
-            credential = config.registries.get(host)
-            if credential is not None and isinstance(registry_data, dict):
-                registry_data["secret"] = credential.secret.get_secret_value()
-
-    authentication = data.get("authentication")
-    if not isinstance(authentication, dict):
-        return
-
-    for idp, credential_data in authentication.items():
-        credential = config.authentication.get(idp)
-        if not isinstance(credential, OIDCCredential) or not isinstance(
-            credential_data, dict
+    for host, registry in config.registries.items():
+        data["registries"][host]["secret"] = registry.secret.get_secret_value()
+    for idp, credential in config.authentication.items():
+        if not isinstance(credential, OIDCCredential):
+            continue
+        record = data["authentication"][idp]
+        for section, field, secret in (
+            ("client", "secret", credential.client.secret),
+            ("token", "access", credential.token.access),
+            ("token", "refresh", credential.token.refresh),
         ):
-            continue
-
-        client = credential_data.get("client")
-        if isinstance(client, dict) and credential.client.secret is not None:
-            client["secret"] = credential.client.secret.get_secret_value()
-
-        token = credential_data.get("token")
-        if not isinstance(token, dict):
-            continue
-        if credential.token.access is not None:
-            token["access"] = credential.token.access.get_secret_value()
-        if credential.token.refresh is not None:
-            token["refresh"] = credential.token.refresh.get_secret_value()
+            if secret is not None:
+                record[section][field] = secret.get_secret_value()
 
 
 def _save_config(config: Configuration) -> None:

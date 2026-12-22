@@ -3,16 +3,13 @@
 from __future__ import annotations
 
 import logging
-from typing import TYPE_CHECKING, Self
+from typing import Self
 
 from defusedxml import ElementTree
 from httpx2 import URL
 from pydantic import model_validator
 
 from canfar.client import HTTPClient
-
-if TYPE_CHECKING:
-    from httpx2 import Response
 
 log = logging.getLogger(__name__)
 
@@ -32,16 +29,9 @@ class Overview(HTTPClient):
 
     @model_validator(mode="after")
     def _update_base_url(self) -> Self:
-        """Update base URL for the server.
-
-        Returns:
-            Self: The current object.
-        """
-        url: str = str(self.client.base_url)
-        base: str = url.split("/v", maxsplit=1)[0]
-        # The overview endpoint is not versioned, so need to remove it
-        self.client.base_url = URL(base)
-        self.asynclient.base_url = URL(base)
+        """Point both clients at the unversioned overview endpoint."""
+        base = URL(str(self.client.base_url).split("/v", maxsplit=1)[0])
+        self.client.base_url = self.asynclient.base_url = base
         return self
 
     def availability(self) -> bool:
@@ -50,23 +40,16 @@ class Overview(HTTPClient):
         Returns:
             bool: True if the server is available, False otherwise.
         """
-        response: Response = self.client.get("availability")
-        data: str = response.text
+        data = self.client.get("availability").text
         if not data:
             log.error("No data returned from availability endpoint.")
             return False
         root = ElementTree.fromstring(data)
-        available = root.find(
-            ".//{http://www.ivoa.net/xml/VOSIAvailability/v1.0}available",
-        )
-        availaibility: str | None = available.text if available is not None else None
-
-        note = root.find(
-            ".//{http://www.ivoa.net/xml/VOSIAvailability/v1.0}note",
-        )
-        notify: str | None = note.text if note is not None else None
-        if availaibility is None:
+        namespace = "{http://www.ivoa.net/xml/VOSIAvailability/v1.0}"
+        available = root.findtext(f".//{namespace}available")
+        if not available:
             log.error("No availability information found in the response.")
             return False
-        log.info(notify or "No additional information provided.")
-        return availaibility == "true"
+        note = root.findtext(f".//{namespace}note")
+        log.info(note or "No additional information provided.")
+        return available == "true"

@@ -54,23 +54,7 @@ def _request_url(error: RequestError) -> str:
 
 @contextlib.contextmanager
 def _error_handling() -> Generator[None, None, None]:
-    """Context manager that logs and re-raises httpx2 errors.
-
-    Wraps both the body-read and ``raise_for_status()`` calls so that errors
-    from either step are warning-logged.  Use as::
-
-        with _error_handling():
-            response.read()  # or await response.aread()
-            response.raise_for_status()
-
-    Raises:
-        httpx2.ConnectTimeout: on connect timeout.
-        httpx2.ReadTimeout: on read timeout.
-        httpx2.WriteTimeout: on write timeout.
-        httpx2.PoolTimeout: on pool timeout.
-        httpx2.HTTPStatusError: on 4xx/5xx status.
-        httpx2.RequestError: for other request errors.
-    """
+    """Log a failed body read or error status as a warning, then re-raise it."""
     try:
         yield
     except tuple(_TIMEOUT_MESSAGES) as err:
@@ -101,38 +85,14 @@ def _error_handling() -> Generator[None, None, None]:
 
 
 def catch(response: Response) -> None:
-    """Read the response body and raise HTTPStatusError for error responses.
-
-    Args:
-        response: An httpx2.Response object.
-
-    Raises:
-        httpx2.ConnectTimeout: on connect timeout.
-        httpx2.ReadTimeout: on read timeout (body download or raise_for_status).
-        httpx2.WriteTimeout: on write timeout.
-        httpx2.PoolTimeout: on pool timeout.
-        httpx2.HTTPStatusError: on 4xx/5xx status.
-        httpx2.RequestError: for other request errors.
-    """
+    """Read the response body and raise HTTPStatusError for error responses."""
     with _error_handling():
         response.read()
         response.raise_for_status()
 
 
 async def acatch(response: Response) -> None:
-    """Read the response body and raise HTTPStatusError for error responses (async).
-
-    Args:
-        response: An httpx2.Response object.
-
-    Raises:
-        httpx2.ConnectTimeout: on connect timeout.
-        httpx2.ReadTimeout: on read timeout (body download or raise_for_status).
-        httpx2.WriteTimeout: on write timeout.
-        httpx2.PoolTimeout: on pool timeout.
-        httpx2.HTTPStatusError: on 4xx/5xx status.
-        httpx2.RequestError: for other request errors.
-    """
+    """Read the response body and raise HTTPStatusError for error responses."""
     with _error_handling():
         await response.aread()
         response.raise_for_status()

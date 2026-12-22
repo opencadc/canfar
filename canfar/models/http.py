@@ -292,30 +292,27 @@ class Server(BaseModel):
             return value
 
         normalized: dict[str, Any] = {}
-        original_name_by_normalized_name: dict[str, str] = {}
-        for original_name, service in value.items():
-            if not isinstance(original_name, str) or any(
-                character in original_name for character in ":\x00\r\n"
+        originals: dict[str, Any] = {}
+        for original, service in value.items():
+            name = original.strip() if isinstance(original, str) else ""
+            if (
+                not name
+                or name == LOCAL
+                or name.startswith("-")
+                or not set(":\x00\r\n").isdisjoint(original)
             ):
-                name = None
-            else:
-                name = original_name.strip()
-            if name is None or (not name or name == LOCAL or name.startswith("-")):
                 msg = (
-                    f"Invalid Storage Identifier {original_name!r}: after whitespace "
+                    f"Invalid Storage Identifier {original!r}: after whitespace "
                     "normalization it must be non-empty, differ from reserved "
                     f"'{LOCAL}', contain no colon, NUL, or newline, and not start "
                     "with '-'."
                 )
                 raise ValueError(msg)
             if name in normalized:
-                previous_original_name = original_name_by_normalized_name[name]
                 msg = (
-                    f"Storage Identifiers {previous_original_name!r} and "
-                    f"{original_name!r} "
+                    f"Storage Identifiers {originals[name]!r} and {original!r} "
                     f"both normalize to {name!r}; use unique names."
                 )
                 raise ValueError(msg)
-            normalized[name] = service
-            original_name_by_normalized_name[name] = original_name
+            normalized[name], originals[name] = service, original
         return normalized

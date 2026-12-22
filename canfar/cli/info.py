@@ -4,14 +4,18 @@ from __future__ import annotations
 
 import asyncio
 from datetime import UTC, datetime
-from typing import Annotated, Any
+from typing import Any
 
 import humanize
-import typer
 from pydantic import ValidationError
 from rich import box
 from rich.table import Table
 
+from canfar.cli import output
+from canfar.cli.machine import (  # noqa: TC001 - Typer reads them at runtime
+    SessionIds,
+    WarningsOption,
+)
 from canfar.models.session import FetchResponse
 from canfar.sessions import AsyncSession
 from canfar.utils.console import emit_cli_active_server_banner, get_console
@@ -45,59 +49,41 @@ def _format(field: str, value: Any) -> str:
     return str(value)
 
 
+_SCALES = {
+    "Mi": 1 / 1024,
+    "mi": 1 / 1024,
+    "M": 1 / 1024,
+    "m": 1 / 1000,
+    "Gi": 1.0,
+    "gi": 1.0,
+    "G": 1.0,
+}
+"""Factors that turn memory into gibibytes and CPU millicores into cores."""
+
+
+def _number(value: object) -> float:
+    """Return a quantity such as ``512Mi`` as a number, or 0 when it is not one."""
+    text = str(value).strip()
+    unit = next(filter(text.endswith, _SCALES), "")
+    try:
+        return float(text.removesuffix(unit)) * _SCALES.get(unit, 1.0)
+    except ValueError:
+        return 0.0
+
+
 def _utilization(
-    data: FetchResponse,
-    used_field: str,
-    requested_field: str,
-    unit: str,
+    data: FetchResponse, used_field: str, requested_field: str, unit: str
 ) -> str:
     """Calculate and format resource utilization."""
-    used = getattr(data, used_field)
-    requested = getattr(data, requested_field)
-    requested_display = requested
-
+    used, requested = getattr(data, used_field), getattr(data, requested_field)
     if not data.isFixedResources:
         if used in (None, "<none>", "", []):
             return "[italic]Unknown[/italic]"
         return f"{used} {unit}"
-
-    if requested in (None, "<none>", "", []):
-        requested = 0
-    if used in (None, "<none>", "", []):
-        used = 0
-
-    def _to_number(value: float | str) -> float:
-        """Best-effort conversion of resource strings to floats."""
-        if isinstance(value, (int, float)):
-            return float(value)
-        text = str(value).strip()
-        if text in {"", "<none>"}:
-            return 0.0
-        multiplier = 1.0
-        if text.endswith(("Mi", "mi")):
-            multiplier = 1 / 1024
-            text = text[:-2]
-        elif text.endswith(("M", "m")):
-            multiplier = 1 / 1024 if text.endswith("M") else 1 / 1000
-            text = text[:-1]
-        elif text.endswith(("Gi", "gi")):
-            multiplier = 1.0
-            text = text[:-2]
-        elif text.endswith("G"):
-            multiplier = 1.0
-            text = text[:-1]
-        try:
-            return float(text or 0) * multiplier
-        except ValueError:
-            return 0.0
-
-    req_val = _to_number(requested)
-    if req_val == 0:
+    limit = _number(requested)
+    if limit == 0:
         return "[italic]Not Requested[/italic]"
-    usage = _to_number(used)
-    percentage = (usage / req_val) * 100
-    display = requested_display if requested_display not in (None, "", []) else req_val
-    return f"{percentage:.0f}% [italic]of {display} {unit}[/italic]"
+    return f"{_number(used) / limit * 100:.0f}% [italic]of {requested} {unit}[/italic]"
 
 
 def _display(session_info: dict[str, Any], debug: bool = False) -> None:
@@ -120,60 +106,36 @@ def _display(session_info: dict[str, Any], debug: bool = False) -> None:
         )
 
     table = Table(
-        title=f"CANFAR Session Info for {data.id}",
-        box=box.SIMPLE,
-        show_header=False,
+        title=f"CANFAR Session Info for {data.id}", box=box.SIMPLE, show_header=False
     )
     table.add_column("Field", style="bold magenta")
     table.add_column("Value", overflow="fold")
     for field, header in ALL_FIELDS.items():
-        value = getattr(data, field)
-        display_value = _format(field, value)
-        table.add_row(header, display_value)
-    cpu_usage = _utilization(data, "cpuCoresInUse", "requestedCPUCores", "core(s)")
-    ram_usage = _utilization(data, "ramInUse", "requestedRAM", "GB")
-    gpu_usage = _utilization(data, "gpuRAMInUse", "requestedGPUCores", "core(s)")
-
-    table.add_row("CPU Usage", cpu_usage)
-    table.add_row("RAM Usage", ram_usage)
-    table.add_row("GPU Usage", gpu_usage)
+        table.add_row(header, _format(field, getattr(data, field)))
+    for header, *usage in (
+        ("CPU Usage", "cpuCoresInUse", "requestedCPUCores", "core(s)"),
+        ("RAM Usage", "ramInUse", "requestedRAM", "GB"),
+        ("GPU Usage", "gpuRAMInUse", "requestedGPUCores", "core(s)"),
+    ):
+        table.add_row(header, _utilization(data, *usage))
     get_console().print(table)
 
     if debug and data.anomalies:
-        get_console(stderr=True).print("[yellow]Session Response Warnings:[/yellow]")
-        for note in dict.fromkeys(data.anomalies):
-            get_console(stderr=True).print(f"[dim]- {note}[/dim]")
+        output.warnings(data.anomalies)
 
 
-async def _get_info(
-    session_ids: list[str],
-    debug: bool,
-) -> None:
+def get_info(session_ids: SessionIds, debug: WarningsOption = False) -> None:
     """Get detailed information about one or more sessions."""
-    async with AsyncSession(errors="ignore") as session:
-        sessions_info = await session.info(ids=session_ids)
-    if not sessions_info:
+    emit_cli_active_server_banner()
+
+    async def fetch() -> list[dict[str, Any]]:
+        async with AsyncSession(errors="ignore") as session:
+            return await session.info(ids=session_ids)
+
+    sessions = asyncio.run(fetch())
+    if not sessions:
         get_console(stderr=True).print(
             "[yellow]No information found for the specified session(s).[/yellow]"
         )
-        return
-    for response in sessions_info:
-        _display(response, debug=debug)
-
-
-def get_info(
-    session_ids: Annotated[
-        list[str],
-        typer.Argument(help="One or more session IDs."),
-    ],
-    debug: Annotated[
-        bool,
-        typer.Option(
-            "--debug",
-            help="Show Session response warnings.",
-        ),
-    ] = False,
-) -> None:
-    """Get detailed information about one or more sessions."""
-    emit_cli_active_server_banner()
-    asyncio.run(_get_info(session_ids, debug))
+    for session in sessions:
+        _display(session, debug=debug)

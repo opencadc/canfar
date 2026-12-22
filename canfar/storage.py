@@ -7,6 +7,7 @@ v1.5.0. See the community guidelines for feedback and support routes.
 from __future__ import annotations
 
 from contextlib import asynccontextmanager
+from functools import partial
 from typing import TYPE_CHECKING
 
 from fsspec.asyn import get_loop, sync
@@ -73,18 +74,9 @@ async def _resolve(
 ) -> tuple[str, RuntimeCredential]:
     """Resolve one Storage Identifier to its endpoint and a usable credential.
 
-    Args:
-        identifier: Storage Identifier of the configured VOSpace Service.
-        token: Runtime bearer token, preferred over any saved credential.
-        certificate: Runtime X.509 certificate path.
-
-    Returns:
-        tuple[str, RuntimeCredential]: The endpoint and its credential.
-
-    Raises:
-        AuthContextError: If the credential cannot be materialized.
+    Runtime credentials win over the saved Authentication Record.
     """
-    config = Configuration()  # ty: ignore[missing-argument]
+    config = Configuration()
     endpoint, idp = _service(config, identifier)
     try:
         client = HTTPClient.build(
@@ -111,50 +103,25 @@ def _build(
     *,
     asynchronous: bool,
 ) -> VOSpaceFileSystem:
-    """Construct one VOSpace filesystem for an endpoint and credential.
-
-    Args:
-        endpoint: URL of the VOSpace Service.
-        credential: Materialized token or certificate for that Service.
-        asynchronous: Build the filesystem in fsspec's asynchronous mode.
-
-    Returns:
-        VOSpaceFileSystem: A ready, authenticated VOSpace filesystem.
-    """
+    """Construct one authenticated VOSpace filesystem."""
     from vosfs import VOSpaceFileSystem as _VOSpaceFileSystem  # noqa: PLC0415
 
-    # Passed explicitly rather than unpacked so the credential kwarg stays typed.
-    if credential.token is not None:
-        return _VOSpaceFileSystem(
-            endpoint,
-            token=credential.token,
-            asynchronous=asynchronous,
-            skip_instance_cache=True,
-            use_listings_cache=True,
-            listings_expiry_time=_LISTINGS_EXPIRY_SECONDS,
-            max_paths=_LISTINGS_MAX_PATHS,
-        )
-    return _VOSpaceFileSystem(
+    build = partial(
+        _VOSpaceFileSystem,
         endpoint,
-        certfile=credential.certificate,
         asynchronous=asynchronous,
         skip_instance_cache=True,
         use_listings_cache=True,
         listings_expiry_time=_LISTINGS_EXPIRY_SECONDS,
         max_paths=_LISTINGS_MAX_PATHS,
     )
+    if credential.token is not None:
+        return build(token=credential.token)
+    return build(certfile=credential.certificate)
 
 
 def _vospace(identifier: str) -> AsyncFilesystemSource:
-    """Return a fresh authenticated async filesystem source.
-
-    Args:
-        identifier: Storage Identifier of the configured VOSpace Service.
-
-    Returns:
-        AsyncFilesystemSource: Factory yielding one authenticated filesystem,
-            resolved from the saved configuration on each entry.
-    """
+    """Return a source that authenticates a fresh async filesystem on each entry."""
 
     @asynccontextmanager
     async def source() -> AsyncGenerator[AbstractFileSystem, None]:
@@ -170,11 +137,7 @@ def _vospace(identifier: str) -> AsyncFilesystemSource:
 
 @asynccontextmanager
 async def _local() -> AsyncGenerator[AbstractFileSystem, None]:
-    """Yield a fresh asynchronous wrapper around the local filesystem.
-
-    Yields:
-        AbstractFileSystem: An async-wrapped local filesystem.
-    """
+    """Yield a fresh asynchronous wrapper around the local filesystem."""
     yield AsyncFileSystemWrapper(
         LocalFileSystem(skip_instance_cache=True),
         asynchronous=True,
@@ -182,20 +145,9 @@ async def _local() -> AsyncGenerator[AbstractFileSystem, None]:
 
 
 def _sources() -> dict[str, AsyncFilesystemSource]:
-    """Build the mapped storage sources for one data command invocation.
-
-    Every configured VOSpace Service is mapped by its Storage Identifier, plus
-    the always-available ``local`` filesystem.
-
-    Returns:
-        dict[str, AsyncFilesystemSource]: Sources keyed by Storage Identifier.
-    """
-    config = Configuration()  # ty: ignore[missing-argument]
-    mapped: dict[str, AsyncFilesystemSource] = {
-        identifier: _vospace(identifier) for identifier in _configured(config)
-    }
-    mapped[LOCAL] = _local
-    return mapped
+    """Map every configured Storage Identifier, and ``local``, to its source."""
+    config = Configuration()
+    return {**{name: _vospace(name) for name in _configured(config)}, LOCAL: _local}
 
 
 def identifiers() -> list[str]:
@@ -204,7 +156,7 @@ def identifiers() -> list[str]:
     Returns:
         list[str]: Configured Storage Identifiers plus the reserved ``local``.
     """
-    config = Configuration()  # ty: ignore[missing-argument]
+    config = Configuration()
     return [*sorted(_configured(config)), LOCAL]
 
 

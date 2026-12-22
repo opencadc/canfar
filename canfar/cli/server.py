@@ -19,13 +19,9 @@ from canfar.server import (
     ServerDiscoveryError,
     ServerFetchError,
     ServerSelectorError,
+    use,
 )
-from canfar.server import (
-    list_servers as server_list,
-)
-from canfar.server import (
-    use as server_use,
-)
+from canfar.server import list_servers as server_list
 from canfar.utils.console import emit_cli_active_server_banner, get_console
 
 if TYPE_CHECKING:
@@ -133,21 +129,20 @@ def server_list_command(
             mode,
         )
 
-    if mode is not output.OutputMode.HUMAN:
-        if not servers:
-            output.fail(
-                StructuredError(
-                    code=ErrorCode.SERVER_NONE_AVAILABLE,
-                    message="No compatible servers available for active IDP.",
-                    hint="Run canfar login to discover servers.",
-                ),
-                mode,
-            )
+    if mode is output.OutputMode.HUMAN:
+        emit_cli_active_server_banner()
+        _render_server_list_table(servers)
+    elif servers:
         output.to_stdout(servers, mode)
-        return
-
-    emit_cli_active_server_banner()
-    _render_server_list_table(servers)
+    else:
+        output.fail(
+            StructuredError(
+                code=ErrorCode.SERVER_NONE_AVAILABLE,
+                message="No compatible servers available for active IDP.",
+                hint="Run canfar login to discover servers.",
+            ),
+            mode,
+        )
 
 
 @server.command("use")
@@ -157,15 +152,9 @@ def server_use_command(
     """Select the active server by name or URI."""
     emit_cli_active_server_banner()
     try:
-        server_use(selector)
-    except ServerSelectorError as exc:
-        get_console(stderr=True).print(f"[bold red]{exc}[/bold red]")
-        if exc.hint:
-            get_console(stderr=True).print(exc.hint)
-        raise typer.Exit(1) from exc
-    except (ServerDiscoveryError, ServerFetchError) as exc:
-        get_console(stderr=True).print(f"[bold red]{exc}[/bold red]")
-        raise typer.Exit(1) from exc
+        use(selector)
+    except (ServerDiscoveryError, ServerFetchError, ServerSelectorError) as exc:
+        output.abort(exc, getattr(exc, "hint", None))
 
     get_console().print(
         f"[green]✓[/green] Active server set to [bold]{selector}[/bold]"

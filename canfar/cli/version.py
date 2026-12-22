@@ -23,70 +23,48 @@ def callback(
     emit_cli_active_server_banner()
     if not debug:
         get_console().print(f"CANFAR Python Client {__version__}")
-        raise typer.Exit(0)
+        return
 
-    get_console().print(
-        "\n[bold blue]CANFAR Python Client Debug Information[/bold blue]"
-    )
-
+    console = get_console()
+    console.print("\n[bold blue]CANFAR Python Client Debug Information[/bold blue]")
     table = Table(show_header=False, box=None, padding=(0, 1))
     table.add_column("Field", style="bold green", width=22)
     table.add_column("Value", style="white")
+    for row in (
+        ("Client Version", __version__),
+        ("Source", _get_installation_info()),
+        ("", ""),
+        ("Python Version", platform.python_version()),
+        ("Python Executable", sys.executable),
+        ("Python Impl", platform.python_implementation()),
+        ("", ""),
+        ("Operating System", platform.system()),
+        ("OS Version:", platform.release()),
+        ("Architecture", platform.machine()),
+        ("Platform", platform.platform()),
+    ):
+        table.add_row(*row)
+    console.print(table)
 
-    table.add_row("Client Version", __version__)
-    installation_info = _get_installation_info()
-    table.add_row("Source", installation_info)
+    console.print("\n[bold blue]Key Dependencies[/bold blue]")
+    table = Table(box=None)
+    table.add_column("Package", style="bold green", width=22)
+    table.add_column("Version", style="white")
+    for name in ("httpx2", "typer", "rich", "pydantic"):
+        table.add_row(name, _get_package_version(name))
+    console.print(table)
 
-    table.add_row("", "")
-    table.add_row("Python Version", platform.python_version())
-    table.add_row("Python Executable", sys.executable)
-    table.add_row("Python Impl", platform.python_implementation())
-
-    table.add_row("", "")
-    table.add_row("Operating System", platform.system())
-    table.add_row("OS Version:", platform.release())
-    table.add_row("Architecture", platform.machine())
-    table.add_row("Platform", platform.platform())
-
-    get_console().print(table)
-
-    get_console().print("\n[bold blue]Key Dependencies[/bold blue]")
-    deps_table = Table(show_header=True, box=None)
-    deps_table.add_column("Package", style="bold green", width=22)
-    deps_table.add_column("Version", style="white")
-
-    key_deps = [
-        "httpx2",
-        "typer",
-        "rich",
-        "pydantic",
-    ]
-
-    for dep in key_deps:
-        version_str = _get_package_version(dep)
-        deps_table.add_row(dep, version_str)
-
-    get_console().print(deps_table)
-
-    get_console().print("\n[bold blue]Additional Information[/bold blue]")
-    get_console().print("• Repository: https://github.com/opencadc/canfar")
-    get_console().print("• Issues: https://github.com/opencadc/canfar/issues")
-    get_console().print("• Documentation: https://opencadc.github.io/canfar/")
-    get_console().print(
+    console.print(
+        "\n[bold blue]Additional Information[/bold blue]\n"
+        "• Repository: https://github.com/opencadc/canfar\n"
+        "• Issues: https://github.com/opencadc/canfar/issues\n"
+        "• Documentation: https://opencadc.github.io/canfar/\n"
         "\n[dim]Please include this information when reporting bugs.[/dim]"
     )
-    raise typer.Exit(0)
 
 
 def _get_package_version(name: str) -> str:
-    """Get version of an installed package.
-
-    Args:
-        name (str): Name of the package to check.
-
-    Returns:
-        str: Package version or 'not installed'.
-    """
+    """Return the version of an installed package, or ``not installed``."""
     try:
         return metadata.version(name)
     except metadata.PackageNotFoundError:
@@ -94,11 +72,7 @@ def _get_package_version(name: str) -> str:
 
 
 def _get_installation_info() -> str:
-    """Get information about how canfar was installed.
-
-    Returns:
-        str: Installation method information.
-    """
+    """Describe how canfar was installed."""
     try:
         dist = metadata.distribution("canfar")
     except metadata.PackageNotFoundError:

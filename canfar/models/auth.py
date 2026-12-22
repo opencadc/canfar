@@ -43,24 +43,17 @@ class Authentication(BaseModel):
 class Endpoint(BaseModel):
     """OIDC URL configuration."""
 
-    discovery: Annotated[str | None, Field(description="OIDC discovery URL")] = None
-    device: Annotated[
-        str | None, Field(description="OIDC device authorization URL")
-    ] = None
-    registration: Annotated[
-        str | None, Field(description="OIDC client registration URL")
-    ] = None
-    token: Annotated[str | None, Field(description="OIDC token endpoint URL")] = None
+    discovery: str | None = Field(None, description="OIDC discovery URL")
+    device: str | None = Field(None, description="OIDC device authorization URL")
+    registration: str | None = Field(None, description="OIDC client registration URL")
+    token: str | None = Field(None, description="OIDC token endpoint URL")
 
 
 class Client(BaseModel):
     """OIDC client configuration."""
 
-    identity: Annotated[str | None, Field(description="OIDC client ID")] = None
-    secret: Annotated[
-        SecretStr | None,
-        Field(description="OIDC client secret"),
-    ] = None
+    identity: str | None = Field(None, description="OIDC client ID")
+    secret: SecretStr | None = Field(None, description="OIDC client secret")
     secret_expires_at: int | None = Field(
         default=None,
         ge=0,
@@ -78,65 +71,35 @@ class Client(BaseModel):
 class Token(BaseModel):
     """OIDC token configuration."""
 
-    access: Annotated[
-        SecretStr | None,
-        Field(description="Access token"),
-    ] = None
-    refresh: Annotated[
-        SecretStr | None,
-        Field(description="Refresh token"),
-    ] = None
-    token_type: Annotated[
-        str | None,
-        Field(description="OAuth token type"),
-    ] = None
-    scope: Annotated[
-        str | None,
-        Field(description="OAuth scope string"),
-    ] = None
+    access: SecretStr | None = Field(None, description="Access token")
+    refresh: SecretStr | None = Field(None, description="Refresh token")
+    token_type: str | None = Field(None, description="OAuth token type")
+    scope: str | None = Field(None, description="OAuth scope string")
 
 
 class Expiry(BaseModel):
     """OIDC token expiry times."""
 
-    access: Annotated[
-        float | None, Field(description="Access token expiry in ctime")
-    ] = None
-    refresh: Annotated[
-        float | None, Field(description="Refresh token expiry in ctime")
-    ] = None
+    access: float | None = Field(None, description="Access token expiry in ctime")
+    refresh: float | None = Field(None, description="Refresh token expiry in ctime")
 
 
 class DeviceAuthorization(BaseModel):
     """OIDC device authorization challenge returned for user approval."""
 
-    verification_uri: Annotated[
-        str,
-        Field(description="Provider URL where the user enters their code."),
-    ]
-    verification_uri_complete: Annotated[
-        str | None,
-        Field(
-            default=None,
-            description="Optional provider URL containing the user verification code.",
-        ),
-    ] = None
-    user_code: Annotated[
-        SecretStr,
-        Field(description="Short-lived code displayed to the user."),
-    ]
-    expires_in: Annotated[
-        int,
-        Field(description="Challenge lifetime in seconds."),
-    ]
-    interval: Annotated[
-        int,
-        Field(default=5, description="Initial token polling interval in seconds."),
-    ]
-    device_code: Annotated[
-        SecretStr,
-        Field(description="Secret device code sent to the token endpoint."),
-    ]
+    verification_uri: str = Field(
+        description="Provider URL where the user enters their code."
+    )
+    verification_uri_complete: str | None = Field(
+        None,
+        description="Optional provider URL containing the user verification code.",
+    )
+    user_code: SecretStr = Field(description="Short-lived code displayed to the user.")
+    expires_in: int = Field(description="Challenge lifetime in seconds.")
+    interval: int = Field(5, description="Initial token polling interval in seconds.")
+    device_code: SecretStr = Field(
+        description="Secret device code sent to the token endpoint."
+    )
 
 
 class RuntimeCredential(BaseModel):
@@ -159,23 +122,14 @@ class RuntimeCredential(BaseModel):
 class X509Credential(BaseModel):
     """X.509 authentication credential decoupled from server selection."""
 
-    idp: Annotated[str, Field(description="Canonical identity provider key.")]
+    idp: str = Field(description="Canonical identity provider key.")
     mode: Literal["x509"] = "x509"
-    path: Annotated[
-        Path | None,
-        Field(
-            title="x509 Certificate",
-            description="Pathlike to PEM certificate",
-        ),
-    ] = None
-    expiry: Annotated[
-        float,
-        Field(
-            default=0.0,
-            title="x509 Expiry Time",
-            description="ctime of cert expiration",
-        ),
-    ]
+    path: Path | None = Field(
+        None, title="x509 Certificate", description="Pathlike to PEM certificate"
+    )
+    expiry: float = Field(
+        0.0, title="x509 Expiry Time", description="ctime of cert expiration"
+    )
 
     @property
     def expired(self) -> bool:
@@ -194,24 +148,14 @@ class X509Credential(BaseModel):
 class OIDCCredential(BaseModel):
     """OIDC authentication credential decoupled from server selection."""
 
-    idp: Annotated[str, Field(description="Canonical identity provider key.")]
+    idp: str = Field(description="Canonical identity provider key.")
     mode: Literal["oidc"] = "oidc"
-    endpoints: Annotated[
-        Endpoint,
-        Field(default_factory=Endpoint, description="OIDC Endpoints."),
-    ]
-    client: Annotated[
-        Client,
-        Field(default_factory=Client, description="OIDC Client Credentials."),
-    ]
-    token: Annotated[
-        Token,
-        Field(default_factory=Token, description="OIDC Tokens"),
-    ]
-    expiry: Annotated[
-        Expiry,
-        Field(default_factory=Expiry, description="OIDC Token Expiry."),
-    ]
+    endpoints: Endpoint = Field(default_factory=Endpoint, description="OIDC Endpoints.")
+    client: Client = Field(
+        default_factory=Client, description="OIDC Client Credentials."
+    )
+    token: Token = Field(default_factory=Token, description="OIDC Tokens")
+    expiry: Expiry = Field(default_factory=Expiry, description="OIDC Token Expiry.")
 
     @property
     def valid(self) -> bool:

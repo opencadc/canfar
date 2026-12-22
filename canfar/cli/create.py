@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import asyncio
-from typing import TYPE_CHECKING, Annotated, Any
+from typing import TYPE_CHECKING, Annotated, Any, NoReturn
 
 import typer
 from httpx2 import HTTPError
@@ -12,7 +12,7 @@ from rich.markup import escape
 from typer.core import TyperOption
 
 from canfar.cli import output
-from canfar.cli.machine import OutputOption, maximum, resolve_mode
+from canfar.cli.machine import OutputOption, begin, maximum
 from canfar.config.migration import ConfigResetRequiredError
 from canfar.errors import ErrorCode, StructuredError
 from canfar.exceptions.context import AuthContextError, AuthExpiredError
@@ -25,7 +25,7 @@ from canfar.models.session import CreateRequest
 from canfar.models.types import Pruneable
 from canfar.sessions import AsyncSession
 from canfar.utils import funny
-from canfar.utils.console import emit_cli_active_server_banner, get_console
+from canfar.utils.console import get_console
 
 if TYPE_CHECKING:
     from typer._click.core import Parameter
@@ -57,18 +57,16 @@ _CPU_HELP = "Number of CPU cores."
 _MEMORY_HELP = "Amount of RAM in GB."
 
 
-def _active_resources() -> ServerResources | None:
-    """Return the active Server's saved limits, when known.
-
-    Limits are saved during discovery and Server Selection.
-    """
+def _active_resources() -> ServerResources:
+    """Return the limits saved for the active Server; unknown ones are ``None``."""
     try:
-        config = Configuration()  # ty: ignore[missing-argument]
+        config = Configuration()
     except (ConfigResetRequiredError, ValueError):
-        return None
-    name = config.active.server
-    server = config.servers.get(name) if name is not None else None
-    return server.resources if server is not None else None
+        return ServerResources()
+    server = config.servers.get(config.active.server or "")
+    if server is None or server.resources is None:
+        return ServerResources()
+    return server.resources
 
 
 def apply_server_limits(params: list[Parameter]) -> None:
@@ -80,8 +78,6 @@ def apply_server_limits(params: list[Parameter]) -> None:
     keep the client bounds and the generic default.
     """
     resources = _active_resources()
-    if resources is None:
-        resources = ServerResources()
     options = {param.name: param for param in params if isinstance(param, TyperOption)}
     _narrow(options["cpu"], resources.fixed.cores, _MAX_CORES)
     _narrow(options["memory"], resources.fixed.ram, _MAX_RAM_GB)
@@ -126,37 +122,33 @@ async def _create_sessions(request: CreateRequest) -> list[str]:
         return await session.create(request)
 
 
+def _reject(
+    err: Exception, message: str, hint: str, mode: output.OutputMode
+) -> NoReturn:
+    """Report invalid launch options; people see ``err`` itself."""
+    output.fail(
+        StructuredError(
+            code=ErrorCode.COMMAND_VALIDATION_FAILED, message=message, hint=hint
+        ),
+        mode,
+        f"[bold red]Error: {escape(str(err))}[/bold red]",
+    )
+
+
 def _require_registry_credential(
     request: CreateRequest, mode: output.OutputMode
 ) -> None:
     """Fail a private launch that has no saved or environment credential."""
+    variables = "CANFAR_REGISTRY__USERNAME and CANFAR_REGISTRY__SECRET."
     try:
-        registry_headers(Configuration(), request)  # ty: ignore[missing-argument]
+        registry_headers(Configuration(), request)
     except ConfigResetRequiredError as err:
         output.fail(output.boundary_failure(err), mode)
     except RegistryCredentialsRequired as err:
-        output.fail(
-            StructuredError(
-                code=ErrorCode.COMMAND_VALIDATION_FAILED,
-                message=str(err),
-                hint=(
-                    f"Run `canfar registry login {err.host}`, or set "
-                    "CANFAR_REGISTRY__USERNAME and CANFAR_REGISTRY__SECRET."
-                ),
-            ),
-            mode,
-            f"[bold red]Error: {escape(str(err))}[/bold red]",
-        )
+        hint = f"Run `canfar registry login {err.host}`, or set {variables}"
+        _reject(err, str(err), hint, mode)
     except ValueError as err:
-        output.fail(
-            StructuredError(
-                code=ErrorCode.COMMAND_VALIDATION_FAILED,
-                message=str(err),
-                hint="Check CANFAR_REGISTRY__USERNAME and CANFAR_REGISTRY__SECRET.",
-            ),
-            mode,
-            f"[bold red]Error: {escape(str(err))}[/bold red]",
-        )
+        _reject(err, str(err), f"Check {variables}", mode)
 
 
 def _render_create_result(
@@ -165,21 +157,17 @@ def _render_create_result(
     mode: output.OutputMode,
 ) -> None:
     """Render the result of a Session creation request."""
-    name = request.name
+    if session_ids and mode is not output.OutputMode.HUMAN:
+        output.to_stdout(session_ids, mode)
+        return
     if session_ids:
-        if mode is not output.OutputMode.HUMAN:
-            output.to_stdout(session_ids, mode)
-        elif len(session_ids) > 1:
-            get_console().print(
-                f"[bold green]Successfully created {len(session_ids)} "
-                f"sessions named '{name}':[/bold green]\n"
+        text = f"session '{request.name}' (ID: {session_ids[0]})[/bold green]"
+        if len(session_ids) > 1:
+            text = (
+                f"{len(session_ids)} sessions named '{request.name}':[/bold green]\n"
                 + "\n".join(f"  - {session_id}" for session_id in session_ids)
             )
-        else:
-            get_console().print(
-                f"[bold green]Successfully created session "
-                f"'{name}' (ID: {session_ids[0]})[/bold green]"
-            )
+        get_console().print(f"[bold green]Successfully created {text}")
         return
 
     host = request.registry_host
@@ -207,14 +195,8 @@ def _render_create_result(
 
 
 def creation(  # noqa: PLR0917
-    kind: Annotated[
-        Creatable,
-        typer.Argument(..., help="Session Kind."),
-    ],
-    image: Annotated[
-        str,
-        typer.Argument(help="Container Image."),
-    ],
+    kind: Annotated[Creatable, typer.Argument(help="Session Kind.")],
+    image: Annotated[str, typer.Argument(help="Container Image.")],
     command: Annotated[
         list[str] | None,
         typer.Argument(help="Runtime Command + Arguments.", metavar="CMD [ARGS]..."),
@@ -263,11 +245,7 @@ def creation(  # noqa: PLR0917
         ),
     ] = 1,
     debug: Annotated[
-        bool,
-        typer.Option(
-            "--debug",
-            help="Print parsed Session request details.",
-        ),
+        bool, typer.Option("--debug", help="Print parsed Session request details.")
     ] = False,
     private: Annotated[
         bool,
@@ -281,25 +259,12 @@ def creation(  # noqa: PLR0917
         ),
     ] = False,
     dry: Annotated[
-        bool,
-        typer.Option(
-            "--dry-run",
-            help="Dry run. Parse parameters and exit.",
-        ),
+        bool, typer.Option("--dry-run", help="Dry run. Parse parameters and exit.")
     ] = False,
     output_format: OutputOption = None,
 ) -> None:
-    """Launch a new session.
-
-    Examples:
-    canfar create notebook skaha/base-notebook:latest
-    canfar create notebook images.canfar.net/skaha/base-notebook:latest
-    canfar create headless skaha/base-notebook:latest -- python3 /path/to/script.py
-    canfar create notebook images.canfar.net/myproject/image:1.0 --private
-    """
-    mode = resolve_mode(output_format)
-    if mode is output.OutputMode.HUMAN:
-        emit_cli_active_server_banner()
+    """Launch a new session."""
+    mode = begin(output_format)
     if dry and mode is not output.OutputMode.HUMAN:
         typer.echo(
             "Incompatible flags: --dry-run cannot be used with --output json or "
@@ -328,14 +293,11 @@ def creation(  # noqa: PLR0917
     except ValueError as err:
         if isinstance(err, ValidationError) and mode is output.OutputMode.HUMAN:
             get_console(stderr=True).print_exception()
-        output.fail(
-            StructuredError(
-                code=ErrorCode.COMMAND_VALIDATION_FAILED,
-                message="Session request validation failed.",
-                hint="Check the create arguments and retry.",
-            ),
+        _reject(
+            err,
+            "Session request validation failed.",
+            "Check the create arguments and retry.",
             mode,
-            f"[bold red]Error: {escape(str(err))}[/bold red]",
         )
 
     if request.private:

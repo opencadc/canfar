@@ -1,23 +1,15 @@
 """HTTPX2 authentication hooks for automatic OIDC token refresh.
 
-This module provides httpx2 event hooks that automatically handle authentication
-expiry and refresh for different authentication modes:
-
-- **X509 Mode**: Requires explicit interactive login when certificates expire
-- **OIDC Mode**: Automatically refreshes access tokens using refresh tokens
-- **User-provided credentials**: Bypasses automatic refresh
-
-``HTTPClient`` installs these hooks on the httpx2 clients it builds.
-
-Note:
-    The hooks modify the request before it's sent, updating headers and
-    authentication credentials as needed. They also save updated configuration
-    to disk when credentials are refreshed.
+``HTTPClient`` installs these request hooks when it uses a saved OIDC record.
+They refresh an expired access token, save it to the configuration file, and
+send it with this request and the ones that follow. X.509 certificates need an
+interactive login instead, and runtime credentials are never refreshed.
 """
 
 from __future__ import annotations
 
 import logging
+from contextlib import contextmanager
 from typing import TYPE_CHECKING
 
 from canfar.auth import oidc
@@ -25,10 +17,9 @@ from canfar.exceptions.context import AuthRequiredError
 from canfar.models.auth import OIDCCredential
 
 if TYPE_CHECKING:
-    from collections.abc import Awaitable, Callable, MutableMapping
+    from collections.abc import Awaitable, Callable, Generator
 
-    from httpx2 import Request
-    from pydantic import SecretStr
+    from httpx2 import AsyncClient, Client, Request
 
     from canfar.client import HTTPClient
 
@@ -44,8 +35,8 @@ RefreshParameters = tuple[str, str, str, str]
 
 def _refresh(
     client: HTTPClient,
-) -> tuple[OIDCCredential, RefreshParameters | None] | None:
-    """Resolve the saved OIDC record and prepare its refresh inputs.
+) -> tuple[OIDCCredential | None, RefreshParameters | None]:
+    """Return the saved OIDC record, with its refresh inputs when it needs them.
 
     Runtime credentials take precedence, so they skip refresh.
     """
@@ -54,7 +45,7 @@ def _refresh(
     )
     if not isinstance(credential, OIDCCredential):
         log.debug("Skipping auth refresh without a saved OIDC record.")
-        return None
+        return None, None
     if credential.access_usable:
         return credential, None
     parameters = oidc._refresh(credential)  # noqa: SLF001
@@ -68,109 +59,62 @@ def _refresh(
     return credential, parameters
 
 
-def _apply_access_header(
-    token: SecretStr,
-    httpx_client_headers: MutableMapping[str, str],
+@contextmanager
+def _refresh_errors(credential: OIDCCredential) -> Generator[None, None, None]:
+    """Report a failed refresh without Identity Provider details."""
+    try:
+        yield
+    except oidc.ReauthenticationRequiredError as err:
+        raise AuthRequiredError(credential.idp, str(err)) from None
+    except (ValueError, OSError):
+        msg = "Failed to refresh OIDC token"
+        raise AuthenticationError(msg) from None
+
+
+def _authorize(
+    client: Client | AsyncClient,
     request: Request,
+    credential: OIDCCredential,
+    *,
+    refreshed: bool,
 ) -> None:
-    """Apply one access token to the active client and outgoing request."""
-    header = f"Bearer {token.get_secret_value()}"
-    httpx_client_headers["Authorization"] = header
-    request.headers["Authorization"] = header
+    """Send the current access token with this request and the ones that follow."""
+    if credential.token.access is not None:
+        header = f"Bearer {credential.token.access.get_secret_value()}"
+        client.headers["Authorization"] = request.headers["Authorization"] = header
+    if refreshed:
+        log.info("OIDC Access Token Refreshed.")
+    else:
+        log.debug("Skipping auth refresh, access token is not expired.")
 
 
 def refresh(client: HTTPClient) -> Callable[[Request], None]:
-    """Create an authentication refresh hook for httpx2 clients.
-
-    Args:
-        client (HTTPClient): The HTTPClient instance.
-
-    Returns:
-        Callable[[httpx2.Request], None]: The auth hook function.
-    """
+    """Create the synchronous token refresh hook for ``client``."""
 
     def hook(request: Request) -> None:
-        """Synchronous refresh hook for httpx2 clients.
-
-        Args:
-            request (httpx2.Request): The outgoing HTTP request.
-        """
-        prepared = _refresh(client)
-        if prepared is None:
+        credential, parameters = _refresh(client)
+        if credential is None:
             return
-        credential, parameters = prepared
-        if parameters is None:
-            if credential.token.access is not None:
-                _apply_access_header(
-                    credential.token.access,
-                    client.client.headers,
-                    request,
+        if parameters is not None:
+            with _refresh_errors(credential):
+                token = oidc.sync_refresh(*parameters)
+                credential = oidc._persist(  # noqa: SLF001
+                    client.config, credential, token
                 )
-            log.debug("Skipping auth refresh, access token is not expired.")
-            return
-        token_url, identity, client_secret, refresh_token = parameters
-
-        try:
-            log.debug("Starting synchronous OIDC token refresh.")
-            token = oidc.sync_refresh(
-                url=token_url,
-                identity=identity,
-                secret=client_secret,
-                token=refresh_token,
-            )
-            log.debug("Synchronous OIDC token refresh successful.")
-            updated = oidc._persist(  # noqa: SLF001
-                client.config, credential, token
-            )
-            log.debug("Authentication refreshed and configuration saved.")
-
-            assert updated.token.access is not None
-            _apply_access_header(updated.token.access, client.client.headers, request)
-            log.debug("HTTP request headers updated with new token.")
-            log.info("OIDC Access Token Refreshed.")
-
-        except oidc.ReauthenticationRequiredError as err:
-            raise AuthRequiredError(credential.idp, str(err)) from None
-        except (ValueError, OSError):
-            msg = "Failed to refresh OIDC token"
-            raise AuthenticationError(msg) from None
+        refreshed = parameters is not None
+        _authorize(client.client, request, credential, refreshed=refreshed)
 
     return hook
 
 
 def arefresh(client: HTTPClient) -> Callable[[Request], Awaitable[None]]:
-    """Create an asynchronous authentication refresh hook for httpx2 clients.
-
-    Args:
-        client (HTTPClient): The HTTPClient instance.
-
-    Returns:
-        Callable[[httpx2.Request], Awaitable[None]]: The async auth hook.
-    """
+    """Create the asynchronous token refresh hook for ``client``."""
 
     async def ahook(request: Request) -> None:
-        """Asynchronous refresh hook for httpx2 clients.
-
-        Args:
-            request (httpx2.Request): The outgoing HTTP request.
-        """
         previous = client.authentication_record
-        if isinstance(previous, OIDCCredential) and previous.expired:
-            log.debug("Starting asynchronous OIDC token refresh.")
         credential = await client._refresh_oidc()  # noqa: SLF001
-        if credential is None:
-            return
-        if credential.token.access is not None:
-            _apply_access_header(
-                credential.token.access,
-                client.asynclient.headers,
-                request,
-            )
-        if credential == previous:
-            log.debug("Skipping auth refresh, access token is not expired.")
-            return
-        log.debug("Asynchronous OIDC token refresh successful.")
-        log.debug("HTTP request headers updated with new token.")
-        log.info("OIDC Access Token Refreshed.")
+        if credential is not None:
+            refreshed = credential != previous
+            _authorize(client.asynclient, request, credential, refreshed=refreshed)
 
     return ahook

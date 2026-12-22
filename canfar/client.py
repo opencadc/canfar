@@ -190,11 +190,7 @@ class HTTPClient(BaseSettings):
 
     @property
     def client(self) -> Client:
-        """Get the synchronous HTTPX2 Client.
-
-        Returns:
-            Client: The synchronous HTTPX2 client.
-        """
+        """Get the synchronous HTTPX2 Client."""
         if not self._client:
             self._client = Client(**self._client_options(asynchronous=False))
             log.debug("Synchronous HTTPX2 client created")
@@ -216,29 +212,17 @@ class HTTPClient(BaseSettings):
     @property
     def authentication_record(self) -> AuthenticationCredential | None:
         """Return this client's selected usable Authentication Record, if any."""
-        idp = (
-            self.config.active.authentication
-            if self.authentication_idp is None
-            else self.authentication_idp
-        )
-        try:
-            credential = self.config.authentication[idp]
-        except KeyError:
-            return None
+        idp = self.authentication_idp
+        if idp is None:
+            idp = self.config.active.authentication
+        credential = self.config.authentication.get(idp)
         if isinstance(credential, X509Credential) and credential.path is None:
             return None
         return credential
 
     @model_validator(mode="after")
     def _validate(self) -> Self:
-        """Configure the client based on the provided settings.
-
-        Raises:
-            ValueError: If the configuration is invalid.
-
-        Returns:
-            Self: The configured client.
-        """
+        """Settle which runtime credential is used, and check that it can be."""
         if _has_runtime_token(self.token) and self.certificate is not None:
             log.warning("Both runtime token and certificate values provided.")
             log.warning("Runtime token takes precedence over certificate.")
@@ -251,10 +235,8 @@ class HTTPClient(BaseSettings):
 
         if self.certificate is not None:
             info = x509.inspect(self.certificate)
-            expiry = datetime.fromtimestamp(info["expiry"], tz=UTC).isoformat()
-            msg = f"{self.certificate} valid till {expiry}"
-            log.debug(msg)
-
+            until = datetime.fromtimestamp(info["expiry"], tz=UTC).isoformat()
+            log.debug("%s valid till %s", self.certificate, until)
         return self
 
     def _uses_x509(self) -> bool:
@@ -267,10 +249,30 @@ class HTTPClient(BaseSettings):
     def _client_options(self, *, asynchronous: bool) -> dict[str, Any]:
         """Return the keyword arguments for a sync or async HTTPX2 client."""
         credential = self._resolved_authentication_record()
-        return {
-            **self._get_client_kwargs(asynchronous, credential=credential),
-            "headers": self._get_http_headers(credential=credential),
+        options: dict[str, Any] = {
+            # Queued bulk requests wait for a connection without timing out locally.
+            "timeout": Timeout(self.timeout, pool=None)
+            if asynchronous
+            else Timeout(self.timeout),
+            "event_hooks": self._event_hooks(asynchronous, credential),
+            "base_url": self._get_base_url(),
+            "headers": self._http_headers(credential),
         }
+        if self.transport is not None:
+            options["transport"] = self._unclosable_transport(asynchronous)
+        elif asynchronous:
+            options["limits"] = Limits(
+                max_connections=self.concurrency,
+                max_keepalive_connections=self.concurrency // 4,
+            )
+        if _has_runtime_token(self.token):
+            return options
+        if self.certificate is not None:
+            log.debug("Creating runtime SSL context with: %s", self.certificate)
+            options["verify"] = self._get_ssl_context(self.certificate)
+        elif isinstance(credential, X509Credential):
+            options["verify"] = self._saved_ssl_context(credential)
+        return options
 
     def _resolved_authentication_record(self) -> AuthenticationCredential | None:
         """Resolve saved Authentication Record once for client construction."""
@@ -291,24 +293,14 @@ class HTTPClient(BaseSettings):
     async def _refresh_oidc(self) -> OIDCCredential | None:
         """Resolve and refresh the canonical saved OIDC record under one lock."""
         async with self._refresh_lock:
-            prepared = auth._refresh(self)  # noqa: SLF001
-            if prepared is None:
-                return None
-            credential, parameters = prepared
-            if parameters is None:
+            credential, parameters = auth._refresh(self)  # noqa: SLF001
+            if credential is None or parameters is None:
                 return credential
-            try:
+            with auth._refresh_errors(credential):  # noqa: SLF001
                 refreshed = await oidc.refresh(*parameters)
                 return oidc._persist(  # noqa: SLF001
-                    self.config,
-                    credential,
-                    refreshed,
+                    self.config, credential, refreshed
                 )
-            except oidc.ReauthenticationRequiredError as err:
-                raise AuthRequiredError(credential.idp, str(err)) from None
-            except (ValueError, OSError):
-                msg = "Failed to refresh OIDC token"
-                raise auth.AuthenticationError(msg) from None
 
     @classmethod
     def build(
@@ -347,11 +339,7 @@ class HTTPClient(BaseSettings):
         )
 
     async def _materialize_credentials(self) -> RuntimeCredential:
-        """Return one literal token or validated certificate path.
-
-        Returns:
-            RuntimeCredential: Exactly one of a bearer token or a certificate.
-        """
+        """Return one literal token or validated certificate path."""
         if _has_runtime_token(self.token):
             assert self.token is not None
             return RuntimeCredential(token=self.token.get_secret_value())
@@ -360,30 +348,17 @@ class HTTPClient(BaseSettings):
 
         credential = self.authentication_record
         if isinstance(credential, X509Credential):
-            if credential.path is None:
-                raise ValueError
-            return RuntimeCredential(
-                certificate=str(x509.inspect(credential.path)["path"])
-            )
-        if not isinstance(credential, OIDCCredential):
-            raise TypeError
-
+            assert credential.path is not None
+            certificate = x509.inspect(credential.path)["path"]
+            return RuntimeCredential(certificate=str(certificate))
         credential = await self._refresh_oidc()
-        if credential is None:
-            raise ValueError
-        if credential.token.access is None:
-            raise ValueError
-        token = credential.token.access.get_secret_value()
-        if not token:
-            raise ValueError
-        return RuntimeCredential(token=token)
+        if credential is None or credential.token.access is None:
+            msg = "No saved credential to materialize."
+            raise ValueError(msg)
+        return RuntimeCredential(token=credential.token.access.get_secret_value())
 
     def _get_base_url(self) -> URL:
-        """Get the base URL for the client.
-
-        Returns:
-            URL: The base URL for the client.
-        """
+        """Return the runtime URL, or else the active Server's versioned URL."""
         if self.url:
             return URL(str(self.url))
         name = self.config.active.server
@@ -399,168 +374,81 @@ class HTTPClient(BaseSettings):
             raise ValueError(msg)
         return URL(f"{server.url}/{server.version}")
 
-    def _configured_transport(
-        self, *, asynchronous: bool
-    ) -> BaseTransport | AsyncBaseTransport | None:
-        """Resolve and validate caller-injected transport for sync or async client."""
-        if self.transport is None:
-            return None
-        if asynchronous:
-            if not isinstance(self.transport, AsyncBaseTransport):
-                msg = (
-                    "Async client requires an AsyncBaseTransport; "
-                    f"got {type(self.transport).__name__}"
-                )
-                raise TypeError(msg)
+    def _unclosable_transport(
+        self, asynchronous: bool
+    ) -> BaseTransport | AsyncBaseTransport:
+        """Wrap the caller's transport after checking that it fits the client."""
+        if asynchronous and isinstance(self.transport, AsyncBaseTransport):
             return _UnclosableAsyncTransport(self.transport)
-        if not isinstance(self.transport, BaseTransport):
-            msg = (
-                "Sync client requires a BaseTransport; "
-                f"got {type(self.transport).__name__}"
-            )
-            raise TypeError(msg)
-        return _UnclosableTransport(self.transport)
+        if not asynchronous and isinstance(self.transport, BaseTransport):
+            return _UnclosableTransport(self.transport)
+        needs = (
+            "Async client requires an AsyncBaseTransport"
+            if asynchronous
+            else "Sync client requires a BaseTransport"
+        )
+        msg = f"{needs}; got {type(self.transport).__name__}"
+        raise TypeError(msg)
 
-    def _get_client_kwargs(
-        self,
-        asynchronous: bool,
-        *,
-        credential: AuthenticationCredential | None,
-    ) -> dict[str, Any]:
-        """Get the keyword arguments for creating an HTTPX2 client.
+    def _saved_ssl_context(self, credential: X509Credential) -> ssl.SSLContext:
+        """Load a saved certificate, naming its IDP when it cannot be used."""
+        assert credential.path is not None
+        try:
+            x509.valid(credential.path)
+            return self._get_ssl_context(credential.path)
+        except FileNotFoundError as err:
+            reason = "X.509 certificate has not been issued."
+            raise AuthRequiredError(credential.idp, reason) from err
+        except (OSError, ValueError) as err:
+            reason = "X.509 certificate cannot be used."
+            raise AuthContextError(credential.idp, reason) from err
 
-        Args:
-            asynchronous (bool): Whether the client is asynchronous.
-            credential: Pre-resolved Authentication Record for this client build.
-
-        Returns:
-            dict[str, Any]: Keyword arguments for creating an HTTPX2 client.
-        """
-        kwargs: dict[str, Any] = {
-            "timeout": Timeout(self.timeout),
-            "event_hooks": self._get_event_hooks(
-                asynchronous=asynchronous,
-                credential=credential,
-            ),
-            "base_url": self._get_base_url(),
-        }
-        if asynchronous:
-            # Queued bulk requests wait for a connection without timing out locally.
-            kwargs["timeout"] = Timeout(self.timeout, pool=None)
-            if self.transport is None:
-                kwargs["limits"] = Limits(
-                    max_connections=self.concurrency,
-                    max_keepalive_connections=self.concurrency // 4,
-                )
-
-        transport = self._configured_transport(asynchronous=asynchronous)
-        if transport is not None:
-            kwargs["transport"] = transport
-
-        if _has_runtime_token(self.token):
-            return kwargs
-
-        if self.certificate is not None:
-            log.debug("Creating runtime SSL context with: %s", self.certificate)
-            kwargs["verify"] = self._get_ssl_context(self.certificate)
-            return kwargs
-
-        if isinstance(credential, X509Credential):
-            if credential.path is None:
-                raise AuthRequiredError(
-                    credential.idp,
-                    "X.509 certificate path is missing.",
-                )
-            try:
-                x509.valid(credential.path)
-                kwargs["verify"] = self._get_ssl_context(credential.path)
-            except FileNotFoundError as err:
-                raise AuthRequiredError(
-                    credential.idp,
-                    "X.509 certificate has not been issued.",
-                ) from err
-            except (OSError, ValueError) as err:
-                raise AuthContextError(
-                    credential.idp,
-                    "X.509 certificate cannot be used.",
-                ) from err
-            return kwargs
-        return kwargs
-
-    def _get_event_hooks(
-        self,
-        *,
-        asynchronous: bool,
-        credential: AuthenticationCredential | None,
+    def _event_hooks(
+        self, asynchronous: bool, credential: AuthenticationCredential | None
     ) -> dict[str, list[Any]]:
         """Build native HTTPX2 hooks from the shared transport policy."""
-        catcher = errors.acatch if asynchronous else errors.catch
-        request_logger = debug.arequest if asynchronous else debug.request
-        response_logger = debug.aresponse if asynchronous else debug.response
-        request_hooks: list[Any] = []
+        request: list[Any] = []
+        if isinstance(credential, OIDCCredential):
+            request.append(auth.arefresh(self) if asynchronous else auth.refresh(self))
         if credential is not None:
-            if isinstance(credential, OIDCCredential):
-                request_hooks.append(
-                    auth.arefresh(self) if asynchronous else auth.refresh(self)
-                )
-            request_hooks.append(
-                expiry.acheck(self) if asynchronous else expiry.check(self)
-            )
-        request_hooks.append(request_logger)
-        response_hooks = [response_logger]
+            request.append(expiry.acheck(self) if asynchronous else expiry.check(self))
+        request.append(debug.arequest if asynchronous else debug.request)
+        response: list[Any] = [debug.aresponse if asynchronous else debug.response]
         if self.raise_http_errors:
-            response_hooks.append(catcher)
-        return {"request": request_hooks, "response": response_hooks}
+            response.append(errors.acatch if asynchronous else errors.catch)
+        return {"request": request, "response": response}
 
     def _get_ssl_context(self, source: Path) -> ssl.SSLContext:
-        """Get SSL context from certificate file.
-
-        Args:
-            source (Path): Path to the certificate file.
-
-        Returns:
-            ssl.SSLContext: SSL context.
-        """
-        certfile = source.as_posix()
+        """Return a TLS 1.2+ context presenting the certificate at ``source``."""
         ctx = ssl.create_default_context(ssl.Purpose.SERVER_AUTH)
         ctx.minimum_version = ssl.TLSVersion.TLSv1_2
-        ctx.load_cert_chain(certfile=certfile)
+        ctx.load_cert_chain(certfile=source.as_posix())
         return ctx
 
-    def _get_http_headers(
-        self,
-        *,
-        credential: AuthenticationCredential | None,
+    def _http_headers(
+        self, credential: AuthenticationCredential | None
     ) -> dict[str, str]:
-        """Generate HTTP headers for the client based on authentication mode.
-
-        Args:
-            credential: Pre-resolved Authentication Record for this client build.
-
-        Returns:
-            dict[str, str]: HTTP headers.
-        """
+        """Return the client headers for the credential that is in effect."""
         headers: dict[str, str] = {
             "Content-Type": "application/x-www-form-urlencoded",
             "Accept": "application/json",
             "Date": formatdate(usegmt=True),
             "User-Agent": f"python-canfar/{__version__}",
         }
-
-        if _has_runtime_token(self.token):
-            assert self.token is not None
-            headers["Authorization"] = f"Bearer {self.token.get_secret_value()}"
-            headers["X-Skaha-Authentication-Type"] = "RUNTIME-TOKEN"
+        token = self.token if _has_runtime_token(self.token) else None
+        if token is not None:
+            mode = "RUNTIME-TOKEN"
         elif self.certificate is not None:
-            headers["X-Skaha-Authentication-Type"] = "RUNTIME-X509"
+            mode = "RUNTIME-X509"
         elif isinstance(credential, OIDCCredential):
-            if credential.token.access is not None:
-                headers["Authorization"] = (
-                    f"Bearer {credential.token.access.get_secret_value()}"
-                )
-            headers["X-Skaha-Authentication-Type"] = "OIDC"
+            mode, token = "OIDC", credential.token.access
         elif isinstance(credential, X509Credential):
-            headers["X-Skaha-Authentication-Type"] = "X509"
+            mode = "X509"
+        else:
+            return headers
+        if token is not None:
+            headers["Authorization"] = f"Bearer {token.get_secret_value()}"
+        headers["X-Skaha-Authentication-Type"] = mode
         return headers
 
     def __enter__(self) -> Self:

@@ -10,7 +10,7 @@ from pydantic_settings.exceptions import SettingsError
 
 from canfar import CONFIG_PATH
 from canfar.cli import output
-from canfar.cli.machine import OutputOption, resolve_mode
+from canfar.cli.machine import OutputOption, begin
 from canfar.config.migration import ConfigResetRequiredError
 from canfar.errors import ErrorCode, StructuredError
 from canfar.models.config import Configuration
@@ -19,36 +19,28 @@ from canfar.utils.console import emit_cli_active_server_banner, get_console
 config: typer.Typer = typer.Typer()
 
 
-def _configuration_failure(error: Exception) -> StructuredError:
-    """Convert an expected persisted-configuration failure."""
-    if isinstance(error, ConfigResetRequiredError):
-        return output.boundary_failure(error)
-    return StructuredError(
-        code=ErrorCode.CONFIG_INVALID,
-        message=f"Configuration could not be loaded: {error}",
-        hint="Check the configuration file and retry.",
-    )
+def _load(mode: output.OutputMode) -> Configuration:
+    """Load the persisted configuration, or report why it cannot be read."""
+    try:
+        return Configuration()
+    except ConfigResetRequiredError as error:
+        output.fail(output.boundary_failure(error), mode)
+    except (OSError, SettingsError, ValueError, yaml.YAMLError) as error:
+        output.fail(
+            StructuredError(
+                code=ErrorCode.CONFIG_INVALID,
+                message=f"Configuration could not be loaded: {error}",
+                hint="Check the configuration file and retry.",
+            ),
+            mode,
+        )
 
 
 @config.command("show", help="Display client configuration")
-def show(
-    output_format: OutputOption = None,
-) -> None:
+def show(output_format: OutputOption = None) -> None:
     """Display client configuration."""
-    mode = resolve_mode(output_format)
-    if mode is output.OutputMode.HUMAN:
-        emit_cli_active_server_banner()
-    try:
-        cfg = Configuration()  # ty: ignore[missing-argument]
-    except (
-        ConfigResetRequiredError,
-        OSError,
-        SettingsError,
-        ValueError,
-        yaml.YAMLError,
-    ) as error:
-        output.fail(_configuration_failure(error), mode)
-
+    mode = begin(output_format)
+    cfg = _load(mode)
     if not CONFIG_PATH.exists():
         get_console(stderr=True).print(
             f"[yellow]{CONFIG_PATH} does not exist, showing defaults.[/yellow]"
@@ -59,12 +51,7 @@ def show(
 
     if CONFIG_PATH.exists():
         get_console().print(f"[dim]{CONFIG_PATH} discovered[/dim]")
-    get_console().print(
-        cfg.model_dump(
-            mode="python",
-            exclude_none=True,
-        )
-    )
+    get_console().print(cfg.model_dump(mode="python", exclude_none=True))
 
 
 def _format_value(value: object) -> str:
@@ -78,10 +65,7 @@ def _format_value(value: object) -> str:
 
 @config.command("get")
 def get(
-    key: str = typer.Argument(
-        ...,
-        help="Config key to get in dot notation.",
-    ),
+    key: str = typer.Argument(..., help="Config key to get in dot notation."),
     output_format: OutputOption = None,
 ) -> None:
     """Retrieve a config value.
@@ -90,20 +74,8 @@ def get(
     canfar config get active.server
     canfar config get servers.canfar.url
     """
-    mode = resolve_mode(output_format)
-    if mode is output.OutputMode.HUMAN:
-        emit_cli_active_server_banner()
-    try:
-        cfg = Configuration()  # ty: ignore[missing-argument]
-    except (
-        ConfigResetRequiredError,
-        OSError,
-        SettingsError,
-        ValueError,
-        yaml.YAMLError,
-    ) as err:
-        output.fail(_configuration_failure(err), mode)
-
+    mode = begin(output_format)
+    cfg = _load(mode)
     try:
         value = cfg.editor.get(key)
     except (AttributeError, KeyError, IndexError, TypeError, ValueError) as err:
@@ -116,10 +88,10 @@ def get(
             mode,
         )
 
-    if mode is not output.OutputMode.HUMAN:
+    if mode is output.OutputMode.HUMAN:
+        typer.echo(_format_value(value))
+    else:
         output.to_stdout(value, mode)
-        return
-    typer.echo(_format_value(value))
 
 
 @config.command("set")
@@ -134,10 +106,9 @@ def set_value(
     canfar config set servers.canfar.url https://ws-uv.canfar.net/skaha
     """
     emit_cli_active_server_banner()
-    cfg = Configuration()  # ty: ignore[missing-argument]
+    cfg = Configuration()
     try:
-        parsed = yaml.safe_load(value)
-        cfg.editor.set(key, parsed)
+        cfg.editor.set(key, yaml.safe_load(value))
         cfg.editor.save()
     except (AttributeError, KeyError, IndexError, TypeError, ValueError) as err:
         get_console(stderr=True).print(f"[bold red]Error:[/bold red] {err}")

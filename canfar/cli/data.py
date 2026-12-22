@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from itertools import takewhile
 from typing import TYPE_CHECKING, Any
 
 import typer
@@ -29,14 +30,7 @@ _LOCAL_HINT = (
 
 
 def group() -> TyperGroup:
-    """Build the released upstream application with CANFAR policy.
-
-    Each upstream command's help ends with the operand syntax and the
-    configured Storage Identifiers.
-
-    Returns:
-        TyperGroup: The upstream command group bound to configured sources.
-    """
+    """Build the released upstream application with CANFAR policy and help."""
     from fss_cli import App  # noqa: PLC0415
 
     from canfar.storage import _sources  # noqa: PLC0415
@@ -58,8 +52,8 @@ def _looks_local(argument: str) -> bool:
     """Return whether an operand looks like a bare path on this computer."""
     if argument.startswith(("/", "~", ".")):
         return True
-    head, _, _ = argument.partition("/")
-    return bool(head) and "/" in argument and ":" not in head
+    head, slash, _ = argument.partition("/")
+    return bool(slash) and ":" not in head
 
 
 class _DataGroup(TyperGroup):
@@ -93,9 +87,7 @@ class _DataGroup(TyperGroup):
             return super().invoke(ctx)
         except typer.Exit as exit_:
             arguments = ctx.meta.get(_DATA_ARGS_META_KEY, [])
-            operands = (
-                arguments[: arguments.index("--")] if "--" in arguments else arguments
-            )
+            operands = takewhile(lambda argument: argument != "--", arguments)
             if exit_.exit_code == 2 and any(map(_looks_local, operands)):
                 typer.echo(_LOCAL_HINT, err=True)
             raise

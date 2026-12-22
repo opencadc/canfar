@@ -14,15 +14,7 @@ def fetch_parameters(
     kind: Kind | None = None,
     status: Status | None = None,
 ) -> dict[str, Any]:
-    """Build query parameters for fetching sessions.
-
-    Args:
-        kind: Session kind filter (serialized as ``type``).
-        status: Session status filter.
-
-    Returns:
-        dict[str, Any]: Serialized fetch parameters with ``None`` fields omitted.
-    """
+    """Build query parameters for fetching sessions, without omitted filters."""
     return FetchRequest(kind=kind, status=status).model_dump(  # ty: ignore[unknown-argument]
         exclude_none=True, by_alias=True
     )
@@ -43,25 +35,6 @@ def create_request(  # noqa: PLR0917
     private: bool = False,
 ) -> CreateRequest:
     """Return the validated request for ``Session.create`` arguments.
-
-    Args:
-        name: Domain request or base session name. Names are suffixed per replica.
-        image: Container image reference when ``name`` is a string.
-        cores: CPU core count.
-        ram: RAM in gigabytes.
-        kind: Session kind.
-        gpu: GPU count (serialized as ``gpus``).
-        cmd: Container command (headless sessions only).
-        args: Container arguments (headless sessions only).
-        env: Additional environment variables.
-        replicas: Number of session replicas to create.
-        private: Set ``CreateRequest.private``. A saved credential is sent
-            when one exists. Otherwise ``CANFAR_REGISTRY__USERNAME`` and
-            ``CANFAR_REGISTRY__SECRET`` are sent. A private launch with neither
-            raises ``RegistryCredentialsRequired``.
-
-    Returns:
-        CreateRequest: ``name`` itself, or a request built from the scalars.
 
     Raises:
         TypeError: If ``image`` is missing for scalar arguments, or ``private``
@@ -91,14 +64,7 @@ def create_request(  # noqa: PLR0917
 
 
 def create_parameters(specification: CreateRequest) -> list[list[tuple[str, Any]]]:
-    """Build form-encoded payloads for creating one or more sessions.
-
-    Args:
-        specification: Validated request. Names are suffixed per replica.
-
-    Returns:
-        list[list[tuple[str, Any]]]: One tuple payload per replica.
-    """
+    """Build one form-encoded payload per replica, each with its own name suffix."""
     data: dict[str, Any] = specification.model_dump(exclude_none=True, by_alias=True)
     environment = data.pop("env", {})
     payloads: list[list[tuple[str, Any]]] = []

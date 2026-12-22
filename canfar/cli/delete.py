@@ -14,33 +14,20 @@ from canfar.utils.console import emit_cli_active_server_banner, get_console
 
 def delete_sessions(
     session_ids: Annotated[
-        list[str],
-        typer.Argument(help="One or more session IDs to delete."),
+        list[str], typer.Argument(help="One or more session IDs to delete.")
     ],
     force: Annotated[
-        bool,
-        typer.Option(
-            "--force",
-            "-f",
-            help="Force deletion without confirmation.",
-        ),
+        bool, typer.Option("--force", "-f", help="Force deletion without confirmation.")
     ] = False,
 ) -> None:
-    """Delete sessions by ID.
-
-    Examples:
-    canfar delete abc123
-    canfar delete abc123 def456
-    """
+    """Delete sessions by ID."""
     emit_cli_active_server_banner()
-    if force:
-        proceed: bool = True
-    else:
-        proceed = Confirm.ask(
-            f"Confirm deletion of {len(session_ids)} session(s)?",
-            console=get_console(),
-            default=False,
-        )
+    if not force and not Confirm.ask(
+        f"Confirm deletion of {len(session_ids)} session(s)?",
+        console=get_console(),
+        default=False,
+    ):
+        return
 
     async def _delete() -> None:
         """Delete the requested sessions from the science platform server."""
@@ -56,5 +43,4 @@ def delete_sessions(
                     f"[bold red]Error during deletion: {err}[/bold red]"
                 )
 
-    if proceed:
-        asyncio.run(_delete())
+    asyncio.run(_delete())

@@ -1,98 +1,150 @@
-"""Request and failure helpers shared by the Session clients."""
+"""Requests and failure policy shared by the Session clients."""
 
 from __future__ import annotations
 
 import logging
 import re
-from typing import TYPE_CHECKING, Any, Literal, TypeVar
+from typing import TYPE_CHECKING, Any, Literal
+
+from httpx2 import HTTPError
 
 from canfar.exceptions.context import AuthContextError, AuthExpiredError
 from canfar.exceptions.session import RegistryCredentialsRequired, SessionRequestError
 from canfar.hooks.httpx.auth import AuthenticationError
+from canfar.utils import build
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping
-
-    from httpx2 import HTTPError, Response
+    from collections.abc import Iterable, Mapping
 
     from canfar.models.config import Configuration
     from canfar.models.session import CreateRequest
 
 log = logging.getLogger("canfar.sessions")
-_Result = TypeVar("_Result")
+
+_Errors = Literal["ignore", "raise"]
+_Key = str | int  # A Session ID, or a 1-based replica number.
+_Request = tuple[_Key, dict[str, Any]]  # The arguments for one httpx2 request.
+_Reply = tuple[_Key, Any]  # The parsed reply, or the exception raised instead.
 
 
-def _raise_authentication_failure(result: object) -> None:
-    """Re-raise ``result`` when it is an Authentication failure."""
-    if isinstance(result, AuthContextError | AuthExpiredError | AuthenticationError):
-        raise result
+def _requests(
+    ids: str | list[str], method: str = "GET", **params: str
+) -> list[_Request]:
+    """Describe one request for each Session identifier, in order."""
+    request = {"method": method, "params": params or None}
+    return [
+        (value, {"url": f"session/{value}", **request})
+        for value in ([ids] if isinstance(ids, str) else ids)
+    ]
 
 
-def _task_result(
-    operation: str,
-    context: object,
-    result: _Result | Exception,
-) -> _Result | None:
-    """Return ``result``, or log it and return ``None`` when it is an exception."""
-    _raise_authentication_failure(result)
-    if isinstance(result, Exception):
-        log.error("%s: %s (%s)", operation, context, type(result).__name__)
-        return None
-    return result
+def _launches(config: Configuration, request: CreateRequest) -> list[_Request]:
+    """Describe one launch for each replica of ``request``."""
+    headers = registry_headers(config, request)
+    payloads = build.create_parameters(request)
+    log.debug("Creating %d %s session[s].", len(payloads), request.kind)
+    launch = {"method": "POST", "url": "session", "headers": headers}
+    return [(n, {**launch, "params": item}) for n, item in enumerate(payloads, start=1)]
 
 
-def _raise_failures(
-    operation: str,
-    errors: Literal["ignore", "raise"],
-    results: Any,
-    failures: dict[str | int, HTTPError],
-) -> None:
-    """Raise the collected request failures when the error policy is ``raise``."""
+def _raise_authentication_failure(reply: object) -> None:
+    """Re-raise ``reply`` when it is an Authentication failure."""
+    if isinstance(reply, AuthContextError | AuthExpiredError | AuthenticationError):
+        raise reply
+
+
+def _collect(
+    failure: str, replies: Iterable[_Reply]
+) -> tuple[list[_Reply], dict[_Key, HTTPError]]:
+    """Split replies into results and HTTP failures, logging every failure."""
+    results: list[_Reply] = []
+    failures: dict[_Key, HTTPError] = {}
+    for key, reply in replies:
+        _raise_authentication_failure(reply)
+        if isinstance(reply, HTTPError):
+            failures[key] = reply
+        if isinstance(reply, BaseException):
+            log.error(failure, key, type(reply).__name__)
+        else:
+            results.append((key, reply))
+    return results, failures
+
+
+def _finish(
+    operation: str, errors: _Errors, results: Any, failures: dict[_Key, HTTPError]
+) -> Any:
+    """Return ``results``, or raise the failures when the policy is ``raise``."""
+    log.debug("Session %s results: %s", operation, results)
     if errors == "raise" and failures:
         raise SessionRequestError(operation, results, failures)
+    return results
 
 
-def _destroy_failure(session_id: str, exc: BaseException | None = None) -> bool:
-    """Log a failed Session deletion and preserve the false result policy."""
-    msg = f"Failed to destroy session {session_id}"
-    if exc is not None:
-        msg += f": {exc}"
-    # Both callers invoke this from their HTTPError handler; keep traceback logging.
-    log.exception(msg)  # noqa: LOG004
-    return False
+def _info(replies: Iterable[_Reply], errors: _Errors) -> list[dict[str, Any]]:
+    """Return the record of every Session that replied."""
+    failure = "failed to fetch session info for: %s (%s)"
+    results, failures = _collect(failure, replies)
+    return _finish("info", errors, [record for _, record in results], failures)
 
 
-def _renew(session_id: str, exc: BaseException | None = None) -> bool:
-    """Log a failed Session renewal and preserve the false result policy."""
-    msg = f"Failed to renew session {session_id}"
-    if exc is not None:
-        msg += f": {exc}"
-    # Both callers invoke this from their HTTPError handler; keep traceback logging.
-    log.exception(msg)  # noqa: LOG004
-    return False
+def _created(replies: Iterable[_Reply], errors: _Errors, replicas: int) -> list[str]:
+    """Return the Session ID of every replica that launched."""
+    failure = f"Failed to create session: replica %s/{replicas} (%s)"
+    results, failures = _collect(failure, replies)
+    return _finish("create", errors, [value for _, value in results], failures)
 
 
-def _ids(value: str | list[str]) -> list[str]:
-    """Normalize one or many Session identifiers without changing their order."""
-    return [value] if isinstance(value, str) else value
+def _show(texts: Iterable[_Reply], header: str, body: str) -> None:
+    """Log each Session's text under its identifier."""
+    for key, text in texts:
+        log.info(header, key)
+        log.info(body, text)
 
 
-def _session_url(session_id: str) -> str:
-    """Build the endpoint path for one Session identifier."""
-    return f"session/{session_id}"
+def _logs(
+    replies: Iterable[_Reply], errors: _Errors, verbose: bool
+) -> dict[str, str] | None:
+    """Return logs by Session ID, or send them to the logger when verbose."""
+    results, failures = _collect("failed to fetch logs for session: %s (%s)", replies)
+    logs = dict(results)
+    if verbose:
+        _show(logs.items(), "Session ID: %s\n", "%s")
+    return _finish("logs", errors, None if verbose else logs, failures)
+
+
+def _events(
+    replies: Iterable[_Reply], errors: _Errors, verbose: bool, body: str = "%s"
+) -> list[dict[str, str]] | None:
+    """Return each Session's events, or send them to the logger when verbose."""
+    results, failures = _collect("Failed to fetch events for session: %s (%s)", replies)
+    if verbose:
+        _show(results, "Session ID: %s", body)
+    events = None if verbose else [{key: text} for key, text in results]
+    return _finish("events", errors, events, failures)
+
+
+def _confirm(
+    operation: str, replies: Iterable[_Reply], errors: _Errors
+) -> dict[str, bool]:
+    """Map each Session ID to whether its request succeeded."""
+    results: dict[_Key, bool] = {}
+    failures: dict[_Key, HTTPError] = {}
+    for key, reply in replies:
+        _raise_authentication_failure(reply)
+        if isinstance(reply, HTTPError):
+            message = "Failed to %s session %s: %s"
+            log.error(message, operation, key, reply, exc_info=reply)
+            results[key], failures[key] = False, reply
+        elif not isinstance(reply, BaseException):
+            results[key] = True
+    return _finish(operation, errors, results, failures)
 
 
 def registry_headers(config: Configuration, request: CreateRequest) -> dict[str, str]:
     """Return the headers each ``POST /session`` for ``request`` carries.
 
-    Args:
-        config: Configuration holding saved registry credentials.
-        request: Validated Session request.
-
-    Returns:
-        ``X-Skaha-Registry-Auth`` when the launch is private. A saved
-        credential for the image host is used. Otherwise
-        ``CANFAR_REGISTRY__USERNAME`` and ``CANFAR_REGISTRY__SECRET`` are used.
+    A private launch sends the saved credential for its image host, or else
+    ``CANFAR_REGISTRY__USERNAME`` and ``CANFAR_REGISTRY__SECRET``.
 
     Raises:
         RegistryCredentialsRequired: If a private launch has neither.
@@ -105,15 +157,9 @@ def registry_headers(config: Configuration, request: CreateRequest) -> dict[str,
     return {"X-Skaha-Registry-Auth": credential.header()}
 
 
-def _response_session_id(response: Response) -> str:
-    """Interpret a create response as a clean Session identifier."""
-    return response.text.rstrip("\r\n")
-
-
 def _session_name_pattern(selector: str) -> re.Pattern[str]:
     """Compile a regular expression or an anchored literal Session selector."""
-    meta = frozenset(".^$*+?{}[]()|")
-    if any(char in meta for char in selector):
+    if any(char in ".^$*+?{}[]()|" for char in selector):
         log.info("destroy_with using regex pattern: %s", selector)
         pattern = selector
     else:

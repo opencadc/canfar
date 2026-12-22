@@ -11,6 +11,7 @@ from httpx2 import HTTPError
 from rich.console import Console
 from rich.live import Live
 
+from canfar.cli import output
 from canfar.cli.discovery import REFRESH_PER_SECOND, DiscoveryGrid
 from canfar.cli.login_auth import authenticate_for_cli
 from canfar.cli.machine import maximum
@@ -111,18 +112,7 @@ def _login_flow(
     dev: bool = False,
     timeout: int = 10,
 ) -> None:
-    """Run the guided login flow for ``idp``.
-
-    Authenticates interactively, discovers servers and shows which ones
-    connected, selects a server, and atomically saves the active
-    Authentication and Server pair.
-
-    Args:
-        idp: Canonical Identity Provider key.
-        force: Obtain a new X.509 certificate even when the current one is valid.
-        dev: Include development registries and endpoints during server discovery.
-        timeout: HTTP timeout in seconds for login HTTP requests.
-    """
+    """Authenticate, discover servers, select one, and save the active pair."""
     idp_info = get_idp(idp)
     try:
         credential = authenticate_for_cli(idp_info, timeout=timeout, force=force)
@@ -133,31 +123,27 @@ def _login_flow(
         RuntimeError,
         HTTPError,
     ) as exc:
-        get_console(stderr=True).print(f"[bold red]{exc}[/bold red]")
-        raise typer.Exit(1) from exc
+        output.abort(exc)
 
-    config = Configuration()  # ty: ignore[missing-argument]
+    config = Configuration()
     config.editor.set(f"authentication.{credential.idp}", credential)
 
     try:
         servers = _discover_live(idp, config=config, dev=dev, timeout=timeout)
     except ServerDiscoveryError as exc:
-        console = get_console(stderr=True)
-        console.print(f"[bold red]{exc}[/bold red]")
         retry = _retry_command(idp, dev=dev, timeout=timeout)
-        if exc.code is ErrorCode.SERVER_DISCOVERY_FAILED and retry is not None:
-            console.print(
-                "Check your network connection, or if the registry is slow, run "
-                f"[bold]{retry}[/bold]"
-            )
-        raise typer.Exit(1) from exc
+        advice = (
+            "Check your network connection, or if the registry is slow, run "
+            f"[bold]{retry}[/bold]"
+        )
+        slow = exc.code is ErrorCode.SERVER_DISCOVERY_FAILED and retry is not None
+        output.abort(exc, advice if slow else None)
 
     selector = str(select_server(servers).uri)
     try:
         activate(idp, selector, config=config, dev=dev, timeout=timeout)
     except (ServerFetchError, ServerSelectorError) as exc:
-        get_console(stderr=True).print(f"[bold red]{exc}[/bold red]")
-        raise typer.Exit(1) from exc
+        output.abort(exc)
 
     get_console().print("[green]✓[/green] Login completed successfully")
 
@@ -194,7 +180,6 @@ def login_command(
     try:
         get_idp(selected_idp)
     except KeyError as exc:
-        get_console(stderr=True).print(f"[bold red]{exc}[/bold red]")
-        raise typer.Exit(1) from exc
+        output.abort(exc)
 
     _login_flow(selected_idp, force=force, dev=dev, timeout=timeout)

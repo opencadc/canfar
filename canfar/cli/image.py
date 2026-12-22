@@ -33,20 +33,8 @@ KIND_STYLES: dict[str, str] = {
 }
 
 
-def _split_server(image_id: str) -> tuple[str, str]:
-    server, _, remainder = image_id.partition("/")
-    if not remainder:
-        return "unknown", image_id
-    return server, remainder
-
-
-def _short_digest(digest: str | None) -> str:
-    if not digest:
-        return "unknown"
-    _, _, remainder = digest.partition(":")
-    if remainder:
-        digest = remainder
-    return digest[:12]
+def _short_digest(digest: str) -> str:
+    return (digest.partition(":")[2] or digest)[:12] or "unknown"
 
 
 def _sort_kinds(kinds: list[str]) -> list[str]:
@@ -59,8 +47,7 @@ def _format_kinds(kinds: list[str]) -> Text:
         return Text("unknown")
     text = Text()
     for kind in _sort_kinds(kinds):
-        style = KIND_STYLES.get(kind, "white on #dc322f")
-        text.append(f" {kind} ", style=style)
+        text.append(f" {kind} ", style=KIND_STYLES.get(kind, "white on #dc322f"))
         text.append(" ")
     return text
 
@@ -85,20 +72,16 @@ def ls(
         get_console(stderr=True).print("[yellow]No images found.[/yellow]")
         return
 
-    server, _ = _split_server(images[0].id)
+    server, _, name = images[0].id.partition("/")
     table = Table(
-        title=f"CANFAR Registry Server: {server}",
+        title=f"CANFAR Registry Server: {server if name else 'unknown'}",
         box=box.SIMPLE,
         header_style="bold cyan",
     )
     table.add_column("IMAGE", style="cyan")
     table.add_column("ID", style="magenta")
     table.add_column("KIND", style="green")
-
     for image in images:
-        _, image_id = _split_server(image.id)
-        short_digest = _short_digest(image.digest)
-        kinds = _format_kinds(image.types)
-        table.add_row(image_id, short_digest, kinds)
-
+        name = image.id.partition("/")[2] or image.id
+        table.add_row(name, _short_digest(image.digest), _format_kinds(image.types))
     get_console().print(table)

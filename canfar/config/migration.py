@@ -20,11 +20,8 @@ _SECRET_SECTIONS = ("authentication", "registries")
 class ConfigResetRequiredError(Exception):
     """Raised when this client cannot read an existing configuration file.
 
-    Attributes:
-        code: Stable dotted error code for automation.
-        message: ``CANFAR config error`` followed by one ``key = value`` line
-            per problem.
-        hint: Command that resets the file, then the next step.
+    The message lists one ``key = value`` line per problem, and the hint names
+    the command that resets the file.
     """
 
     def __init__(self, config_path: Path, problems: Iterable[str]) -> None:
@@ -42,15 +39,7 @@ class ConfigResetRequiredError(Exception):
     def from_validation(
         cls, config_path: Path, error: ValidationError
     ) -> ConfigResetRequiredError:
-        """Describe each invalid configuration field as ``key = value (reason)``.
-
-        Args:
-            config_path: Path to the YAML configuration file.
-            error: Validation error raised while loading ``Configuration``.
-
-        Returns:
-            Error listing every invalid field, with credential values hidden.
-        """
+        """Describe invalid fields as ``key = value (reason)``, hiding credentials."""
         problems = []
         for item in error.errors():
             loc = item["loc"]
@@ -91,14 +80,6 @@ UPGRADES: dict[int, Callable[[dict[str, Any]], dict[str, Any]]] = {
 def schema_version(config_path: Path, data: Any, current: int) -> int:
     """Return the version of a written document that this client can load.
 
-    Args:
-        config_path: Path to the YAML configuration file.
-        data: Parsed YAML document.
-        current: Schema version of ``Configuration``.
-
-    Returns:
-        ``current`` or an older version with an upgrade path to it.
-
     Raises:
         ConfigResetRequiredError: If the document is not a mapping or its
             version cannot be upgraded to ``current``.
@@ -121,13 +102,7 @@ def upgrade(
 ) -> dict[str, Any]:
     """Step ``data`` up to the defaults' version, then fill omitted defaults.
 
-    Args:
-        data: Written document at ``version``, changed in place.
-        version: Schema version of ``data``.
-        defaults: Current default document, including its ``version``.
-
-    Returns:
-        Document at the current version. User values win; nested mappings merge.
+    User values win; nested mappings merge. ``data`` is changed in place.
     """
     data.pop("version", None)
     for step in range(version, defaults["version"]):

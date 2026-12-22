@@ -33,8 +33,7 @@ registry = typer.Typer(
 )
 
 Host = Annotated[
-    str,
-    typer.Argument(help="Container Registry host, such as images.canfar.net."),
+    str, typer.Argument(help="Container Registry host, such as images.canfar.net.")
 ]
 
 
@@ -56,17 +55,9 @@ def _host(value: str) -> str:
 
 def _configuration(mode: output.OutputMode) -> Configuration:
     try:
-        return Configuration()  # ty: ignore[missing-argument]
+        return Configuration()
     except ConfigResetRequiredError as err:
         output.fail(output.boundary_failure(err), mode)
-
-
-def _read_secret(from_stdin: bool, interactive: bool) -> str:
-    if from_stdin:
-        return sys.stdin.readline().rstrip("\r\n")
-    if interactive:
-        return Prompt.ask("Secret", password=True, console=get_console())
-    return ""
 
 
 @registry.command("login")
@@ -97,7 +88,11 @@ def login_command(
         if not interactive:
             _invalid("A username is required.", "Pass --username.")
         username = Prompt.ask("Username", console=get_console())
-    secret = _read_secret(secret_stdin, interactive)
+    secret = ""
+    if secret_stdin:
+        secret = sys.stdin.readline().rstrip("\r\n")
+    elif interactive:
+        secret = Prompt.ask("Secret", password=True, console=get_console())
     if not secret:
         _invalid("A secret is required.", "Pipe it with --secret-stdin.")
     try:
@@ -150,8 +145,7 @@ def list_command(output_format: OutputOption = None) -> None:
         {"host": host, "username": credential.username, "source": "saved"}
         for host, credential in config.registries.items()
     ]
-    credential = env_credential()
-    if credential is not None:
+    if credential := env_credential():
         rows.append({"host": "*", "username": credential.username, "source": "env"})
     if mode is not output.OutputMode.HUMAN:
         output.to_stdout(rows, mode)

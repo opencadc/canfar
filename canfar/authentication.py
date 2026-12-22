@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import asyncio
 import sys
+from contextlib import contextmanager
+from copy import deepcopy
 from typing import TYPE_CHECKING, NoReturn
 
 from httpx2 import HTTPError
@@ -17,7 +19,6 @@ from canfar.models.auth import (
     AuthenticationCredential,
     AuthMode,
     DeviceAuthorization,
-    OIDCCredential,
     X509Credential,
 )
 from canfar.models.config import (
@@ -29,7 +30,7 @@ from canfar.models.config import (
 
 if TYPE_CHECKING:
     import builtins
-    from collections.abc import Mapping
+    from collections.abc import Generator, Mapping
 
 
 class AuthenticationError(Exception):
@@ -47,13 +48,11 @@ class AuthenticationError(Exception):
         super().__init__(self.error.message)
 
 
-_OIDC_DEVICE_LOGIN_ERRORS = (
-    PermissionError,
-    TimeoutError,
-    TypeError,
-    ValueError,
-    HTTPError,
-)
+def _fail(message: str, hint: str) -> NoReturn:
+    """Raise the structured error for an unusable Authentication selection."""
+    raise AuthenticationError(
+        {"code": ErrorCode.AUTHENTICATION_REQUIRED, "message": message, "hint": hint}
+    )
 
 
 def login(idp: str, force: bool = False) -> bool:
@@ -75,19 +74,13 @@ def login(idp: str, force: bool = False) -> bool:
         AuthenticationError: Credential or discovery failure.
     """
     idp_info = get_idp(idp)
-    config = Configuration()  # ty: ignore[missing-argument]
+    config = Configuration()
 
     if idp in config.authentication and not force:
         _print_status(f"Already authenticated for '{idp}'.")
         return True
 
-    credential = _authenticate(idp_info)
-    config.editor.set(f"authentication.{credential.idp}", credential)
-    _print_status(f"Discovering servers for '{idp}'.")
-    server_service.discover(idp, config=config, save=False)
-    config.editor.save()
-    _print_status(f"Authenticated for '{idp}'.")
-    return True
+    return _save_login(config, idp, _authenticate(idp_info))
 
 
 async def alogin(idp: str, force: bool = False) -> bool:
@@ -110,23 +103,24 @@ async def alogin(idp: str, force: bool = False) -> bool:
         AuthenticationError: Credential or discovery failure.
     """
     idp_info = get_idp(idp)
-    config = Configuration()  # ty: ignore[missing-argument]
+    config = Configuration()
 
     if idp in config.authentication and not force:
         _print_status(f"Already authenticated for '{idp}'.")
         return True
 
     credential = await _authenticate_async(idp_info)
-    editor = config.editor
-    editor.set(f"authentication.{credential.idp}", credential)
+    return await asyncio.to_thread(_save_login, config, idp, credential)
+
+
+def _save_login(
+    config: Configuration, idp: str, credential: AuthenticationCredential
+) -> bool:
+    """Discover the servers for ``idp`` and save them with its new credential."""
+    config.editor.set(f"authentication.{credential.idp}", credential)
     _print_status(f"Discovering servers for '{idp}'.")
-    await asyncio.to_thread(
-        server_service.discover,
-        idp,
-        config=config,
-        save=False,
-    )
-    await asyncio.to_thread(editor.save)
+    server_service.discover(idp, config=config, save=False)
+    config.editor.save()
     _print_status(f"Authenticated for '{idp}'.")
     return True
 
@@ -144,15 +138,12 @@ def use(idp: str) -> None:
         AuthenticationError: Saved authentication missing for ``idp``.
     """
     get_idp(idp)
-    config = Configuration()  # ty: ignore[missing-argument]
+    config = Configuration()
 
     if idp not in config.authentication:
-        raise AuthenticationError(
-            StructuredError(
-                code=ErrorCode.AUTHENTICATION_REQUIRED,
-                message=f"Authentication for IDP '{idp}' is not configured.",
-                hint="Run canfar.login() for this IDP before selecting it.",
-            )
+        _fail(
+            f"Authentication for IDP '{idp}' is not configured.",
+            "Run canfar.login() for this IDP before selecting it.",
         )
 
     server_service.activate_authentication(idp, config=config)
@@ -164,7 +155,7 @@ def list() -> builtins.list[Authentication]:  # noqa: A001
     Returns:
         Authentication records for configured IDPs. Order not guaranteed.
     """
-    config = Configuration()  # ty: ignore[missing-argument]
+    config = Configuration()
     return [
         _authentication_for_credential(config, cred)
         for cred in config.authentication.values()
@@ -183,27 +174,44 @@ def remove(idp: str, *, force: bool = False) -> None:
         AuthenticationError: Missing auth or active auth removed without force.
     """
     get_idp(idp)
-    config = Configuration()  # ty: ignore[missing-argument]
+    config = Configuration()
 
     if idp not in config.authentication:
-        raise AuthenticationError(
-            StructuredError(
-                code=ErrorCode.AUTHENTICATION_REQUIRED,
-                message=f"Authentication for IDP '{idp}' is not configured.",
-                hint="Nothing to remove for this IDP.",
-            )
+        _fail(
+            f"Authentication for IDP '{idp}' is not configured.",
+            "Nothing to remove for this IDP.",
         )
-
     if config.active.authentication == idp and not force:
-        raise AuthenticationError(
-            StructuredError(
-                code=ErrorCode.AUTHENTICATION_REQUIRED,
-                message=f"Cannot remove active authentication '{idp}' without --force.",
-                hint="Use --force or switch authentication before removing.",
-            )
+        _fail(
+            f"Cannot remove active authentication '{idp}' without --force.",
+            "Use --force or switch authentication before removing.",
         )
 
-    _remove_authentication(config, idp)
+    kept = {key: value for key, value in config.authentication.items() if key != idp}
+    if not kept:
+        _purge(config)
+        return
+    servers = {
+        name: server for name, server in config.servers.items() if server.idp != idp
+    }
+    active = config.active
+    updates: dict[str, object] = {
+        "servers": {
+            key: name
+            for key, name in active.servers.items()
+            if key != idp and name in servers
+        }
+    }
+    if active.authentication == idp:
+        updates["authentication"] = next(iter(kept))
+    if active.authentication == idp or active.server not in servers:
+        updates["server"] = None
+    config.editor._set_top_level(  # noqa: SLF001
+        active=active.model_copy(update=updates),
+        authentication=kept,
+        servers=servers,
+    )
+    config.editor.save()
 
 
 def purge(*, force: bool = False) -> None:
@@ -218,16 +226,21 @@ def purge(*, force: bool = False) -> None:
         AuthenticationError: ``force`` is false.
     """
     if not force:
-        raise AuthenticationError(
-            StructuredError(
-                code=ErrorCode.AUTHENTICATION_REQUIRED,
-                message="Authentication purge requires --force.",
-                hint="Re-run with --force to reset authentication and server state.",
-            )
+        _fail(
+            "Authentication purge requires --force.",
+            "Re-run with --force to reset authentication and server state.",
         )
+    _purge(Configuration())
 
-    config = Configuration()  # ty: ignore[missing-argument]
-    _purge_authentication(config)
+
+def _purge(config: Configuration) -> None:
+    """Reset Authentication and Server state while preserving other settings."""
+    config.editor._set_top_level(  # noqa: SLF001
+        active=deepcopy(default_active),
+        authentication=deepcopy(default_authentication),
+        servers=deepcopy(default_servers),
+    )
+    config.editor.save()
 
 
 def show() -> Authentication:
@@ -235,126 +248,73 @@ def show() -> Authentication:
 
     Returns:
         Active authentication record.
-
-    Raises:
-        AuthenticationError: Active authentication is not configured.
     """
-    config = Configuration()  # ty: ignore[missing-argument]
-    credential = config.authentication.get(config.active.authentication)
-    if credential is None:
-        raise AuthenticationError(
-            StructuredError(
-                code=ErrorCode.AUTHENTICATION_REQUIRED,
-                message=(
-                    f"Active authentication '{config.active.authentication}' "
-                    "is not configured."
-                ),
-                hint="Run canfar.login() to configure authentication.",
-            )
-        )
-
-    return _authentication_for_credential(config, credential)
-
-
-def _remove_authentication(config: Configuration, idp: str) -> None:
-    """Remove one Authentication Record and its associated Server state."""
-    authentication = dict(config.authentication)
-    authentication.pop(idp, None)
-    if not authentication:
-        _purge_authentication(config)
-        return
-
-    servers = {
-        name: server for name, server in config.servers.items() if server.idp != idp
-    }
-    selections = {
-        selected_idp: name
-        for selected_idp, name in config.active.servers.items()
-        if selected_idp != idp and name in servers
-    }
-    active = config.active.model_copy(update={"servers": selections})
-    if active.authentication == idp:
-        active = active.model_copy(
-            update={
-                "authentication": next(iter(authentication)),
-                "server": None,
-            },
-        )
-    elif active.server not in servers:
-        active = active.model_copy(update={"server": None})
-
-    editor = config.editor
-    editor._set_top_level(  # noqa: SLF001
-        active=active,
-        authentication=authentication,
-        servers=servers,
+    config = Configuration()
+    return _authentication_for_credential(
+        config, config.authentication[config.active.authentication]
     )
-    editor.save()
-
-
-def _purge_authentication(config: Configuration) -> None:
-    """Reset Authentication and Server state while preserving other settings."""
-    editor = config.editor
-    editor._set_top_level(  # noqa: SLF001
-        active=default_active.model_copy(deep=True),
-        authentication={
-            key: credential.model_copy(deep=True)
-            for key, credential in default_authentication.items()
-        },
-        servers={
-            name: server.model_copy(deep=True)
-            for name, server in default_servers.items()
-        },
-    )
-    editor.save()
 
 
 def _authentication_for_credential(
     config: Configuration,
     credential: AuthenticationCredential,
 ) -> Authentication:
-    idp_info = get_idp(credential.idp)
+    """Summarize one saved record, naming its server when both are active."""
     active = config.active.authentication == credential.idp
-    server_ref: str | None = None
-
-    if active and config.active.server is not None:
-        try:
-            server = config.servers[config.active.server]
-        except KeyError:
-            server_ref = config.active.server
-        else:
-            if server.idp == credential.idp:
-                server_ref = config.active.server
-
-    expiry = _credential_expiry(credential)
+    server = config.servers.get(config.active.server or "") if active else None
+    expiry = (
+        credential.expiry
+        if isinstance(credential, X509Credential)
+        else credential.expiry.access
+    )
     return Authentication(
         idp=credential.idp,
-        name=idp_info.name,
+        name=get_idp(credential.idp).name,
         mode=credential.mode,
-        expiry=expiry,
+        expiry=expiry or None,
         active=active,
-        server=server_ref,
+        server=server.name if server and server.idp == credential.idp else None,
     )
 
 
-def _credential_expiry(credential: AuthenticationCredential) -> float | None:
-    if credential.mode == "x509":
-        return credential.expiry or None
-    access_expiry = credential.expiry.access
-    return access_expiry or None
+def _authenticate(info: IdpInfo) -> AuthenticationCredential:
+    """Acquire one Authentication Record with native sync I/O."""
+    if info.auth_mode == "x509":
+        return _authenticate_x509(info.key)
+    credential = oidc.credential_from_idp(info)
+    with _device_login_errors():
+        return oidc.sync_authenticate_credential(
+            credential,
+            expected_issuer=str(info.oidc_issuer),
+            on_challenge=_print_device_challenge,
+        )
 
 
-def _authenticate(idp_info: IdpInfo) -> AuthenticationCredential:
-    if idp_info.auth_mode == "x509":
-        return _authenticate_x509(idp_info.key)
-    return _authenticate_oidc(idp_info)
-
-
-async def _authenticate_async(idp_info: IdpInfo) -> AuthenticationCredential:
+async def _authenticate_async(info: IdpInfo) -> AuthenticationCredential:
     """Acquire one Authentication Record without blocking an event loop."""
-    if idp_info.auth_mode == "x509":
-        return await asyncio.to_thread(_authenticate_x509, idp_info.key)
-    return await _authenticate_oidc_async(idp_info)
+    if info.auth_mode == "x509":
+        return await asyncio.to_thread(_authenticate_x509, info.key)
+    credential = oidc.credential_from_idp(info)
+    with _device_login_errors():
+        return await oidc.authenticate_credential(
+            credential,
+            expected_issuer=str(info.oidc_issuer),
+            on_challenge=_print_device_challenge,
+        )
+
+
+@contextmanager
+def _device_login_errors() -> Generator[None, None, None]:
+    """Translate an OIDC device-login failure into a structured error."""
+    try:
+        yield
+    except (PermissionError, TimeoutError, TypeError, ValueError, HTTPError) as exc:
+        error = {
+            "code": ErrorCode.AUTHENTICATION_CREDENTIAL_MISSING,
+            "message": f"OIDC authentication failed: {exc}",
+            "hint": "Complete the device authorization before it expires.",
+        }
+        raise AuthenticationError(error) from exc
 
 
 def _authenticate_x509(idp: str) -> X509Credential:
@@ -363,13 +323,12 @@ def _authenticate_x509(idp: str) -> X509Credential:
     try:
         info = x509.inspect()
     except (FileNotFoundError, ValueError) as exc:
-        raise AuthenticationError(
-            StructuredError(
-                code=ErrorCode.AUTHENTICATION_CREDENTIAL_MISSING,
-                message=f"No usable X509 credential found for IDP '{idp}'.",
-                hint="Obtain a certificate before calling canfar.login().",
-            )
-        ) from exc
+        error = {
+            "code": ErrorCode.AUTHENTICATION_CREDENTIAL_MISSING,
+            "message": f"No usable X509 credential found for IDP '{idp}'.",
+            "hint": "Obtain a certificate before calling canfar.login().",
+        }
+        raise AuthenticationError(error) from exc
 
     return X509Credential(
         idp=idp,
@@ -393,45 +352,7 @@ def _print_device_challenge(challenge: DeviceAuthorization) -> None:
         )
     lines.append(f"Device code: {challenge.user_code.get_secret_value()}")
     lines.append("Waiting for approval.")
-    sys.stdout.write("\n".join(lines) + "\n")
-    sys.stdout.flush()
-
-
-def _raise_oidc_authentication_error(exc: Exception) -> NoReturn:
-    """Translate an OIDC device-login failure into a structured error."""
-    raise AuthenticationError(
-        StructuredError(
-            code=ErrorCode.AUTHENTICATION_CREDENTIAL_MISSING,
-            message=f"OIDC authentication failed: {exc}",
-            hint="Complete the device authorization before it expires.",
-        )
-    ) from exc
-
-
-def _authenticate_oidc(info: IdpInfo) -> OIDCCredential:
-    """Acquire one OIDC Authentication Record with native sync I/O."""
-    credential = oidc.credential_from_idp(info)
-    try:
-        return oidc.sync_authenticate_credential(
-            credential,
-            expected_issuer=str(info.oidc_issuer),
-            on_challenge=_print_device_challenge,
-        )
-    except _OIDC_DEVICE_LOGIN_ERRORS as exc:
-        return _raise_oidc_authentication_error(exc)
-
-
-async def _authenticate_oidc_async(info: IdpInfo) -> OIDCCredential:
-    """Acquire one OIDC Authentication Record with native async I/O."""
-    credential = oidc.credential_from_idp(info)
-    try:
-        return await oidc.authenticate_credential(
-            credential,
-            expected_issuer=str(info.oidc_issuer),
-            on_challenge=_print_device_challenge,
-        )
-    except _OIDC_DEVICE_LOGIN_ERRORS as exc:
-        return _raise_oidc_authentication_error(exc)
+    _print_status("\n".join(lines))
 
 
 __all__ = [

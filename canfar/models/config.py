@@ -7,7 +7,7 @@ import logging
 import re
 import sys
 from pathlib import Path
-from typing import TYPE_CHECKING, Annotated, Any, Literal
+from typing import TYPE_CHECKING, Any, Literal
 
 import yaml
 from pydantic import (
@@ -50,8 +50,6 @@ from canfar.models.registry import (
 log = logging.getLogger(__name__)
 
 _CADC_URI = AnyUrl("ivo://cadc.nrc.ca/skaha")
-_CONFIG_KEY_PATTERN = re.compile(r"^[A-Za-z][A-Za-z0-9_-]*$")
-_SERVER_NAME_PATTERN = _CONFIG_KEY_PATTERN
 
 default_active = ActiveConfig(
     authentication="cadc",
@@ -85,6 +83,14 @@ default_servers: dict[str, Server] = {
         },
     ),
 }
+
+
+def _check_key(label: str, key: str) -> None:
+    """Reject a mapping key that environment variables or dotted paths cannot name."""
+    pattern = "^[A-Za-z][A-Za-z0-9_-]*$"
+    if not re.match(pattern, key):
+        msg = f"Invalid {label} '{key}': must match {pattern}"
+        raise ValueError(msg)
 
 
 class ConsoleConfig(BaseModel):
@@ -136,27 +142,18 @@ class Configuration(BaseSettings):
         default=default_active,
         description="Active authentication and server selection.",
     )
-    authentication: Annotated[
-        dict[str, AuthenticationCredential],
-        Field(
-            default=default_authentication,
-            description="Saved authentication credentials keyed by IDP.",
-        ),
-    ]
-    servers: Annotated[
-        dict[str, Server],
-        Field(
-            default=default_servers,
-            description="Known science platform servers keyed by Server Name.",
-        ),
-    ]
-    registries: Annotated[
-        dict[RegistryHost, RegistryCredential],
-        Field(
-            default_factory=dict,
-            description="Saved Container Registry credentials keyed by host.",
-        ),
-    ]
+    authentication: dict[str, AuthenticationCredential] = Field(
+        default=default_authentication,
+        description="Saved authentication credentials keyed by IDP.",
+    )
+    servers: dict[str, Server] = Field(
+        default=default_servers,
+        description="Known science platform servers keyed by Server Name.",
+    )
+    registries: dict[RegistryHost, RegistryCredential] = Field(
+        default_factory=dict,
+        description="Saved Container Registry credentials keyed by host.",
+    )
     console: ConsoleConfig = Field(
         default_factory=ConsoleConfig,
         description="Kwargs forwarded to rich.console.Console.",
@@ -171,18 +168,7 @@ class Configuration(BaseSettings):
         dotenv_settings: PydanticBaseSettingsSource,  # noqa: ARG003
         file_secret_settings: PydanticBaseSettingsSource,
     ) -> tuple[PydanticBaseSettingsSource, ...]:
-        """Customize settings sources to automatically load from YAML config file.
-
-        Args:
-            settings_cls: The settings class being configured.
-            init_settings: Settings from init arguments.
-            env_settings: Settings from env variables.
-            dotenv_settings: Settings from .env files.
-            file_secret_settings: Settings from secrets.
-
-        Returns:
-            A tuple of settings sources ordered by precedence.
-        """
+        """Load the YAML file below init arguments and environment variables."""
         return (
             init_settings,
             _CanfarEnvSettingsSource(settings_cls),
@@ -192,30 +178,16 @@ class Configuration(BaseSettings):
 
     @classmethod
     def from_document(cls, data: dict[str, Any]) -> Configuration:
-        """Validate ``data`` alone, without environment or file settings.
-
-        Args:
-            data: Complete configuration document, changed in place.
-
-        Returns:
-            The validated configuration.
-        """
+        """Validate a complete document alone, without environment or file settings."""
         config = cls.model_construct()
         cls.__pydantic_validator__.validate_python(data, self_instance=config)
         return config
 
     def registry_credential(self, host: str) -> RegistryCredential | None:
-        """Return the credential to send to the Container Registry ``host``.
+        """Return the credential for the Container Registry ``host[:port]``, if any.
 
         A saved ``registries`` entry wins. Otherwise
         ``CANFAR_REGISTRY__USERNAME`` and ``CANFAR_REGISTRY__SECRET`` apply.
-        ``canfar registry login`` is what writes a credential to the file.
-
-        Args:
-            host: Container Registry ``host[:port]``.
-
-        Returns:
-            The credential for ``host``, or ``None`` when there is none.
         """
         if saved := self.registries.get(host):
             return saved
@@ -235,12 +207,7 @@ class Configuration(BaseSettings):
         updated: dict[str, Server] = {}
         server_by_identifier: dict[str, str] = {}
         for name, server in self.servers.items():
-            if not _SERVER_NAME_PATTERN.match(name):
-                msg = (
-                    f"Invalid server name '{name}': must match "
-                    r"^[A-Za-z][A-Za-z0-9_-]*$"
-                )
-                raise ValueError(msg)
+            _check_key("server name", name)
             for identifier in server.storage:
                 if previous_server_name := server_by_identifier.get(identifier):
                     msg = (
@@ -271,26 +238,14 @@ class Configuration(BaseSettings):
         """Inject dict keys into each credential and validate IDP keys."""
         updated: dict[str, AuthenticationCredential] = {}
         for idp, credential in self.authentication.items():
-            if not _CONFIG_KEY_PATTERN.match(idp):
-                msg = (
-                    f"Invalid IDP key '{idp}': must match "
-                    r"^[A-Za-z][A-Za-z0-9_-]*$"
-                )
-                raise ValueError(msg)
+            _check_key("IDP key", idp)
             updated[idp] = credential.model_copy(update={"idp": idp}, deep=True)
         self.authentication = updated
         return self
 
     @model_validator(mode="after")
     def _validate_active_references(self) -> Configuration:
-        """Validate active authentication and server exist in saved lists.
-
-        Raises:
-            ValueError: If active references are missing from saved records.
-
-        Returns:
-            The validated configuration.
-        """
+        """Validate active authentication and server exist in saved lists."""
         auth_idps = set(self.authentication)
         if self.active.authentication not in auth_idps:
             msg = (
@@ -361,12 +316,7 @@ class _CheckedYamlConfigSettingsSource(YamlConfigSettingsSource):
     an upgraded file is written here rather than in a model validator.
     """
 
-    def __init__(
-        self,
-        settings_cls: type[BaseSettings],
-        *,
-        yaml_file: Path,
-    ) -> None:
+    def __init__(self, settings_cls: type[BaseSettings], *, yaml_file: Path) -> None:
         self._config_path = yaml_file
         super().__init__(settings_cls, yaml_file=yaml_file)
 

@@ -58,37 +58,18 @@ async def fetch(
     *,
     development: bool = False,
 ) -> IVOARegistry:
-    """Fetch registry contents.
-
-    Args:
-        http: Shared discovery HTTP client.
-        url: Registry URL.
-        name: Common name for the registry.
-        development: Whether this source contains development records.
-
-    Returns:
-        IVOARegistry: Registry contents, or the error when the fetch failed.
-    """
+    """Fetch registry contents, or the error when that failed."""
+    registry = IVOARegistry(name=name, source=url, development=development, content="")
     try:
         start_time = time.time()
         response = await http.get(url)
         response.raise_for_status()
+        registry.content = response.text
         log.info("Fetched %s in %.2fs", name, time.time() - start_time)
     except HTTPError as error:
-        return IVOARegistry(
-            name=name,
-            source=url,
-            development=development,
-            content="",
-            success=False,
-            error=str(error),
-        )
-    return IVOARegistry(
-        name=name,
-        source=url,
-        development=development,
-        content=response.text,
-    )
+        registry.success = False
+        registry.error = str(error)
+    return registry
 
 
 def extract(
@@ -97,16 +78,7 @@ def extract(
     leaf: str | None,
     dev: bool = False,
 ) -> list[Server]:
-    """Extract Science Platform and preferred VOSpace registry records.
-
-    Args:
-        registry: Fetched registry contents.
-        leaf: Preferred VOSpace URI leaf for the Identity Provider.
-        dev: Keep development records.
-
-    Returns:
-        list[Server]: Science Platform (``skaha``) and ``leaf`` records.
-    """
+    """Extract Science Platform (``skaha``) and preferred VOSpace (``leaf``) records."""
     if not registry.success:
         return []
 
@@ -143,14 +115,12 @@ def extract(
 
 async def check(http: AsyncClient, endpoint: Server) -> Server:
     """Record the endpoint's ``HEAD`` status, or why no response arrived."""
+    endpoint.status = None
     try:
-        response = await http.head(endpoint.url)
-        endpoint.status = response.status_code
+        endpoint.status = (await http.head(endpoint.url)).status_code
     except TimeoutException:
-        endpoint.status = None
         endpoint.failure = "timeout"
     except HTTPError:
-        endpoint.status = None
         endpoint.failure = "unreachable"
     return endpoint
 

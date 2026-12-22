@@ -14,14 +14,14 @@ from rich import box
 from rich.table import Table
 
 from canfar.cli import output
-from canfar.cli.machine import OutputOption, resolve_mode
+from canfar.cli.machine import OutputOption, WarningsOption, begin
 from canfar.config.migration import ConfigResetRequiredError
 from canfar.exceptions.context import AuthContextError, AuthExpiredError
 from canfar.hooks.httpx.auth import AuthenticationError
 from canfar.models.session import FetchResponse
 from canfar.models.types import Kind, Status
 from canfar.sessions import AsyncSession
-from canfar.utils.console import emit_cli_active_server_banner, get_console
+from canfar.utils.console import get_console
 
 
 async def _fetch_sessions(
@@ -31,27 +31,6 @@ async def _fetch_sessions(
     """Fetch sessions at the external Science Platform boundary."""
     async with AsyncSession() as session:
         return await session.fetch(kind=kind, status=status)
-
-
-def _fetch_session_payloads(
-    kind: Kind | None,
-    status: Status | None,
-    mode: output.OutputMode,
-) -> list[dict[str, str]]:
-    """Fetch session payloads and map expected boundary failures."""
-    try:
-        return asyncio.run(_fetch_sessions(kind, status))
-    except (
-        ConfigResetRequiredError,
-        AuthExpiredError,
-        AuthContextError,
-        AuthenticationError,
-        HTTPError,
-    ) as err:
-        output.fail(
-            output.boundary_failure(err, transport_message="Unable to list sessions."),
-            mode,
-        )
 
 
 def _sanitize_sessions(
@@ -86,8 +65,7 @@ def _session_table(sessions: list[FetchResponse]) -> Table:
     for session in sessions:
         created = "unknown"
         if session.startTime:
-            uptime = datetime.now(UTC) - session.startTime
-            created = humanize.naturaldelta(uptime)
+            created = humanize.naturaldelta(datetime.now(UTC) - session.startTime)
         table.add_row(
             session.id,
             session.name or session.id,
@@ -99,36 +77,6 @@ def _session_table(sessions: list[FetchResponse]) -> Table:
     return table
 
 
-def _render_human_sessions(
-    sessions: list[FetchResponse],
-    anomalies: list[str],
-    *,
-    quiet: bool,
-    everything: bool,
-    debug: bool,
-) -> None:
-    """Render one human-mode view of the visible session sequence."""
-    if quiet:
-        for session in sessions:
-            get_console().print(session.id)
-        return
-
-    if not sessions and not everything:
-        get_console(stderr=True).print(
-            "[yellow]No pending or running sessions found.[/yellow]"
-        )
-        get_console(stderr=True).print(
-            "[dim]Use [italic]--all[/italic] to show all sessions.[/dim]"
-        )
-    else:
-        get_console().print(_session_table(sessions))
-
-    if anomalies and debug:
-        get_console(stderr=True).print("[yellow]Session Response Warnings:[/yellow]")
-        for message in dict.fromkeys(anomalies):
-            get_console(stderr=True).print(f"[dim]- {message}[/dim]")
-
-
 def show(
     everything: Annotated[
         bool,
@@ -137,8 +85,7 @@ def show(
         ),
     ] = False,
     quiet: Annotated[
-        bool,
-        typer.Option("--quiet", "-q", help="Only show session IDs."),
+        bool, typer.Option("--quiet", "-q", help="Only show session IDs.")
     ] = False,
     kind: Annotated[
         Kind | None,
@@ -158,20 +105,11 @@ def show(
             help="Filter by session status.",
         ),
     ] = None,
-    debug: Annotated[
-        bool,
-        typer.Option(
-            "--debug",
-            help="Show Session response warnings.",
-        ),
-    ] = False,
+    debug: WarningsOption = False,
     output_format: OutputOption = None,
 ) -> None:
     """Show sessions."""
-    mode = resolve_mode(output_format)
-    if mode is output.OutputMode.HUMAN:
-        emit_cli_active_server_banner()
-
+    mode = begin(output_format)
     if quiet and mode is not output.OutputMode.HUMAN:
         typer.echo(
             "Incompatible flags: --quiet is human-only and cannot be used with "
@@ -180,24 +118,39 @@ def show(
         )
         raise typer.Exit(output.OUTPUT_CONFLICT_EXIT_CODE)
 
-    sessions, anomalies = _sanitize_sessions(
-        _fetch_session_payloads(kind, status, mode)
-    )
-
+    try:
+        payloads = asyncio.run(_fetch_sessions(kind, status))
+    except (
+        ConfigResetRequiredError,
+        AuthExpiredError,
+        AuthContextError,
+        AuthenticationError,
+        HTTPError,
+    ) as err:
+        output.fail(
+            output.boundary_failure(err, transport_message="Unable to list sessions."),
+            mode,
+        )
+    sessions, anomalies = _sanitize_sessions(payloads)
     visible = [
-        instance
-        for instance in sessions
-        if everything or instance.status in ["Pending", "Running"]
+        session
+        for session in sessions
+        if everything or session.status in {"Pending", "Running"}
     ]
 
     if mode is not output.OutputMode.HUMAN:
         output.to_stdout(visible, mode)
         return
-
-    _render_human_sessions(
-        visible,
-        anomalies,
-        quiet=quiet,
-        everything=everything,
-        debug=debug,
-    )
+    if quiet:
+        for session in visible:
+            get_console().print(session.id)
+        return
+    if visible or everything:
+        get_console().print(_session_table(visible))
+    else:
+        get_console(stderr=True).print(
+            "[yellow]No pending or running sessions found.[/yellow]\n"
+            "[dim]Use [italic]--all[/italic] to show all sessions.[/dim]"
+        )
+    if anomalies and debug:
+        output.warnings(anomalies)

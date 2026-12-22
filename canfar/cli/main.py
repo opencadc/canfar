@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+import re
 import sys
 from dataclasses import dataclass, field
 from importlib import import_module
 from importlib.metadata import EntryPoint, entry_points
+from itertools import pairwise
 from pathlib import Path  # noqa: TC003 - Typer resolves callback annotations at runtime
 from typing import TYPE_CHECKING, Annotated, Any
 
@@ -38,24 +40,17 @@ if TYPE_CHECKING:
 _ROOT_CHILD_ARGS_META_KEY = "canfar.root_child_args"
 
 
+_MACHINE_OUTPUT = re.compile(r"(?:-o\n?|--output[\n=])(json|yaml)")
+
+
 def _leaf_output_mode(args: list[str]) -> output.OutputMode:
     """Infer a leaf output option before root setup has completed."""
-    for index, arg in enumerate(args):
+    for arg, following in pairwise([*args, ""]):
         if arg == "--":
             break
-        if arg in {"-o", "--output"} and index + 1 < len(args):
-            value = args[index + 1]
-            if value in {"json", "yaml"}:
-                return output.OutputMode(value)
-        if arg.startswith("--output=") and arg.removeprefix("--output=") in {
-            "json",
-            "yaml",
-        }:
-            return output.OutputMode(arg.removeprefix("--output="))
-        if arg.startswith("-o") and arg not in {"-o", "--output"}:
-            value = arg.removeprefix("-o")
-            if value in {"json", "yaml"}:
-                return output.OutputMode(value)
+        for option in (arg, f"{arg}\n{following}"):
+            if match := _MACHINE_OUTPUT.fullmatch(option):
+                return output.OutputMode(match[1])
     return output.OutputMode.HUMAN
 
 
@@ -122,10 +117,7 @@ class _LeafUsageCommand(TyperCommand):
 
     def get_usage(self, ctx: ClickContext) -> str:
         """Return the canonical usage line for a leaf with custom syntax."""
-        name = self.name or ""
-        if name in _LEAF_USAGE:
-            return _LEAF_USAGE[name]
-        return super().get_usage(ctx)
+        return _LEAF_USAGE.get(self.name or "") or super().get_usage(ctx)
 
 
 class _CreateCommand(_LeafUsageCommand):
@@ -293,12 +285,6 @@ _COMMANDS: dict[str, _LazyCommand] = {
 """Root commands in help order, imported only when used."""
 
 
-def _plugin_summary(ep: EntryPoint) -> str:
-    """Short help from the plugin distribution, without importing its code."""
-    summary = ep.dist.metadata["Summary"] if ep.dist is not None else None
-    return summary or "Installed extension."
-
-
 def _plugin_commands() -> dict[str, _LazyCommand]:
     """``canfar.commands`` entry points that do not replace a builtin.
 
@@ -309,11 +295,9 @@ def _plugin_commands() -> dict[str, _LazyCommand]:
     for ep in entry_points(group="canfar.commands"):
         if ep.name in _COMMANDS or ep.name in selected or not ep.value:
             continue
+        summary = ep.dist.metadata["Summary"] if ep.dist is not None else None
         selected[ep.name] = _LazyCommand(
-            ep,
-            _plugin_summary(ep),
-            "Extensions",
-            group=True,
+            ep, summary or "Installed extension.", "Extensions", group=True
         )
     return selected
 
@@ -323,9 +307,7 @@ def callback(
     log_level: Annotated[
         LoggingLevel | None,
         typer.Option(
-            "--log-level",
-            case_sensitive=False,
-            help="Set the logging level.",
+            "--log-level", case_sensitive=False, help="Set the logging level."
         ),
     ] = None,
     verbose: Annotated[
@@ -338,10 +320,7 @@ def callback(
     ] = 0,
     log_file: Annotated[
         Path | None,
-        typer.Option(
-            "--log-file",
-            help="Write JSON Lines logs to this file.",
-        ),
+        typer.Option("--log-file", help="Write JSON Lines logs to this file."),
     ] = None,
 ) -> None:
     """Main callback that handles no subcommand case."""
@@ -349,9 +328,9 @@ def callback(
     child_args: list[str] = ctx.meta.get(_ROOT_CHILD_ARGS_META_KEY, [])
     setup_mode = _leaf_output_mode(child_args)
 
-    def warning_writer(error: StructuredError) -> None:
+    def report(error: StructuredError, text: str) -> None:
         if setup_mode is output.OutputMode.HUMAN:
-            typer.echo(f"{error.code}: {error.message}", err=True)
+            typer.echo(text, err=True)
         else:
             output.to_stderr(error, setup_mode)
 
@@ -360,13 +339,12 @@ def callback(
             loglevel=log_level,
             verbosity=verbose,
             log_file=log_file,
-            warning_writer=warning_writer,
+            warning_writer=lambda error: report(
+                error, f"{error.code}: {error.message}"
+            ),
         )
     except (InvalidLoggingEnvironmentError, InvalidLogFilePathError) as err:
-        if setup_mode is output.OutputMode.HUMAN:
-            typer.echo(str(err), err=True)
-        else:
-            output.to_stderr(err.error, setup_mode)
+        report(err.error, str(err))
         raise typer.Exit(2) from err
 
     if ctx.invoked_subcommand is None:

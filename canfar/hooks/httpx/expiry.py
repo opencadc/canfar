@@ -57,18 +57,10 @@ async def _acheck_expiry(client: HTTPClient, request: Request) -> None:
 
 
 def check(client: HTTPClient) -> Callable[[Request], None]:
-    """Create a request hook that rejects expired saved credentials.
-
-    Args:
-        client (HTTPClient): The CANFAR client.
-    """
+    """Create a request hook that rejects expired saved credentials."""
     return partial(_check_expiry, client)
 
 
 def acheck(client: HTTPClient) -> Callable[[Request], Awaitable[None]]:
-    """Create an async request hook that rejects expired saved credentials.
-
-    Args:
-        client (HTTPClient): The CANFAR client.
-    """
+    """Create an async request hook that rejects expired saved credentials."""
     return partial(_acheck_expiry, client)

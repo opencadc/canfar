@@ -4,46 +4,38 @@ from __future__ import annotations
 
 import asyncio
 import webbrowser
-from typing import Annotated
+from typing import Any
 
 import typer
 
+from canfar.cli.machine import SessionIds  # noqa: TC001 - Typer reads it at runtime
 from canfar.sessions import AsyncSession, connection_url
 from canfar.utils.console import emit_cli_active_server_banner
 
 
-def open_sessions(
-    session_ids: Annotated[
-        list[str],
-        typer.Argument(help="One or more session IDs."),
-    ],
-) -> None:
+def open_sessions(session_ids: SessionIds) -> None:
     """Open one or more sessions in a web browser."""
     emit_cli_active_server_banner()
 
-    async def _open_sessions() -> None:
-        """Look up the requested sessions and open their connect URLs."""
+    async def fetch() -> list[dict[str, Any]]:
         async with AsyncSession(errors="ignore") as session:
-            sessions_info = await session.info(ids=session_ids)
-        if not sessions_info:
-            typer.echo("No information found for the specified session(s).", err=True)
-            return
+            return await session.info(ids=session_ids)
 
-        for session_info in sessions_info:
-            connect_url = connection_url(session_info)
-            if connect_url:
-                webbrowser.open_new_tab(connect_url)
-                typer.echo(f"Opening session {session_info.get('id')} in a new tab.")
-            elif session_info.get("connectURL"):
-                typer.echo(
-                    f"Session {session_info.get('id')} is not ready to connect "
-                    f"(status: {session_info.get('status', 'unknown')}).",
-                    err=True,
-                )
-            else:
-                typer.echo(
-                    f"No connectURL found for session {session_info.get('id')}.",
-                    err=True,
-                )
+    sessions = asyncio.run(fetch())
+    if not sessions:
+        typer.echo("No information found for the specified session(s).", err=True)
+        return
 
-    asyncio.run(_open_sessions())
+    for info in sessions:
+        session_id, url = info.get("id"), connection_url(info)
+        if url:
+            webbrowser.open_new_tab(url)
+            typer.echo(f"Opening session {session_id} in a new tab.")
+        elif info.get("connectURL"):
+            typer.echo(
+                f"Session {session_id} is not ready to connect "
+                f"(status: {info.get('status', 'unknown')}).",
+                err=True,
+            )
+        else:
+            typer.echo(f"No connectURL found for session {session_id}.", err=True)

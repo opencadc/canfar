@@ -34,24 +34,20 @@ class IdpInfo(BaseModel):
         description="IVOA registry resource-caps URL for server discovery."
     )
     registry_name: str | None = Field(
-        default=None,
-        description="Registry display name used for server discovery.",
+        default=None, description="Registry display name used for server discovery."
     )
     leaf: str | None = Field(
-        default=None,
-        description="Preferred primary VOSpace registry URI leaf.",
+        default=None, description="Preferred primary VOSpace registry URI leaf."
     )
     dev_registries: dict[str, str] = Field(
         default_factory=dict,
         description="Development registry resource-caps URLs keyed by URL.",
     )
     oidc_discovery_url: AnyHttpUrl | None = Field(
-        default=None,
-        description="OIDC discovery URL for interactive CLI login.",
+        default=None, description="OIDC discovery URL for interactive CLI login."
     )
     oidc_issuer: AnyHttpUrl | None = Field(
-        default=None,
-        description="Exact issuer expected from OIDC discovery metadata.",
+        default=None, description="Exact issuer expected from OIDC discovery metadata."
     )
 
 
@@ -85,26 +81,12 @@ _BUILTIN_IDPS: dict[str, IdpInfo] = {
 
 
 def list_idps() -> list[IdpInfo]:
-    """Return all built-in Identity Providers.
-
-    Returns:
-        list[IdpInfo]: Metadata for each built-in IDP in catalog definition order.
-    """
+    """Return metadata for each built-in IDP in catalog definition order."""
     return list(_BUILTIN_IDPS.values())
 
 
 def get_idp(key: str) -> IdpInfo:
-    """Return metadata for a built-in Identity Provider.
-
-    Args:
-        key: Canonical IDP key.
-
-    Returns:
-        IdpInfo: Metadata for the requested IDP.
-
-    Raises:
-        KeyError: If ``key`` is not a built-in IDP.
-    """
+    """Return metadata for a built-in Identity Provider, or raise ``KeyError``."""
     try:
         return _BUILTIN_IDPS[key]
     except KeyError as exc:
@@ -113,18 +95,7 @@ def get_idp(key: str) -> IdpInfo:
 
 
 def registry_sources(key: str, *, include_dev: bool = False) -> dict[str, str]:
-    """Return registry resource-caps sources for an IDP.
-
-    Args:
-        key: Canonical IDP key.
-        include_dev: Include development registries and endpoints when true.
-
-    Returns:
-        Mapping of registry resource-caps URL to registry display name.
-
-    Raises:
-        KeyError: If ``key`` is not a built-in IDP.
-    """
+    """Return the registry resource-caps URLs of an IDP with their display names."""
     idp = get_idp(key)
     sources = {str(idp.registry_url): idp.registry_name or idp.name}
     if include_dev:

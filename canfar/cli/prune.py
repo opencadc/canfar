@@ -39,12 +39,7 @@ def prune_sessions(
         ),
     ] = "Succeeded",
 ) -> None:
-    """Delete sessions by criteria.
-
-    Examples:
-    canfar prune session-name headless Succeeded
-    canfar prune 'session.*' notebook Running
-    """
+    """Delete sessions by criteria."""
     emit_cli_active_server_banner()
 
     async def _prune() -> None:

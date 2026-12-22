@@ -13,16 +13,10 @@ from canfar.utils.console import emit_cli_active_server_banner, get_console
 
 def renew_sessions(
     session_ids: Annotated[
-        list[str],
-        typer.Argument(help="One or more session IDs to renew."),
+        list[str], typer.Argument(help="One or more session IDs to renew.")
     ],
 ) -> None:
-    """Renew sessions by ID.
-
-    Examples:
-    canfar renew abc123
-    canfar renew abc123 def456
-    """
+    """Renew sessions by ID."""
     emit_cli_active_server_banner()
 
     async def _renew() -> None:

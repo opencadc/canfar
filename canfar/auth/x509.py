@@ -49,16 +49,7 @@ class CertificateError(ValueError):
 def assert_valid_dates(
     destination: Path, valid_from: datetime, valid_until: datetime
 ) -> None:
-    """Check if x509 cert dates are valid.
-
-    Args:
-        destination (Path): Path to certificate file.
-        valid_from (datetime): Validity start datetime.
-        valid_until (datetime): Validity end datetime.
-
-    Raises:
-        CertificateError: If certificate is expired or not yet valid.
-    """
+    """Raise ``CertificateError`` for an expired or not yet valid certificate."""
     now_utc = datetime.now(UTC)
     if valid_from > now_utc:
         msg = (
@@ -83,23 +74,11 @@ def gather(
 
     The CADC credential service issues a certificate valid for 30 days through
     the IVOA Credential Delegation Protocol (CDP), as ``cadc-get-cert`` does.
-
-    Args:
-        username (str, optional): CADC username. Prompts when omitted.
-        cert_path (Path, optional): Path to save the certificate.
-            Defaults to ~/.ssl/cadcproxy.pem.
-
-    Returns:
-        dict[str, Any]: Dictionary with certificate info for canfar.config.auth.X509:
-            - path (str): Path to PEM certificate file
-            - expiry (float): Certificate expiry ctime
+    The username is prompted for when omitted; the path defaults to
+    ``~/.ssl/cadcproxy.pem``. Returns the certificate's ``path`` and ``expiry``.
 
     Raises:
         ValueError: If certificate retrieval fails.
-
-    Examples:
-        >>> info = gather(username="myuser")
-        >>> print(f"Certificate saved to {info['path']}")
     """
     if not username:
         username = input("Username: ")
@@ -161,36 +140,16 @@ def _certificate_url(client: httpx2.Client) -> str:
 
 
 def inspect(path: Path = CERT_PATH) -> dict[str, Any]:
-    """Inspect X509 certificate and return info for canfar.config.auth.X509.
-
-    Args:
-        path (Path, optional): Path to certificate file.
-            Defaults to canfar.CERT_PATH, which is ~/.ssl/cadcproxy.pem.
-
-    Returns:
-        dict[str, Any]: Dictionary with certificate info for canfar.config.auth.X509:
-            - path (str): Path to PEM certificate file
-            - expiry (float | None): Certificate expiry ctime
+    """Return the ``path`` and ``expiry`` of a certificate that can be used now.
 
     Raises:
         ValueError: If certificate cannot be read or parsed.
-
-    Examples:
-        >>> info = inspect()
-        >>> print(f"Certificate for {info['username']} expires at {info['expiry']}")
     """
     return {"path": valid(path), "expiry": expiry(path)}
 
 
 def valid(path: Path = CERT_PATH) -> str:
-    """Check if certificate exists and is readable.
-
-    Args:
-        path (Path, optional): Path to certificate file.
-            Defaults to canfar.CERT_PATH, which is ~/.ssl/cadcproxy.pem.
-
-    Returns:
-        str: Absolute path to certificate file.
+    """Return the absolute path of a certificate file that exists and is readable.
 
     Raises:
         FileNotFoundError: If certificate file does not exist.
@@ -218,31 +177,20 @@ def valid(path: Path = CERT_PATH) -> str:
 
 
 def expiry(path: Path = CERT_PATH) -> float:
-    """Get the expiry time for the certificate.
-
-    Expiry time is returned as a Unix timestamp (seconds since epoch).
-
-    Args:
-        path (Path, optional): Path to certificate file.
-            Defaults to canfar.CERT_PATH, which is ~/.ssl/cadcproxy.pem.
-
-    Returns:
-        float: Expiry time as Unix timestamp (seconds since epoch).
+    """Return when the certificate expires, in Unix time; 0 for a missing file.
 
     Raises:
         ValueError: If certificate is expired, not yet valid, or cannot be parsed.
     """
     try:
         destination = path.resolve(strict=True)
-        data = destination.read_bytes()
-        cert = x509.load_pem_x509_certificate(data)
-        valid_from = cert.not_valid_before_utc
-        valid_until = cert.not_valid_after_utc
-        assert_valid_dates(destination, valid_from, valid_until)
-        return valid_until.timestamp()
+        cert = x509.load_pem_x509_certificate(destination.read_bytes())
+        assert_valid_dates(
+            destination, cert.not_valid_before_utc, cert.not_valid_after_utc
+        )
+        return cert.not_valid_after_utc.timestamp()
     except FileNotFoundError as err:
-        msg = f"x509 cert not found: {err}"
-        log.debug(msg)
+        log.debug("x509 cert not found: %s", err)
         return 0.0
     except CertificateError:
         raise
@@ -255,12 +203,8 @@ def authenticate_credential(credential: X509Credential) -> X509Credential:
     """Acquire and validate an X.509 Authentication Record."""
     try:
         data = gather()
-        candidate = type(credential).model_validate(
-            {
-                "idp": credential.idp,
-                "path": data["path"],
-                "expiry": data["expiry"],
-            }
+        candidate = type(credential)(
+            idp=credential.idp, path=data["path"], expiry=data["expiry"]
         )
         credential.path, credential.expiry = candidate.path, candidate.expiry
     except Exception as err:

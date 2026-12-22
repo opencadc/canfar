@@ -20,7 +20,7 @@ def request(req: Request) -> None:
 
 async def arequest(req: Request) -> None:
     """Log the outgoing request method and URL (async)."""
-    log.debug("%s %s", req.method, req.url)
+    request(req)
 
 
 def _summary(resp: Response) -> None:

@@ -47,16 +47,7 @@ class OutputMode(StrEnum):
 
 
 def render_stdout(data: Any, mode: OutputMode) -> str:
-    """Render command data for stdout in the selected output mode.
-
-    Args:
-        data: Command payload to render.
-        mode: Effective CLI output mode.
-
-    Returns:
-        Rendered stdout payload. Human mode returns an empty string because
-        human rendering uses the existing console helpers elsewhere.
-    """
+    """Render command data for stdout; human mode renders elsewhere, so as ``""``."""
     if mode is OutputMode.HUMAN:
         return ""
 
@@ -67,20 +58,9 @@ def render_stdout(data: Any, mode: OutputMode) -> str:
 
 
 def render_stderr_error(error: StructuredError, mode: OutputMode) -> str:
-    """Render a structured error payload for stderr.
-
-    Args:
-        error: Structured error to render.
-        mode: Effective CLI output mode.
-
-    Returns:
-        Rendered stderr payload. Human mode returns plain-text message content.
-    """
+    """Render a structured error for stderr, as plain text in human mode."""
     if mode is OutputMode.HUMAN:
-        lines = [error.message]
-        if error.hint:
-            lines.append(error.hint)
-        return "\n".join(lines) + "\n"
+        return "\n".join(filter(None, (error.message, error.hint))) + "\n"
 
     payload = error.model_dump(mode="json")
     if mode is OutputMode.JSON:
@@ -95,50 +75,28 @@ def boundary_failure(
 ) -> StructuredError:
     """Map a Session boundary exception to its structured error payload.
 
-    Args:
-        err: One of the expected create/ps boundary exceptions.
-        transport_message: Human-facing summary used only for ``httpx2.HTTPError``.
-
-    Returns:
-        StructuredError describing the failure for both output streams.
+    ``transport_message`` summarizes an ``httpx2.HTTPError`` for people.
     """
     from canfar.hooks.httpx.auth import AuthenticationError  # noqa: PLC0415
 
     if isinstance(err, ConfigResetRequiredError):
-        return StructuredError(
-            code=err.code,
-            message=err.message,
-            hint=err.hint,
-        )
+        return StructuredError(code=err.code, message=err.message, hint=err.hint)
+    code, message = ErrorCode.TRANSPORT_FAILURE, str(err)
     if isinstance(err, AuthRequiredError):
-        return StructuredError(
-            code=ErrorCode.AUTHENTICATION_REQUIRED,
-            message=str(err),
-            hint=f"Run `canfar login {err.idp}` and retry.",
-        )
-    if isinstance(err, AuthExpiredError):
-        return StructuredError(
-            code=ErrorCode.AUTHENTICATION_EXPIRED,
-            message=str(err),
-            hint=f"Run `canfar login {err.idp}` to authenticate again, then retry.",
-        )
-    if isinstance(err, AuthContextError):
-        return StructuredError(
-            code=ErrorCode.AUTHENTICATION_CREDENTIAL_INVALID,
-            message=str(err),
-            hint="Check the active Authentication Record and retry.",
-        )
-    if isinstance(err, AuthenticationError):
-        return StructuredError(
-            code=ErrorCode.TRANSPORT_FAILURE,
-            message=str(err),
-            hint="Retry the command. If it still fails, check the Identity Provider.",
-        )
-    return StructuredError(
-        code=ErrorCode.TRANSPORT_FAILURE,
-        message=transport_message,
-        hint="Check authentication and Science Platform connectivity, then retry.",
-    )
+        code = ErrorCode.AUTHENTICATION_REQUIRED
+        hint = f"Run `canfar login {err.idp}` and retry."
+    elif isinstance(err, AuthExpiredError):
+        code = ErrorCode.AUTHENTICATION_EXPIRED
+        hint = f"Run `canfar login {err.idp}` to authenticate again, then retry."
+    elif isinstance(err, AuthContextError):
+        code = ErrorCode.AUTHENTICATION_CREDENTIAL_INVALID
+        hint = "Check the active Authentication Record and retry."
+    elif isinstance(err, AuthenticationError):
+        hint = "Retry the command. If it still fails, check the Identity Provider."
+    else:
+        message = transport_message
+        hint = "Check authentication and Science Platform connectivity, then retry."
+    return StructuredError(code=code, message=message, hint=hint)
 
 
 def to_stdout(data: Any, mode: OutputMode) -> None:
@@ -160,14 +118,7 @@ def fail(
 ) -> NoReturn:
     """Report a failed command on stderr in the selected mode, then exit.
 
-    Args:
-        error: Structured error written in JSON and YAML modes.
-        mode: Effective CLI output mode.
-        human: Rich markup printed in human mode instead of the error message.
-        code: Process exit status.
-
-    Raises:
-        SystemExit: Always, with ``code``.
+    Human mode prints the Rich markup ``human`` instead of the error message.
     """
     if mode is OutputMode.HUMAN:
         console = get_console(stderr=True)
@@ -177,3 +128,20 @@ def fail(
     else:
         to_stderr(error, mode)
     raise SystemExit(code)
+
+
+def abort(error: object, hint: str | None = None) -> NoReturn:
+    """Print a failure that has no machine-readable form, then exit."""
+    console = get_console(stderr=True)
+    console.print(f"[bold red]{error}[/bold red]")
+    if hint:
+        console.print(hint)
+    raise SystemExit(1)
+
+
+def warnings(notes: list[str]) -> None:
+    """List each distinct Session response warning on stderr."""
+    console = get_console(stderr=True)
+    console.print("[yellow]Session Response Warnings:[/yellow]")
+    for note in dict.fromkeys(notes):
+        console.print(f"[dim]- {note}[/dim]")

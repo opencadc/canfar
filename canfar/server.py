@@ -93,7 +93,7 @@ def activate(
         ServerDiscoveryError: If discovery fails before usable data is produced.
         ServerFetchError: If fetch or validation fails before save.
     """
-    target_config = config or Configuration()  # ty: ignore[missing-argument]
+    target_config = config or Configuration()
     reason: Literal["active", "remembered", "single", "selected"]
     if selector is None:
         active_server = _active_server_for_idp(target_config, idp)
@@ -102,16 +102,9 @@ def activate(
             target_config.editor.save()
             return ServerActivation(server=active_server, reason="active")
 
-        servers = _servers_for_idp(target_config, idp)
-        if not servers:
-            servers = discover(
-                idp,
-                config=target_config,
-                dev=dev,
-                timeout=timeout,
-                save=False,
-            )
-
+        servers = _servers_for_idp(target_config, idp) or discover(
+            idp, config=target_config, dev=dev, timeout=timeout, save=False
+        )
         remembered = _remembered_server_for_idp(target_config, idp, servers)
         if remembered is not None and remembered.name is not None:
             selector = remembered.name
@@ -126,13 +119,7 @@ def activate(
 
     resolved = _resolve_selector(target_config, selector, idp)
     if resolved is None:
-        discover(
-            idp,
-            config=target_config,
-            dev=dev,
-            timeout=timeout,
-            save=False,
-        )
+        discover(idp, config=target_config, dev=dev, timeout=timeout, save=False)
         resolved = _resolve_selector(target_config, selector, idp)
     if resolved is None:
         msg = f"Server '{selector}' not found for IDP '{idp}'."
@@ -142,11 +129,7 @@ def activate(
         )
 
     validated = _validate_server(
-        resolved,
-        config=target_config,
-        idp=idp,
-        dev=dev,
-        timeout=timeout,
+        resolved, config=target_config, idp=idp, dev=dev, timeout=timeout
     )
     _store_active_selection(target_config, idp, validated)
     target_config.editor.save()
@@ -159,7 +142,7 @@ def activate_authentication(
     config: Configuration | None = None,
 ) -> None:
     """Activate an Authentication Record and its remembered Server Selection."""
-    target_config = config or Configuration()  # ty: ignore[missing-argument]
+    target_config = config or Configuration()
     if idp not in target_config.authentication:
         msg = f"Authentication record for IDP '{idp}' not found."
         raise KeyError(msg)
@@ -202,15 +185,11 @@ def list_servers(
     Raises:
         ServerDiscoveryError: If discovery fails before usable data is produced.
     """
-    config = Configuration()  # ty: ignore[missing-argument]
+    config = Configuration()
     active_idp = config.active.authentication
-    servers = [server for server in config.servers.values() if server.idp == active_idp]
-    if servers or not discover_if_empty:
-        return servers
-
-    discover(active_idp, config=config, dev=dev, timeout=timeout, save=False)
-    config.editor.save()
-    return [server for server in config.servers.values() if server.idp == active_idp]
+    if discover_if_empty and not _servers_for_idp(config, active_idp):
+        discover(active_idp, config=config, dev=dev, timeout=timeout)
+    return _servers_for_idp(config, active_idp)
 
 
 def use(selector: str, *, dev: bool = False, timeout: int = 2) -> None:
@@ -231,14 +210,9 @@ def use(selector: str, *, dev: bool = False, timeout: int = 2) -> None:
         ServerDiscoveryError: If discovery fails before usable data is produced.
         ServerFetchError: If fetch or validation fails before save.
     """
-    config = Configuration()  # ty: ignore[missing-argument]
-    activate(
-        config.active.authentication,
-        selector,
-        config=config,
-        dev=dev,
-        timeout=timeout,
-    )
+    config = Configuration()
+    idp = config.active.authentication
+    activate(idp, selector, config=config, dev=dev, timeout=timeout)
 
 
 def _servers_for_idp(config: Configuration, idp: str) -> list[Server]:
@@ -247,14 +221,9 @@ def _servers_for_idp(config: Configuration, idp: str) -> list[Server]:
 
 
 def _active_server_for_idp(config: Configuration, idp: str) -> Server | None:
-    if config.active.server is None:
-        return None
-    active_server = config.servers.get(config.active.server)
-    if active_server is None:
-        return None
-    if active_server.idp != idp:
-        return None
-    return active_server
+    """Return the active server when it belongs to ``idp``."""
+    server = config.servers.get(config.active.server or "")
+    return server if server is not None and server.idp == idp else None
 
 
 def _remembered_server_for_idp(
@@ -262,31 +231,21 @@ def _remembered_server_for_idp(
     idp: str,
     servers: list[Server],
 ) -> Server | None:
+    """Return the server last selected for ``idp`` when ``servers`` still lists it."""
     name = _server_selection_history(config).get(idp)
-    if name is None:
-        return None
-    remembered = config.servers.get(name)
+    remembered = config.servers.get(name or "")
     if remembered is None or remembered.idp != idp:
         return None
-    if not any(server.name == name for server in servers):
-        return None
-    return remembered
+    return remembered if any(server.name == name for server in servers) else None
 
 
 def _server_selection_history(config: Configuration) -> dict[str, str]:
     """Return remembered Server Selections seeded by the active pair."""
     selections = dict(config.active.servers)
-    active_name = config.active.server
-    if active_name is None:
-        return selections
-
-    active_server = config.servers.get(active_name)
-    if (
-        active_server is not None
-        and active_server.idp == config.active.authentication
-        and active_server.name is not None
-    ):
-        selections[config.active.authentication] = active_server.name
+    active_idp = config.active.authentication
+    active_server = _active_server_for_idp(config, active_idp)
+    if active_server is not None and active_server.name is not None:
+        selections[active_idp] = active_server.name
     return selections
 
 
@@ -322,25 +281,10 @@ def _resolve_selector(
     selector: str,
     idp: str,
 ) -> Server | None:
-    """Resolve a selector to a saved server for ``idp``.
-
-    Server Name is the configuration identity, so name matches win; URI
-    matching remains as a fallback. Names are unique dict keys, so a name
-    selector can match at most one server.
-
-    Args:
-        config: Loaded configuration.
-        selector: Server name or IVOA URI.
-        idp: Canonical IDP key.
-
-    Returns:
-        Matching server record, or ``None`` when not found.
-    """
+    """Return the saved server for ``idp`` with this name, or else this IVOA URI."""
     servers = _servers_for_idp(config, idp)
-    for server in servers:
-        if server.name == selector:
-            return server
-    for server in servers:
-        if server.uri is not None and str(server.uri) == selector:
-            return server
-    return None
+    by_name = [server for server in servers if server.name == selector]
+    by_uri = [
+        server for server in servers if server.uri and str(server.uri) == selector
+    ]
+    return next(iter(by_name + by_uri), None)

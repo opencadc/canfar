@@ -19,16 +19,9 @@ _CLI_ROOT_ACTIVE: ContextVar[bool] = ContextVar("canfar_cli_root_active", defaul
 
 @lru_cache(maxsize=2)
 def get_console(*, stderr: bool = False) -> Console:
-    """Get a Rich console configured from the user configuration.
-
-    Args:
-        stderr: Write diagnostics to stderr instead of command data to stdout.
-
-    Returns:
-        Rich console instance sized from user configuration.
-    """
+    """Return a Rich console sized from the user configuration."""
     try:
-        width = Configuration().console.width  # ty: ignore[missing-argument]
+        width = Configuration().console.width
     except (ConfigResetRequiredError, ValueError):
         # The error for an unreadable config file prints through this console.
         width = None
@@ -48,6 +41,6 @@ def emit_cli_active_server_banner() -> None:
     """
     if not _CLI_ROOT_ACTIVE.get():
         return
-    cfg = Configuration()  # ty: ignore[missing-argument]
+    cfg = Configuration()
     if cfg.console.banner:
         get_console().print(f"@{cfg.active.server or 'unknown'}", style="dim underline")

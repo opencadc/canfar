@@ -100,17 +100,7 @@ def authenticate_for_cli(
 ) -> AuthenticationCredential:
     """Acquire Authentication credentials interactively for CLI login.
 
-    Args:
-        idp_info: Built-in Identity Provider metadata.
-        timeout: HTTP timeout in seconds for OIDC requests.
-        force: Obtain a new X.509 certificate instead of reusing an existing one.
-
-    Returns:
-        Saved-ready authentication credential without embedded server.
-
-    Raises:
-        ValueError: If credential acquisition fails.
-        RuntimeError: If OIDC discovery URL is missing for an OIDC IDP.
+    ``force`` obtains a new X.509 certificate instead of reusing a valid one.
     """
     if idp_info.auth_mode == "x509":
         return _authenticate_x509(idp_info.key, force=force)
@@ -118,15 +108,7 @@ def authenticate_for_cli(
 
 
 def _authenticate_x509(idp: str, *, force: bool = False) -> X509Credential:
-    """Reuse a valid X.509 certificate or acquire a replacement.
-
-    Args:
-        idp: Canonical Identity Provider key.
-        force: Obtain a new certificate without inspecting the existing one.
-
-    Returns:
-        X509 credential record for persisted configuration.
-    """
+    """Reuse a valid X.509 certificate, or acquire a replacement."""
     if not force:
         try:
             info = x509.inspect()
@@ -153,18 +135,7 @@ def _authenticate_oidc(
     *,
     timeout: int | None = None,
 ) -> OIDCCredential:
-    """Run interactive OIDC device authorization for an IDP.
-
-    Args:
-        idp_info: Built-in Identity Provider metadata.
-        timeout: HTTP timeout in seconds for OIDC requests.
-
-    Returns:
-        OIDC credential record for persisted configuration.
-
-    Raises:
-        RuntimeError: If the IDP has no configured OIDC discovery URL.
-    """
+    """Run interactive OIDC device authorization for an IDP."""
     credential = oidc.credential_from_idp(idp_info)
     console = console_utils.get_console()
     console.print("[bold blue]Starting OIDC Device Authentication[/bold blue]")
