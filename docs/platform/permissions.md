@@ -100,7 +100,7 @@ the group access in a separate step.
 
     !!! warning "**Recursive** replaces the settings of everything inside"
 
-        Every file and subdirectory gets the values of this dialog, also where it had another group. An empty field
+        Every file and subdirectory gets the values of this dialog, even where it had another group. An empty field
         removes the group. Items that you may not change stay as they are.
 
 5. Select **Save**.
@@ -141,13 +141,15 @@ For a release that people can cite, [publish the data with a DOI](doi.md).
 
 In Storage Management, the columns **Read/Write** and **Read** show the groups of each file and directory.
 
-From your computer, list a directory or a file with the client, where `arc` is the
+From your computer, list a directory and read one byte of a file, where `arc` is the
 [Storage Identifier](storage/index.md#identifiers) of ARC. `canfar data` is in beta.
 
 ```bash title="On your computer"
 canfar data ls -lh arc:/projects/PROJECT
-canfar data info arc:/projects/PROJECT/catalog.csv
+canfar data head -c 1 arc:/projects/PROJECT/catalog.csv
 ```
+
+`head` fails if you may not read the file. `ls` does not fail. If you may not read the directory, it looks empty.
 
 In a Session, ask the file system what it sees:
 
@@ -160,7 +162,7 @@ namei -l /arc/projects/PROJECT/results/catalog.csv
 `id` lists the groups that this Session started with. `namei -l` shows the owner, the group, and the mode of every
 directory on the way to a file. You see the one that blocks you. A small image may not have `namei`.
 
-Every program in a Session runs with your user ID and your groups, also the command of a `headless` Session. A batch
+Every program in a Session runs with your user ID and your groups, including the command of a `headless` Session. A batch
 run can therefore read and write exactly what you can.
 
 Do not put credentials in a path, a notebook, an image, or the command of a Session. Use your saved login, or pass a
@@ -188,7 +190,7 @@ until one fails.
 6. **Registry role.** For a [private image](containers/registry.md#private), your account in the Container Registry
    needs the right to pull it.
 
-With `canfar data`, a forbidden operation usually fails at check 1, 3, or 4.
+For `canfar data`, checks 1, 3, 4, and 5 matter. Check 6 is only for images.
 
 If no check explains the refusal, ask the project administrator to confirm your membership and the owner of the
 path. If both are right, [contact support](support/index.md#contact). Include the Storage Identifier and the command

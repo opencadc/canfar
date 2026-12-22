@@ -48,6 +48,11 @@ the destination with `info` or `ls`, then remove what the user authorized.
 Transfer is done when the destination is **verified**: it lists with the
 expected size.
 
+Before you remove a source directory, check in a Session that
+`find /arc/projects/PROJECT/run-42 ! -readable` prints nothing. `ls`, `du`, and
+`cp -R` show a remote directory that the user may not read as empty, without an
+error, so its files are missing from the copy.
+
 For a rerunnable directory copy, create the destination parent first and pass
 that existing directory to `cp -R`, as above. The source directory name is
 appended to it. Rerun the same command to resume: recursive copy skips only

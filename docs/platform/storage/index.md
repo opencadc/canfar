@@ -104,10 +104,11 @@ canfar data cp arc:/projects/PROJECT/result.fits "local:$PWD/result.fits"
 
 Three rules apply:
 
-- **`arc` and `vault` are built in.** Both need `canfar login cadc`, also when your Sessions run on a Server of
+- **`arc` and `vault` are built in.** Both need `canfar login cadc`, even when your Sessions run on a Server of
   another Identity Provider.
 - **Other Servers add their own.** When the client finds a Server that has a VOSpace Service, it saves that service
-  under the Server Name. The help of each command, such as `canfar data ls --help`, ends with your identifiers.
+  under the Server Name. After `canfar login cadc`, `canfar` is therefore a second name for `arc`. The help of each
+  command, such as `canfar data ls --help`, ends with your identifiers.
 - **An identifier is a name in your configuration.** It is not a URL scheme, and `local` is the only reserved name.
 
 <span id="concurrent-sessions-and-shared-storage"></span>

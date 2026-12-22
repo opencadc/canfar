@@ -19,7 +19,7 @@ Inside a Session, open files under `/arc` as ordinary local files. Use `canfar.s
 outside a Session, or when the file is in Vault.
 
 [Install the client](get-started.md#install) and [log in](get-started.md#log-in) first. `arc` and `vault` need
-`canfar login cadc`, also when your Sessions run on a Server of another Identity Provider (IDP), such as SRCNet.
+`canfar login cadc`, even when your Sessions run on a Server of another Identity Provider (IDP), such as SRCNet.
 
 <span id="open-a-vospace-service"></span>
 <span id="find-and-open-a-storage-identifier"></span>
@@ -42,7 +42,7 @@ finally:
     vault.close()
 ```
 
-A new installation prints `['arc', 'vault', 'local']`, and then the size of the file in bytes. The examples here read
+This prints `['arc', 'canfar', 'vault', 'local']`, and then the size of the file in bytes. The examples here read
 one test file at Vault. Replace its path with the path of your own file, and `USERNAME` with your CADC username.
 
 These rules apply to every file system that you open:

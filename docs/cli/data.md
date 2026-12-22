@@ -34,14 +34,15 @@ IDENTIFIER:/PATH
 | `arc` | Your home and project directories, which a Session shows under `/arc` | `arc:/home/USERNAME/cube.fits` |
 | `vault` | Vault, for data that you share or publish | `vault:/USERNAME/cube.fits` |
 
-A new installation has these three. The help of each command, such as `canfar data ls --help`, ends with the
-identifiers of your configuration. `canfar data --help` lists only the commands. In the examples, replace `USERNAME`
-with your CADC username and `PROJECT` with the name of your project.
+A new installation has these three. After `canfar login cadc`, `canfar` is a second name for `arc`. The help of each
+command, such as `canfar data ls --help`, ends with the identifiers of your configuration. `canfar data --help` lists
+only the commands. In the examples, replace `USERNAME` with your CADC username and `PROJECT` with the name of your
+project.
 
 These rules apply to every command:
 
 - **Log in first.** A storage uses the login of the Server that owns it. `arc` and `vault` need `canfar login cadc`,
-  also when your Sessions run on a Server of another Identity Provider (IDP), such as SRCNet.
+  even when your Sessions run on a Server of another Identity Provider (IDP), such as SRCNet.
 - **Every identifier works at any time.** The commands see the storage of all saved Servers, not only of the Server
   that you selected. There is no `active:` identifier and no `canfar storage` command.
 - **Paths are literal.** The commands do not expand patterns such as `*.fits`.
@@ -128,6 +129,8 @@ This writes `arc:/projects/PROJECT/runs/run-42`. Three limits apply:
 - **No symbolic links.** If the directory contains one, `cp -R` stops with `unsupported entry type` and copies
   nothing.
 
+A remote subdirectory that you may not read counts as empty. `ls`, `du` and `cp -R` print no error for it.
+
 ### Checks and repeated copies
 
 `cp` checks every file that it copies, and `cp -R` skips the files that are complete:
@@ -137,17 +140,17 @@ This writes `arc:/projects/PROJECT/runs/run-42`. Three limits apply:
 - `cp` prints two lines for each file on standard error: `uploaded` or `copied`, then `verified`.
 - A storage can report the new size late. `cp` asks again every 5 seconds for up to 60 seconds. Change that time with
   `--metadata-wait SECONDS`.
-- A copy of single files always transfers them, also when the destination is identical.
+- A copy of single files always transfers them, even when the destination is identical.
 - `cp -R` skips a file that the destination has already, if a checksum matches or the bytes are equal, and replaces
   a file with other contents. To resume a copy that stopped, run the same command again.
-- If one side publishes no checksum, `cp -R` downloads both copies to compare them, also when it then uploads
+- If one side publishes no checksum, `cp -R` downloads both copies to compare them, even when it then uploads
   nothing.
 - `cp -R` takes no snapshot of the source. Files that change during the copy can arrive in mixed states.
 - A copy that stops leaves the files that it finished at the destination.
 
 ### Where the bytes go
 
-Every copy passes through the computer that runs the command, also a copy inside one identifier, such as `arc:` to
+Every copy passes through the computer that runs the command, even a copy inside one identifier, such as `arc:` to
 `arc:`. The service does not copy on its own.
 
 An upload, a download, and a copy between two identifiers, such as `vault:` to `arc:`, go through temporary files.

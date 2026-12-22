@@ -87,7 +87,7 @@ A link to a private file works only after you log in.
 !!! note "Before you start"
 
     - [Install the client](../../client/get-started.md#install) on the computer that has the files.
-    - Run `canfar login cadc`. `arc` and `vault` need this login, also when your Sessions run on an SRCNet Server.
+    - Run `canfar login cadc`. `arc` and `vault` need this login, even when your Sessions run on an SRCNet Server.
 
 Every path is a [Storage Identifier](index.md#identifiers), a colon, and the full path, which starts with `/`.
 `local` is the computer that runs the command, `arc` has the home and project directories, and `vault` is Vault. In
@@ -156,9 +156,9 @@ Three rules apply to a directory, and [How `cp` copies](../../cli/data.md#copy-r
 
 - **If the copy stops, run the same command again.** `cp -R` skips each file that is complete at the destination,
   and copies the others.
-- **Do not name a destination that does not exist yet.** `cp -R` then creates it as the copy, and a second run puts
-  another copy inside it. If the first run stopped halfway, name the parent directory in the second run. It goes on
-  with the copy that exists if both directories have the same name.
+- **If the destination did not exist, change the command before the second run.** The first run created that
+  directory as the copy, so the same command now puts another copy inside it. Name its parent directory instead.
+  This works if both directories have the same name.
 - **`cp -R` copies nothing if the directory has 10,000 or more files and subdirectories, or a symbolic link.** Copy
   a large directory one subdirectory at a time. Remove the links, or pack the directory first.
 
@@ -221,6 +221,11 @@ of bytes:
 canfar data du -s arc:/projects/PROJECT/run-42
 canfar data du -s vault:/USERNAME/archive/run-42
 ```
+
+!!! danger "A directory that you may not read looks empty"
+
+    `cp -R` and `du` print no error for such a directory. The check passes, although the files of that directory are
+    not in the copy. In a Session, run `find /arc/projects/PROJECT/run-42 ! -readable`. It must print nothing.
 
 ### Delete the source
 
@@ -335,6 +340,11 @@ These points keep the work safe and fast:
 
 `canfar data` prints the path and the reason. `source entry failure (AuthContextError)` means that the login for
 that storage is missing or has expired, so run `canfar login cadc` again.
+
+`metadata mismatch (md5)` on a copy between ARC and Vault does not always mean a damaged copy. The checksum that ARC
+reports does not match if you uploaded the file more than once, or if a program in a Session changed it. Use a new
+name in ARC. Before a copy to Vault, copy the file with `cp` in a Session, and send the new file. For a copy from
+Vault, choose a name that ARC does not have yet.
 
 For other problems, the support page has [Permission denied](../support/index.md#permission-denied),
 [Something is slow](../support/index.md#slow), and [Files are missing](../support/index.md#missing-files). For an
