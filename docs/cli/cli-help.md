@@ -248,7 +248,7 @@ These leaves accept one or more Session IDs and produce human-readable output:
 | `canfar open SESSION_ID...` | Open ready Sessions in new browser tabs. |
 | `canfar renew SESSION_ID...` | Reset the lifetime of interactive Sessions. |
 | `canfar delete SESSION_ID... [--force]` | Delete Sessions, confirming unless `--force` is used. |
-| `canfar prune PREFIX [KIND] [STATUS]` | Delete matching names; defaults to `headless` and `Succeeded`. |
+| `canfar prune PREFIX [KIND] [STATUS]` | Delete matching names; defaults to `headless` and `Completed`. |
 
 `prune` treats a plain `PREFIX` as a literal prefix. A value containing regex
 metacharacters is treated as a regular expression. Quote such values so the

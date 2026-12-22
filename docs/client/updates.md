@@ -17,6 +17,11 @@ In development builds, `canfar delete` and `canfar prune` count only the
 Sessions they really deleted. They name the others on stderr and exit with
 status 1, so check your scripts if they expect status 0.
 
+In development builds, `canfar prune PREFIX` deletes `Completed` Sessions by
+default, without asking for confirmation. Earlier clients look for `Succeeded`,
+a status that the Science Platform no longer reports, so this short form deletes
+nothing there.
+
 In development builds, `AsyncSession` raises failures that are not HTTP
 errors, such as a reply that is not JSON, just as `Session` does. It used to
 log them and return a partial result.

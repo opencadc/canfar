@@ -335,6 +335,7 @@ def test_failed_deletions_are_named_and_not_counted(serve):
     assert dict(requests[0].url.params) == {"type": "notebook", "status": "Failed"}
     matched = run("prune", "batch-1")
     assert (matched.exit_code, matched.stderr) == (0, "")
+    assert dict(requests[-2].url.params) == {"type": "headless", "status": "Completed"}
 
 
 @pytest.mark.parametrize(

@@ -202,11 +202,11 @@ Results, manifests, and records stay on storage.
 
 Cleanup by name is the fallback when IDs were lost. It removes one status per
 call, so repeat it for each terminal status, and pass kind and status every
-time: `canfar prune` defaults to `headless` and `Succeeded`, while
-`destroy_with()` defaults to `headless` and `Completed`.
+time: the default is `headless` and `Completed`, but `canfar prune` up to
+v1.6.0 looks for `Succeeded`, which matches nothing.
 
 ```bash
-canfar prune RUN headless Succeeded
+canfar prune RUN headless Completed
 canfar prune RUN headless Failed
 ```
 

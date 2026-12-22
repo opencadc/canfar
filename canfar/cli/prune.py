@@ -38,7 +38,7 @@ def prune_sessions(
             metavar="|".join(get_args(Status)),
             help="Filter by session status.",
         ),
-    ] = "Succeeded",
+    ] = "Completed",
 ) -> None:
     """Delete sessions by criteria."""
     emit_cli_active_server_banner()
