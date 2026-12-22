@@ -467,13 +467,16 @@ class AsyncSession(HTTPClient):
     async def _send(
         self, requests: list[_Request], parse: Callable[[Response], Any] = _text
     ) -> Iterator[_Reply]:
-        """Send requests at once, returning each parsed reply or its exception."""
+        """Send requests at once, returning each parsed reply or its HTTP error."""
 
         async def send(request: dict[str, Any]) -> Any:
             return parse(await self.asynclient.request(**request))
 
         tasks = [send(request) for _, request in requests]
         replies = await asyncio.gather(*tasks, return_exceptions=True)
+        for reply in replies:
+            if isinstance(reply, BaseException) and not isinstance(reply, HTTPError):
+                raise reply
         return zip([key for key, _ in requests], replies, strict=True)
 
     async def fetch(

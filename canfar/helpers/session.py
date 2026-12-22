@@ -8,9 +8,7 @@ from typing import TYPE_CHECKING, Any, Literal
 
 from httpx2 import HTTPError
 
-from canfar.exceptions.context import AuthContextError, AuthExpiredError
 from canfar.exceptions.session import RegistryCredentialsRequired, SessionRequestError
-from canfar.hooks.httpx.auth import AuthenticationError
 from canfar.utils import build
 
 if TYPE_CHECKING:
@@ -24,7 +22,7 @@ log = logging.getLogger("canfar.sessions")
 _Errors = Literal["ignore", "raise"]
 _Key = str | int  # A Session ID, or a 1-based replica number.
 _Request = tuple[_Key, dict[str, Any]]  # The arguments for one httpx2 request.
-_Reply = tuple[_Key, Any]  # The parsed reply, or the exception raised instead.
+_Reply = tuple[_Key, Any]  # The parsed reply, or the HTTP error raised instead.
 
 
 def _requests(
@@ -47,12 +45,6 @@ def _launches(config: Configuration, request: CreateRequest) -> list[_Request]:
     return [(n, {**launch, "params": item}) for n, item in enumerate(payloads, start=1)]
 
 
-def _raise_authentication_failure(reply: object) -> None:
-    """Re-raise ``reply`` when it is an Authentication failure."""
-    if isinstance(reply, AuthContextError | AuthExpiredError | AuthenticationError):
-        raise reply
-
-
 def _collect(
     failure: str, replies: Iterable[_Reply]
 ) -> tuple[list[_Reply], dict[_Key, HTTPError]]:
@@ -60,10 +52,8 @@ def _collect(
     results: list[_Reply] = []
     failures: dict[_Key, HTTPError] = {}
     for key, reply in replies:
-        _raise_authentication_failure(reply)
         if isinstance(reply, HTTPError):
             failures[key] = reply
-        if isinstance(reply, BaseException):
             log.error(failure, key, type(reply).__name__)
         else:
             results.append((key, reply))
@@ -130,12 +120,11 @@ def _confirm(
     results: dict[_Key, bool] = {}
     failures: dict[_Key, HTTPError] = {}
     for key, reply in replies:
-        _raise_authentication_failure(reply)
         if isinstance(reply, HTTPError):
             message = "Failed to %s session %s: %s"
             log.error(message, operation, key, reply, exc_info=reply)
             results[key], failures[key] = False, reply
-        elif not isinstance(reply, BaseException):
+        else:
             results[key] = True
     return _finish(operation, errors, results, failures)
 

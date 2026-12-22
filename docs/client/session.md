@@ -137,7 +137,9 @@ Every request still runs first. The exception carries `results` (what the call
 would have returned) and `errors`, the `httpx2.HTTPError` for each failed
 Session ID, or for each 1-based replica number from `create()`.
 `CANFAR_ERRORS=raise` sets the client default; a per-call `errors="ignore"`
-overrides it. Authentication and validation errors raise either way.
+overrides it. Authentication and validation errors raise either way, and so
+does any other failure that is not an `httpx2.HTTPError`, such as a reply that
+is not JSON.
 
 ```python
 from canfar.exceptions.session import SessionRequestError

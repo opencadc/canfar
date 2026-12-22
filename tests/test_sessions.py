@@ -118,6 +118,22 @@ async def test_requests_share_one_failure_policy(
     assert await call(method, IDS, errors="ignore") == expected
 
 
+@pytest.mark.parametrize("errors", ["ignore", "raise"])
+@pytest.mark.parametrize(
+    ("method", "ids", "error"),
+    [("info", IDS, json.JSONDecodeError), ("destroy", ["one\n"], httpx2.InvalidURL)],
+    ids=["reply-is-a-web-page", "id-with-a-line-ending"],
+)
+async def test_other_errors_raise_under_either_policy(
+    call, serve, method, ids, error, errors
+):
+    """The policy covers HTTP failures only."""
+    serve(lambda _: "<html>")
+
+    with pytest.raises(error):
+        await call(method, ids, errors=errors)
+
+
 @pytest.mark.parametrize("view", ["logs", "events"])
 async def test_verbose_text_goes_to_the_log(call, serve, caplog, view):
     """Each text is logged under its Session ID, and nothing is returned."""
