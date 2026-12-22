@@ -7,6 +7,7 @@ CANFAR Authentication Record.
 from __future__ import annotations
 
 import asyncio
+import logging
 from contextlib import AsyncExitStack
 from inspect import isawaitable
 from time import monotonic
@@ -22,7 +23,7 @@ from tests.helpers.cli import run
 @pytest.mark.integration
 @pytest.mark.slow
 @pytest.mark.parametrize("client", [Session, AsyncSession])
-async def test_session_lifecycle_is_self_contained(client) -> None:
+async def test_session_lifecycle_is_self_contained(client, caplog) -> None:
     """Create, observe, and clean up one Session."""
     session = client()
     created: list[str] = []
@@ -37,17 +38,20 @@ async def test_session_lifecycle_is_self_contained(client) -> None:
         else:
             await stack.enter_async_context(session)
         try:
-            created = await call(
-                "create",
-                name=f"contract-{uuid4().hex[:10]}",
-                kind="headless",
-                cores=1,
-                ram=1,
-                image="images.canfar.net/skaha/terminal:1.1.2",
-                cmd="env",
-                replicas=1,
-                env={"TEST": "test"},
-            )
+            # A refused launch then shows the reason that the platform gave.
+            with caplog.at_level(logging.DEBUG, logger="canfar.hooks.httpx.debug"):
+                created = await call(
+                    "create",
+                    name=f"contract-{uuid4().hex[:10]}",
+                    kind="headless",
+                    cores=1,
+                    ram=1,
+                    image="images.canfar.net/skaha/caom-utils:latest",
+                    cmd="env",
+                    replicas=1,
+                    env={"TEST": "test"},
+                    errors="raise",
+                )
             [identity] = created
 
             status, deadline = None, monotonic() + 60

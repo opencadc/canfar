@@ -1,8 +1,7 @@
 name: Full Tests
 
 on:
-  pull_request_target:
-    types: [closed]
+  push:
     branches: [ main ]
     paths:
       - 'canfar/**'
@@ -12,7 +11,6 @@ permissions: read-all
 
 jobs:
   tests:
-    if: ${{ github.event.pull_request.merged == true && github.event.pull_request.base.ref == 'main' }}
     uses: ./.github/workflows/reusable-tests.yml
     with:
       full-suite: true
