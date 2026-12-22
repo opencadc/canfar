@@ -292,6 +292,8 @@ async def test_create_omits_failed_replicas(call, serve, caplog, monkeypatch):
         ("fetch", {"kind": "invalid"}, "type"),
         ("fetch", {"status": "invalid"}, "status"),
         ("destroy_with", {"prefix": "["}, r"Invalid regex pattern '\['"),
+        ("destroy_with", {"prefix": "x", "kind": "invalid"}, "type"),
+        ("destroy_with", {"prefix": "x", "status": "invalid"}, "status"),
     ],
 )
 async def test_invalid_arguments_send_nothing(call, serve, method, options, error):

@@ -17,6 +17,7 @@ from pydantic import ValidationError
 from canfar.auth.x509 import CertificateError
 from canfar.client import HTTPClient
 from canfar.config.editor import ConfigurationEditor
+from canfar.config.migration import ConfigResetRequiredError
 from canfar.context import Context
 from canfar.exceptions.context import (
     AuthContextError,
@@ -144,6 +145,31 @@ def test_invalid_settings_are_rejected(certificate):
     certificate.chmod(0)
     with pytest.raises(PermissionError):
         HTTPClient(certificate=certificate, url=API)
+    with pytest.raises(ValidationError, match="timeout"):
+        HTTPClient.build(
+            config=oidc_config(), authentication_idp="TestOIDC", url=API, timeout=0
+        )
+
+
+@pytest.mark.parametrize("options", [{}, {"token": "token", "url": API}])
+@pytest.mark.parametrize(
+    ("content", "mode", "error"),
+    [
+        ("version: 99", 0o600, ConfigResetRequiredError),
+        ("version: 3\nconsole: {width: 0}", 0o600, ValidationError),
+        ("version: 3", 0, PermissionError),
+    ],
+    ids=["newer", "wrong-value", "unreadable"],
+)
+def test_an_unusable_configuration_file_stops_the_client(
+    config_path, content, mode, error, options
+):
+    """The file is read even when the client gets a credential of its own."""
+    config_path.write_text(content)
+    config_path.chmod(mode)
+
+    with pytest.raises(error):
+        HTTPClient(**options)
 
 
 def test_token_replaces_a_certificate_with_a_warning(certificate, caplog):

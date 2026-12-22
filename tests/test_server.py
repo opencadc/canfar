@@ -43,6 +43,7 @@ from canfar.server import (
     ServerFetchError,
     ServerSelectionRequiredError,
     activate,
+    activate_authentication,
     discover,
     enrich,
     list_servers,
@@ -243,6 +244,17 @@ def test_use_failure_leaves_active_unchanged(selector, failing, error):
         use(selector)
 
     assert Configuration().active.server == "CADC-CANFAR"
+
+
+@pytest.mark.parametrize("operation", [activate, activate_authentication, discover])
+def test_unknown_provider_is_a_key_error(serve, operation):
+    """The name is checked before any request."""
+    requests = serve({})
+
+    with pytest.raises(KeyError, match="unknown"):
+        operation("unknown")
+
+    assert requests == []
 
 
 # Discovery

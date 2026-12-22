@@ -105,14 +105,26 @@ def test_use_keeps_only_a_server_of_the_selected_provider():
 
 
 def test_use_needs_a_saved_record():
-    """A removed record cannot be selected."""
+    """A removed record cannot be selected, or removed again."""
     authentication.remove("srcnet")
 
     assert _selection() == ("cadc", "canfar")
-    with pytest.raises(authentication.AuthenticationError) as exc_info:
-        authentication.use("srcnet")
+    for operation in (authentication.use, authentication.remove):
+        with pytest.raises(authentication.AuthenticationError) as exc_info:
+            operation("srcnet")
+        assert exc_info.value.error.code == ErrorCode.AUTHENTICATION_REQUIRED
 
-    assert exc_info.value.error.code == ErrorCode.AUTHENTICATION_REQUIRED
+
+def test_the_active_login_is_deleted_only_with_force(saved):
+    """Without ``force`` both functions refuse, and the file stays as it was."""
+    before = saved.read_bytes()
+
+    with pytest.raises(authentication.AuthenticationError):
+        authentication.remove("cadc")
+    with pytest.raises(authentication.AuthenticationError):
+        authentication.purge()
+
+    assert saved.read_bytes() == before
 
 
 def test_unknown_provider_is_a_key_error(login):
