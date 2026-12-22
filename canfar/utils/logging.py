@@ -248,14 +248,27 @@ def configure_logging(
     log_file: Path | None = None,
     warning_writer: Callable[[StructuredError], None] | None = None,
 ) -> LoggingLevel:
-    """Configure Rich stderr logging and an optional rotating JSONL file sink.
+    """Print the log messages of CANFAR and its storage libraries on stderr.
 
-    The CANFAR and storage library loggers share the handlers; configuring
-    again replaces them. The level comes from ``loglevel``, then
-    ``verbosity``, then ``CANFAR_LOGLEVEL``, then the packaged default.
+    Calling it again replaces the earlier settings.
+
+    Args:
+        loglevel: Least severe level to print: ``"debug"``, ``"info"``, ``"warning"``,
+            ``"error"`` or ``"critical"``, or its number in ``logging``. ``None`` uses
+            ``verbosity``, then ``CANFAR_LOGLEVEL``, then ``"critical"``.
+        verbosity: Level as a number of ``-v`` options: 1 is ``"info"``, and 2 or more
+            are ``"debug"``. 0 is no choice.
+        log_file: File that gets the same messages, one JSON object on each line. At 10
+            MiB a new one starts, and the last 10 are kept.
+        warning_writer: Function to call, instead of printing a warning, when the file
+            cannot be written.
 
     Returns:
-        The resolved logging level.
+        The level that is now in use.
+
+    Raises:
+        ValueError: ``loglevel`` or ``CANFAR_LOGLEVEL`` is not a level, or ``log_file``
+            is ``-`` or a folder.
     """
     global _rich_handler  # noqa: PLW0603 - logging configuration is process-wide.
 
@@ -292,7 +305,11 @@ def configure_logging(
 
 
 def get_logger(name: str | None = None) -> logging.Logger:
-    """Return a CANFAR logger, optionally nested under ``canfar``."""
+    """Return the logger ``canfar``, or one below it.
+
+    Args:
+        name: Name of the logger. ``canfar.`` is put in front when it is missing.
+    """
     if name is None:
         name = LOGGER_NAME
     elif not name.startswith(LOGGER_NAME):

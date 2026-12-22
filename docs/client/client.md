@@ -134,8 +134,9 @@ with HTTPClient(token="runtime-token", url="https://example.test/skaha/v1") as c
         print(exc.response.status_code)
 ```
 
-[Exceptions](exceptions.md) lists all errors and what to do about them. Do not log tokens, certificates, or raw credential records. Configure
-the application logger explicitly when diagnostics are needed:
+[Exceptions](exceptions.md) lists all errors and what to do about them. Do not log
+tokens, certificates, or raw credential records. Configure the application logger
+explicitly when diagnostics are needed:
 
 ```python
 from canfar import configure_logging

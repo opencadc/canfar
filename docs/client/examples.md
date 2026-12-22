@@ -209,8 +209,8 @@ Supported kind values are `desktop`, `notebook`, `carta`, `headless`, `firefly`,
     ```
 
 Passing `verbose=True` to `events()` or `logs()` sends the result through the
-`canfar.sessions` logger and returns `None`. Configure logging with
-`canfar.configure_logging()` when an application needs to display it.
+`canfar.sessions` logger and returns `None`. Call
+`canfar.configure_logging("info")` first to see it.
 
 <span id="cleanup-sessions"></span>
 

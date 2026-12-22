@@ -30,8 +30,8 @@ to raise instead.
 `stats()` returns the Science Platform Server's aggregate resource statistics as a dictionary.
 
 `logs(..., verbose=True)` and `events(..., verbose=True)` route their results to
-the `canfar.sessions` logger and return `None`; configure application logging
-with `canfar.configure_logging()` if the output should be visible.
+the `canfar.sessions` logger and return `None`. Call
+`canfar.configure_logging("info")` first to see them.
 
 <span id="creating-sessions"></span>
 
