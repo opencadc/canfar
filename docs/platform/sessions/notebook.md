@@ -4,9 +4,8 @@ icon: lucide/notebook-text
 
 # Notebook Sessions
 
-A Notebook Session provides a browser-based Jupyter environment for interactive
-analysis. It is a good place to explore data, test a reduction, and prepare a
-command for a [headless Session](batch.md).
+A Notebook Session runs JupyterLab on CANFAR and shows it in your browser. Use it to explore data, to test a
+reduction, and to prepare a script for [batch processing](batch.md).
 
 <span id="overview"></span>
 <span id="creating-a-notebook-session"></span>
@@ -18,156 +17,159 @@ command for a [headless Session](batch.md).
 <span id="memory-allocation"></span>
 <span id="cpu-cores"></span>
 <span id="step-4-launch-session"></span>
+<span id="launch-from-the-command-line-optional"></span>
+
+## Launch a Notebook
+
+In the [Science Portal](https://www.canfar.net/science-portal/), [launch a Session](manage.md#launch) with the
+**Kind** `notebook` and the suggested image. When its card shows `Running`, click it.
+
+On the command line, `canfar create` prints the `SESSION_ID`:
+
+```bash
+canfar create notebook skaha/astroml:latest
+canfar open SESSION_ID
+```
+
+`canfar image ls --kind notebook` lists the images for this kind.
+
+<span id="working-with-casa"></span>
+<span id="use-a-specialised-image"></span>
+
+If you [choose an image](../containers/index.md#choose) with CASA or another special package, follow the
+documentation of that image.
+
 <span id="using-jupyter-lab"></span>
 <span id="interface-overview"></span>
 <span id="starting-your-first-notebook"></span>
 <span id="persistent-storage-locations"></span>
-<span id="working-with-casa"></span>
-<span id="advanced-features"></span>
-<span id="terminal-access"></span>
-<span id="jupyter-extensions"></span>
+<span id="create-run-and-save-a-notebook"></span>
+
+## Save your work under `/arc`
+
+JupyterLab opens in your home directory, `/arc/home/USERNAME`. Its file browser starts at `/`, so it also reaches
+`/arc/projects/PROJECT`.
+
+Save notebooks, code, and results under `/arc`. To save a notebook, select **File > Save Notebook**. Files under
+`/arc` stay [when the Session ends](index.md#what-stays). Files in `/scratch` and the variables of the kernel do not.
+
 <span id="collaboration"></span>
 <span id="best-practices-for-collaboration"></span>
 <span id="sharing-notebooks"></span>
-<span id="performance-optimisation"></span>
-<span id="memory-management"></span>
-<span id="storage-performance"></span>
 
-## Launch a Notebook
+To share a notebook with your project, save it under `/arc/projects/PROJECT`, where you need
+[write access](../permissions.md).
 
-1. Sign in to the [Science Portal](https://www.canfar.net/science-portal/).
-2. Under **Launch New Session**, choose **Notebook** and an image that contains
-   your analysis software. Complete the resource choices offered by the form
-   and launch the Session.
-3. Find the new entry under **Active Sessions**. Wait for it to start, then
-   open its notebook link to enter Jupyter.
+<span id="close-the-tab-and-come-back"></span>
 
-Available packages, graphics processors (GPUs), and resource limits depend on
-the selected image and server. If the Session does not start, check its status
-in the portal and consult [Support](../support/index.md).
+Closing the browser tab does not end the Session. [Open it again](manage.md#open) to come back,
+[renew it](manage.md#renew) before its lifetime is over, and [delete it](manage.md#delete) when you are done.
 
-## Create, run, and save a notebook
+<span id="advanced-features"></span>
+<span id="jupyter-extensions"></span>
+<span id="python-package-management"></span>
+<span id="installing-additional-packages"></span>
 
-1. In Jupyter's file browser, navigate to `/arc/home/USER`, replacing `USER`
-   with your CADC username. You can use `/arc/projects/PROJECT` instead if
-   your project has given you write access.
-2. Open a launcher and choose a Python notebook, or use **New** and select a
-   Python kernel if your image provides the classic notebook interface.
-3. Enter the following code in the first cell, then press **Shift+Enter**:
+## Install Python packages { #packages }
 
-    ```python
-    print("Ready to analyse your data")
-    ```
+A Session runs as your user and never as root, so `sudo` and system packages are not available. You can install
+Python packages, and the place where pip puts a package decides whether you keep it:
 
-4. Confirm that the message appears below the cell. Rename the notebook to
-   `first-analysis.ipynb` and choose **File > Save Notebook** in JupyterLab, or
-   **Save and Checkpoint** in the classic interface.
-5. Confirm that the saved file appears under your chosen `/arc` directory.
-   Use [Storage Management](../storage/transfers.md#transfer-files-in-your-browser)
-   to upload inputs or download a copy of the notebook.
+- A package in the Python of the image is part of the container, and is gone when the Session ends.
+- A package under your home directory stays, because your home directory is under `/arc`.
 
-Save your results before you finish. Return to **Active Sessions** in the
-Science Portal, use the delete control for this Session, and confirm the
-deletion. Files saved under `/arc` remain; `/scratch` and unsaved kernel state
-do not. Closing Jupyter's browser tab does not delete the Session.
+Plain `pip install PACKAGE` writes into the image when the image allows it. Otherwise pip prints
+`Defaulting to user installation` and uses your home directory.
 
-## Launch from the command line (optional)
+### Install a package that stays
 
-After [installing the client](../../client/get-started.md#install), list the images available on the active server before choosing one:
-
-```bash
-canfar login cadc
-canfar image ls --kind notebook
-canfar create notebook IMAGE_NAME --name analysis
+```bash title="In a terminal of JupyterLab"
+pip install --user PACKAGE
 ```
 
-Use `canfar create --help` to check the resource options supported by your
-installed client.
+In a notebook cell, write `%pip install --user PACKAGE` and restart the kernel. pip puts the package under
+`/arc/home/USERNAME/.local`. Every later Session whose image has the same Python version finds it there, a
+`headless` Session too.
 
-Monitor the Session and open it when it is ready:
+!!! warning "A user install hides the package of the image"
 
-```bash
-canfar ps --all
-canfar info SESSION_ID
-canfar open SESSION_ID
+    A package that you installed with `--user` replaces the version of that package in every image with the same
+    Python version. If an image stops working, run `pip uninstall PACKAGE`.
+
+### Keep an environment for a project
+
+A virtual environment under `/arc` keeps a set of packages apart from your other work. Replace `survey` with a name
+of your own.
+
+```bash title="In a terminal of JupyterLab"
+python -m venv --system-site-packages /arc/home/USERNAME/envs/survey
+/arc/home/USERNAME/envs/survey/bin/pip install ipykernel PACKAGE
+/arc/home/USERNAME/envs/survey/bin/python -m ipykernel install --user --name survey
 ```
 
-If it remains `Pending`, inspect `canfar events SESSION_ID` and the
-[batch troubleshooting guide](batch.md#monitor-and-troubleshoot). A Session
-that is not ready has no application logs yet; use `canfar logs` after it has
-started.
+The last command registers the environment as a kernel. JupyterLab then offers `survey` when you create a notebook,
+in this Session and in later ones.
+
+`--system-site-packages` lets the environment use the packages of the image, and those that you installed with
+`pip install --user`. Leave it out for an empty environment. The environment uses the Python of the image that made
+it, so use it with that image.
+
+### Put the software into an image
+
+When you need system packages, the same software for a team, or a run that others can repeat,
+[build your own image](../containers/index.md#add-software).
+
+<span id="accessing-cvmfs-software"></span>
+
+Some Servers also offer compiled software that needs no install, the [Alliance software (CVMFS)](../cvmfs.md).
 
 <span id="file-management"></span>
 <span id="uploading-files"></span>
 <span id="efficient-data-loading"></span>
+<span id="terminal-access"></span>
+<span id="performance-optimisation"></span>
+<span id="memory-management"></span>
+<span id="storage-performance"></span>
 
 ## Work with files
 
-Use the mounted paths supplied by your server:
+The file browser and the terminal of JupyterLab work inside the Session, so they see the same files as your code.
 
-```text
-/arc/home/<user>/          personal persistent files
-/arc/projects/<project>/   project files, when available
-/scratch/                  temporary Session-local staging
-```
+| To | Do this |
+| --- | --- |
+| Upload or download a few files | Use the file browser of JupyterLab, or [Storage Management](../storage/transfers.md#browser). |
+| Copy many files or large files | Run [`canfar data cp`](../storage/transfers.md#terminal). Large uploads are often more reliable this way. |
+| Read and write fast | [Work in `/scratch`](../storage/transfers.md#scratch), then copy the results to `/arc`. |
+| Read a remote file in Python | [Open it without a copy](../../client/data.md#open). |
 
-Save notebooks, code, and results under `/arc` or a persistent VOSpace
-Service. `/scratch` is useful for high-I/O intermediates and is deleted when
-the Session ends. For remote data that is not mounted, use [CANFAR data
-transfers](../storage/transfers.md) or the [Python filesystem
-helpers](../storage/filesystem.md).
+A slow notebook may read the same remote file again and again. Copy the file to `/scratch` once, or use a
+[cache](../../client/data.md#cache).
 
-The Jupyter file browser and terminal operate inside the Session. Large local
-uploads are often more reliable when copied explicitly with `canfar data cp`.
+To change the size of the text, use the **Settings** menu of JupyterLab or the zoom of your browser.
 
-<span id="accessing-cvmfs-software"></span>
-<span id="python-package-management"></span>
-<span id="installing-additional-packages"></span>
+<span id="move-from-exploration-to-automation"></span>
 
-## Use a specialised image
+## Move a notebook to a script
 
-If a published image includes CASA or another astronomy package, follow that
-image's documentation. Do not assume that every Notebook has the same Python
-packages or that installing a package in one Session changes another. For
-repeatable work, pin dependencies in a Container Image or versioned
-environment.
-
-Some deployments also expose shared software through [CVMFS](../cvmfs.md).
-Treat it as read-only and record the module and version used by a workflow.
-
-## Move from exploration to automation
-
-Keep the notebook for inspection and use a script with explicit input/output
-paths for repeatable reductions:
-
-```python
-from pathlib import Path
-
-input_path = Path("/arc/projects/<project>/input.fits")
-output_path = Path("/arc/projects/<project>/results/output.fits")
-# Load input_path, run the reduction, and write output_path.
-```
-
-Then submit the same command as a headless Session, following the
-[batch guide](batch.md). Record the image, resource request, Storage
-Identifiers, and code revision with the run.
+For a reduction that you repeat, save the code as a script under `/arc`, with the input and output paths as
+arguments. Then [run it as a `headless` Session](batch.md#run-one-script) with the same image. Record the image, the
+resources, the paths, and the revision of the code with each run.
 
 <span id="common-issues"></span>
 <span id="kernel-not-starting"></span>
 <span id="out-of-memory-errors"></span>
 <span id="slow-performance"></span>
 <span id="file-upload-issues"></span>
+<span id="troubleshooting"></span>
 
-## Troubleshooting
+## If the kernel dies or does not start
 
-- A kernel that will not start may indicate an image or resource problem;
-  inspect `info`, `events`, and the Session resource request.
-- A missing file is usually a path, identifier, or group-permission issue;
-  confirm it with `canfar data info IDENTIFIER:/path`.
-- A slow notebook may be reading a remote object repeatedly. Stage it once to
-  `/scratch` or use the opt-in cache guidance in [Filesystem and Python
-  tools](../storage/filesystem.md).
-- A lost browser connection does not necessarily mean the Session stopped;
-  check `canfar ps --all` first.
+A kernel that dies, or a program that prints `Killed`, has usually used more memory than the Session may have. See
+[`Killed` or exit code 137](../support/index.md#killed).
 
-See [Support](../support/index.md) when the checks do not identify the cause.
+A kernel that does not start can point to a problem with the image or with the resources. Check
+`canfar info SESSION_ID` and `canfar events SESSION_ID`. Then read the output of JupyterLab with
+`canfar logs SESSION_ID`, or with **View session logs** on the card in the portal. The logs exist as soon as the
+container has started, also while the Session is still `Pending`.
+
+For other problems, see [Troubleshooting and support](../support/index.md).

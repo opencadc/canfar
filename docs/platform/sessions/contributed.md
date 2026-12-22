@@ -4,90 +4,79 @@ icon: lucide/puzzle
 
 # Contributed applications
 
-Contributed Sessions expose community-provided web applications, such as
-browser-based editors and reactive notebooks, through the Science Platform.
-The catalogue of images is deployment-specific; the contract an image must
-meet is the same everywhere and is described under
-[Contribute an application](#contribute-an-application).
+A Contributed Session runs a web application that the community provides, such as the code editor VS Code, the
+reactive notebook marimo, or a terminal in the browser. Launch one of them, or offer an application of your own.
 
 <span id="getting-started"></span>
-<span id="troubleshooting"></span>
-<span id="whats-next"></span>
+<span id="launch-from-the-command-line-optional"></span>
 
 ## Launch an application
 
-1. Sign in to the [Science Portal](https://www.canfar.net/science-portal/).
-2. In **Launch New Session**, choose **Contributed**, select an image containing
-   the software you need, and launch the Session.
-3. Wait for it to start under **Active Sessions**, then open its application link.
+In the [Science Portal](https://www.canfar.net/science-portal/), [launch a Session](manage.md#launch) with the
+**Kind** `contributed` and the **Image** of the application that you want. The form starts with `vscode`, which runs
+VS Code in the browser. When the card of the Session shows `Running`, click it.
 
-Save your work under `/arc` before using the Session's delete control in the
-portal. Closing the browser tab does not stop the Session. See
-[Get started](../get-started.md) for account, storage, and cleanup steps.
-
-### Launch from the command line (optional)
-
-[Install the client](../../client/get-started.md#install) before using these commands.
-
-List the images currently available for this Session Kind:
+On the command line, `canfar create` prints the `SESSION_ID`:
 
 ```bash
-canfar login cadc
 canfar image ls --kind contributed
-canfar create contributed IMAGE_NAME --name my-application
+canfar create contributed IMAGE
+canfar open SESSION_ID
 ```
 
-Open the Session when it is ready. If it remains Pending, use the checks in
-[batch troubleshooting](batch.md#monitor-and-troubleshoot). If it is Running
-but the application page is unavailable, report the Session ID and image
-reference to the platform operator.
+The applications on offer differ from Server to Server.
 
-## Data and persistence
+<span id="troubleshooting"></span>
 
-Use the storage paths supplied by your project. Save inputs, notebooks, and
-results under `/arc/home/<user>/`, `/arc/projects/<project>/`, or a configured
-VOSpace Service. Use `/scratch` only for temporary files; it is not a durable
-application workspace.
+If the Session is `Running` but the page of the application does not open, see
+[A Session does not open](../support/index.md#does-not-open). Report the Session ID and the image.
 
-The application may have its own file picker or path conventions. Confirm the
-path with the application documentation rather than assuming that every
-contributed image exposes the same directories.
+<span id="data-and-persistence"></span>
+
+## Keep your files under `/arc`
+
+The application starts with your home directory, `/arc/home/USERNAME`, as its `HOME`. It also sees
+`/arc/projects/PROJECT/` and `/scratch`.
+
+Save notebooks, code, and results under `/arc`, or in a VOSpace Service. Use `/scratch` only for temporary files,
+because the Server deletes it when the Session ends.
+
+An application can have a file dialog and path rules of its own. Check its documentation before you rely on a path.
 
 <span id="contributing-your-app"></span>
+<span id="contribute-an-application"></span>
 
-## Contribute an application
+## Offer an application of your own
 
-A contributed image is a web application that meets this contract:
+By default, the rules for a contributed image are the same on every Server.
 
-| Requirement | Detail |
-| --- | --- |
-| Listen on port 5000 | Serve plain HTTP on TCP port 5000, on all interfaces. The Server checks that port to decide the Session is ready and healthy, and routes the browser to it. |
-| Start by itself | The Server sets no command. The image's own `ENTRYPOINT` or `CMD` must start the application without interactive setup. |
-| Run as any user | The container starts as the Session owner's user and group IDs, never as root, with every Linux capability dropped and privilege escalation off. Keep runtime files in locations that user can write, such as the home directory or `/tmp`. |
-| Provide a shell | The Server runs `/bin/sh` and `cp` from the image while it prepares the Session's user and group files. |
-| Tolerate a URL prefix | The browser opens `https://HOST/session/contrib/SESSION_ID/`. The Server strips that prefix, so the application receives requests at `/`. Use relative links, or a configurable base URL, so pages and assets still load from the prefixed address. |
+1. **Build the image.** [What the Server requires](../containers/build.md#requirements) has the rules for every
+   image, such as a user that is never root. A contributed application also follows these rules:
 
-Within those limits the application sees the same environment as other
-Sessions: `HOME` is the user's persistent home directory, `/scratch` and the
-project directories are mounted, and `OMP_NUM_THREADS` and the matching
-thread variables are set to the requested core count.
+    - It answers HTTP on TCP port 5000, on all network interfaces and not only on `localhost`.
+    - The `ENTRYPOINT` or `CMD` of the image starts it, without a question to the user. The Server passes no
+      command.
+    - It uses relative links, or a base address that you can set. The browser opens
+      `https://HOST/session/contrib/SESSION_ID/`, and the Server removes this prefix before the request reaches the
+      application. The variable `skaha_sessionid` holds the Session ID.
 
-Test the image as an unprivileged user before publishing it:
+2. **Test it on your computer.** Run the image as a user without privileges, then open `http://localhost:5000`.
 
-```bash
-docker run --rm --user 12345:12345 --cap-drop ALL -p 5000:5000 IMAGE
-```
+    ```bash title="On your computer"
+    docker run --rm --user 12345:12345 --cap-drop ALL -p 5000:5000 IMAGE
+    ```
 
-Then push it to a registry the Server trusts and label it `contributed`, so
-it is listed for this Session Kind; see
-[Container Images](../containers/index.md#what-a-server-requires-of-an-image)
-and [Container Registry](../containers/registry.md). Contact
-[support@canfar.net](mailto:support@canfar.net) to have an application added
-to the shared catalogue.
+    This test does not cover the prefix in the address. On the platform, `HOME` is also another directory.
 
-## Related guides
+3. **Push the image and label it.** [Push it](../containers/registry.md#push) to a registry that the Server trusts,
+   and give it the [label](../containers/registry.md#label) `contributed`, so that the Server lists it.
+4. **Launch it.** Run `canfar create contributed images.canfar.net/PROJECT/IMAGE:TAG` and open the Session.
 
-- [Sessions overview](index.md)
-- [Storage](../storage/index.md)
-- [Permissions](../permissions.md)
-- [Support](../support/index.md)
+By default, the application has about 5 minutes to answer on port 5000. Until then the Session is `Pending`. After
+that, the Server stops the container and starts it again. To see what the application printed, run
+`canfar logs SESSION_ID`.
+
+<span id="whats-next"></span>
+<span id="related-guides"></span>
+
+To offer the application to every user of CANFAR, write to [support@canfar.net](mailto:support@canfar.net).

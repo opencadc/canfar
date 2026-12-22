@@ -2,37 +2,52 @@
 icon: lucide/gauge
 ---
 
-# Session limits and resources
+<div id="session-limits-and-resources"></div>
 
-Every Session on the Science Platform runs inside a container with either
-**flexible** or **fixed** resource allocation.
+# Resources and limits
 
-- **Flexible allocation.** This is the default when you launch a Session without
-  `--cpu` or `--memory`. The Server grants a small guaranteed baseline so your
-  Session starts without waiting for a dedicated reservation, and the Session
-  can burst to a higher ceiling when cluster capacity is free. Use flexible
-  allocation for interactive exploration, development, and prototyping.
-- **Fixed allocation.** Pass `--cpu` and `--memory` from the sizes the Server
-  offers when your workload needs a guaranteed reservation. Fixed Sessions can
-  stay `Pending` longer while the cluster schedules a node with that free
-  capacity.
+Each Science Platform Server limits the cores, the memory, and the GPUs of a Session. It also limits how long a
+Session lives and how many Sessions you can have. The values here are the defaults of the open-source
+[Science Platform](https://github.com/opencadc/science-platform).
 
-CANFAR runs at the Canadian Astronomy Data Centre (CADC) and at regional
-centres across the SKA Regional Centre Network (SRCNet), so these limits vary
-by deployment. Platform administrators configure the flexible baseline, burst
-ceilings, and fixed sizes on each Science Platform Server.
+<span id="what-the-server-enforces"></span>
+
+## Defaults
+
+| Limit | Default |
+| --- | --- |
+| Flexible Session | 1 core and 4 GB guaranteed, up to 8 cores and 32 GB |
+| Fixed Session | Up to 16 cores and 192 GB |
+| `desktop` and `firefly` Session | Up to 1 core and 4 GB, set by the Server |
+| Lifetime of an interactive Session | 4 days from its start |
+| Lifetime of a `headless` Session | 14 days from its start |
+| Time that a finished Session stays listed | 1 day, and 1 hour for `headless` |
+| Interactive Sessions at the same time | 5, and 3 in the Science Portal |
+| Temporary storage of a Session | 20 GB guaranteed, up to 200 GB |
+
+The operator of a Server can change most of these values. CANFAR runs at the CADC and at regional centres of the
+SKA Regional Centre Network (SRCNet), so the limits differ from Server to Server.
+[`canfar server ls`](#server-limits) shows the limits of your Server.
+
+## Flexible and fixed resources { #flexible-and-fixed }
+
+The Server treats cores and memory separately, so a Session with `--cpu 4` and no `--memory` has 4 fixed cores and
+flexible memory.
+
+| | Flexible | Fixed |
+| --- | --- | --- |
+| How you ask | Leave out the cores and the memory. | Give the cores and the memory, or select **Fixed** in the portal. |
+| What you get | A small guaranteed baseline. The Session uses more, up to a ceiling, when the node has it free. | Exactly what you request. The request is also the limit. |
+| [Waiting](#scheduling) | Often shorter. | Can be longer. |
+| Use it for | Exploration, development, and prototypes. | Runs whose needs you have measured. |
+
+A fixed value must be one of [the sizes that the Server offers](#limits-for-a-program). By default, 32 GB and 36 GB
+are sizes, and 34 GB is not.
 
 <span id="what-your-server-offers"></span>
+<span id="check-limits-with-the-cli"></span>
 
-## What your Server offers
-
-The CLI and the Python library read the active Server's limits from its context
-endpoint.
-
-### Check limits with the CLI
-
-Run `canfar server ls` to inspect the resource ranges configured for each Server
-available to your active Identity Provider (IDP):
+## Limits of your Server { #server-limits }
 
 ```bash
 canfar server ls
@@ -51,215 +66,262 @@ Fixed resources guarantee allocation.
 Sessions limit per user.
 ```
 
-In this output from the CADC-maintained Science Platform:
+The command lists each Server of the active Identity Provider. In this example, a flexible Session on the Server
+`canfar` can reach 16 cores, not the default of 8.
 
-- **Flexible** (`1-16 cores`, `4-32 GB`) shows the guaranteed share and burst
-  ceiling. A flexible Session is guaranteed 1 core and 4 GB RAM, and can burst
-  up to 16 cores and 32 GB RAM when capacity allows.
-- **Fixed** (`1-16 cores`, `1-192 GB`) shows the smallest and largest fixed
-  requests accepted.
-- **GPUs** (`1-28`) shows the accepted GPU counts, or `none`.
-- **Sessions** (`5`) shows the maximum concurrent interactive Sessions per user.
-  `headless` batch Sessions do not count toward this limit.
+| Column | Meaning |
+| --- | --- |
+| **Flexible** | The guaranteed baseline and the ceiling of a flexible Session. |
+| **Fixed** | The smallest and the largest fixed request. The Server does not accept every value between them. |
+| **GPUs** | The numbers of GPUs that you can request, or `none`. |
+| **Sessions** | The largest number of interactive Sessions for each user. |
 
-You can also check the active Server's limits with `canfar create --help`. The
-help text narrows the `--cpu`, `--memory`, and `--gpu` options to the values
-your Server supports and shows the flexible burst ceiling as the default:
+`unknown` in a column means that the Server did not tell the client.
 
-```text
---cpu INTEGER RANGE [1<=x<=16] [default: flexible ≤ 16]
---memory INTEGER RANGE [1<=x<=192] [default: flexible ≤ 32]
+`canfar server ls` shows a saved copy, which the client reads when you log in and when you select a Server. To read
+the limits again, select the Server again:
+
+```bash
+canfar server use SERVER_NAME
 ```
 
-### Inspect structured metadata
+`canfar create --help` shows the same limits as the ranges of `--cpu`, `--memory`, and `--gpu`. For cores and
+memory, it shows the ceiling of a flexible Session as the default.
 
-In automated workflows and Python scripts, you can inspect the exact limits
-programmatically. `canfar server ls -o json` outputs the structured `resources`
-model, which corresponds to [`Context().resources()`](../../client/context.md):
+<span id="inspect-structured-metadata"></span>
+
+### Limits for a program
+
+`canfar server ls --output yaml` prints the saved limits of each Server as a `resources` block. A limit that the
+client does not know is `null`.
 
 ```yaml
 resources:
-  flexible:                    # Applied when omitting --cpu and --memory
-    cores: {min: 1, max: 16}   # defaultRequest to defaultLimit
-    ram: {min: 4, max: 32}     # GB
-  fixed:                       # Applied when passing --cpu and --memory
-    cores: {min: 1, max: 16}   # Smallest to largest supported option
-    ram: {min: 1, max: 192}
-  gpus: {min: 1, max: 28}      # {min: 0, max: 0} when none are offered
-  sessions: 5                  # Concurrent interactive Sessions per user
+  flexible:
+    cores:
+      min: 1
+      max: 16
+    ram:
+      min: 4
+      max: 32
+  fixed:
+    cores:
+      min: 1
+      max: 16
+    ram:
+      min: 1
+      max: 192
+  gpus:
+    min: 1
+    max: 28
+  sessions: 5
 ```
 
-The underlying context endpoint reports three key fields for compute resources:
+In Python, `Context().resources()` asks the active Server and returns its reply, with every size that a fixed
+request may use:
 
-| Field | Meaning |
+```python
+from canfar.context import Context
+
+with Context() as context:
+    limits = context.resources()
+
+print(limits["cores"]["options"])  # [1, 2, 3, ...]
+print(limits["memoryGB"]["options"])  # [1, 2, 4, 6, ...]
+print(limits["maxInteractiveSessions"])  # 5
+```
+
+The reply has these keys for `cores` and `memoryGB`:
+
+| Key | Meaning |
 | --- | --- |
-| `defaultRequest` | What a flexible Session is guaranteed at launch. |
-| `defaultLimit` | The burst ceiling a flexible Session can reach when unused cluster capacity is free. |
-| `options` | The discrete values a fixed request may name; the largest option marks the biggest fixed Session the Server runs. |
+| `defaultRequest` | The guaranteed baseline of a flexible Session. A Server can set another baseline for one kind, which the reply does not show. |
+| `defaultLimit` | The ceiling of a flexible Session. |
+| `options` | The values that a fixed request may use. |
 
-If a Server does not advertise a particular capability, the value appears as
-`unknown` in the CLI and `null` in JSON.
+<span id="what-the-client-accepts"></span>
 
-## What the client accepts
+## What the client checks { #client-limits }
 
-When you request a Session, the client validates your parameters locally
-before contacting the remote platform:
+The client checks a request before it contacts the Server. These ranges are the same for every Server:
 
-| Request | Accepted values |
+| Setting | The client accepts |
 | --- | --- |
-| `--cpu` / `cores` | 1 to 256 cores |
-| `--memory` / `ram` | 1 to 512 GB |
-| `--gpu` / `gpu` | 1 to 28 GPUs |
-| `--replicas` / `replicas` | 1 to 256; exactly 1 for `desktop` and `firefly` |
-| Command, arguments, `--env` | `headless` Sessions only |
-| `--name` | Letters, digits, and hyphens |
+| Cores | 1 to 256 |
+| Memory | 1 to 512 GB |
+| GPUs | 1 to 28 |
+| Replicas | 1 to 256, and only 1 for `desktop` and `firefly` |
+| `--env`, the command, and its arguments | Only for `headless` |
+| Name | Any text. The Server then refuses a name that has more than letters, digits, and hyphens. It stores the name in lower case. |
 
-`desktop` and `firefly` interactive applications use pre-configured container
-profiles set by the Server; explicit `--cpu` and `--memory` parameters are
-ignored for them.
+`canfar create` also narrows `--cpu`, `--memory`, and `--gpu` to the saved limits of the active Server. A value
+outside them ends the command with exit code 2, before any request.
 
-When the active Server's limits are known, `canfar create` narrows its
-accepted ranges so out-of-range values exit with code 2 before sending an HTTP
-request. The Server can still reject a fixed request within those bounds if the
-value is not one of the Server's advertised `options`.
+The Server can still reject a request that passed these checks. Two examples are a memory value that is not one of
+its sizes, and a name with the character `_`. [The launch then fails](../../client/bug-reports.md#create-fails).
 
-Test request syntax and limits without launching a container by adding
-`--dry-run`:
+To test a request without a launch, add `--dry-run`. It runs the checks of the client and prints the request, and
+does not ask the Server.
 
 ```bash
-canfar create headless skaha/astroml:latest \
-  --cpu 8 --memory 32 --replicas 100 --dry-run
+canfar create --cpu 8 --memory 32 --replicas 100 --dry-run \
+  headless skaha/astroml:latest
 ```
 
-When you pass `--replicas` greater than 1, the Server names the Sessions
-`NAME-1` to `NAME-N` and sets `REPLICA_ID` (1-based) and `REPLICA_COUNT` in
-each container. See [distributed helpers](../../client/helpers.md).
+For `desktop` and `firefly`, the Server sets the size. The portal offers no fixed resources for these kinds, and
+`--cpu` and `--memory` have no effect. The client prints a warning and sends them.
 
-## What the Server enforces
+With `--replicas`, the client sends one request for each Session. Only `headless` Sessions receive
+[`REPLICA_ID` and `REPLICA_COUNT`](batch.md#replicas).
 
-Once accepted, your container runs under platform policies enforced by the
-Server and the underlying cluster. The open-source
-[Science Platform](https://github.com/opencadc/science-platform) defaults
-provide a general baseline, but remember that local platform administrators
-may adjust them:
+## Lifetime { #lifetime }
 
-| Policy | Default | How it shows up |
-| --- | --- | --- |
-| Flexible resources (no `--cpu` or `--memory`) | 1 core and 4 GB guaranteed, bursting to 8 cores and 32 GB; CANFAR bursts to 16 cores | The Session starts with minimal reservation and shares burst capacity with other users |
-| Fixed resources (`--cpu` and `--memory`) | The request is also the limit | The values must be among the Server's `options`; on CANFAR at most 16 cores and 192 GB |
-| `desktop` and `firefly` sizes | Set by the Server | `--cpu` and `--memory` are ignored |
-| Interactive Session lifetime | 4 days | `canfar info SESSION_ID` shows the expiry time |
-| `headless` Session deadline | 14 days | A failed command is not restarted |
-| Finished Session record | Kept for 1 hour (`headless`) or 1 day (interactive) | The ID then leaves `canfar ps --all`; judge a run by its outputs |
-| Active interactive Sessions per user | 5 | `create` is rejected with "has reached the maximum of N active sessions" |
-| Session-local storage, including `/scratch` | 20 GiB to start, growing to 200 GiB | `No space left on device`; `desktop` Sessions get a smaller amount |
+By default, an interactive Session ends 4 days after it started, not after the launch, so time in the queue does
+not count. `canfar info SESSION_ID` shows the remaining time in the row **Expiry Time**.
 
-### Managing your active Session quota
+[Renew the Session](manage.md#renew) to move its end to 4 days from that moment, as often as you need. `canfar renew`
+and `Session.renew()` need client v1.5.0 or later.
 
-`Pending` and `Running` interactive Sessions count toward your per-user limit,
-which is 5 by default. Batch `headless` Sessions and child applications opened
-inside a Desktop Session do not count toward this quota. If you reach your
-limit, list your running Sessions and delete any you no longer need:
+A `headless` Session ends when its command ends. If the command still runs after 14 days, the Server stops it, and
+the Session becomes `Failed`. The Server does not run a failed command again.
 
-```bash
-canfar ps
-canfar delete SESSION_ID
+If your command needs longer than 14 days, renew the Session in its last 4 days, and then at least every 4 days. An
+earlier renewal does not move the end. It only writes a new
+[7-day certificate](../../cli/authentication-contexts.md#cadc), which a script needs if it uses the client. Let the
+command save its state under `/arc`, so that a stop does not cost you the whole run.
+
+By default, the Server keeps a finished Session for 1 day, and a `headless` one for 1 hour. Then the Session, its
+logs, and its events are gone, and `canfar ps --all` does not list it any more.
+
+<span id="managing-your-active-session-quota"></span>
+
+## Number of Sessions { #number }
+
+By default, you can have 5 interactive Sessions that are `Pending` or `Running`. The Server refuses a launch above
+the limit. [`canfar -vv create`](../../client/bug-reports.md#create-fails) shows its reason:
+
+```text
+User USERNAME has reached the maximum of 5 active sessions.
 ```
 
-To keep an interactive Session past its expiry time, renew it before it
-expires from the Science Portal, with `canfar renew SESSION_ID`, or with
-[`Session.renew()`](../../client/session.md#renew-an-interactive-session). The
-CLI and Python renewal methods are available in v1.5.0 and later. Renewal
-resets the lifetime.
+`headless` Sessions, applications that you start inside a Desktop Session, and finished Sessions do not count
+towards the limit of the Server.
 
-### Scheduling and queue times
+The Science Portal has a limit of its own. It stops at 3 interactive Sessions, whatever the Server allows, and it also
+counts finished ones that it still lists.
 
-Fixed requests need a node with the full requested CPU and memory free at the
-same time. When the cluster is busy, a large fixed request stays `Pending`
-until capacity frees up. Inspect its scheduling events to see why it is waiting:
-
-```bash
-canfar events SESSION_ID
-```
-
-See [Batch processing](batch.md#monitor-and-troubleshoot) for queue
-troubleshooting.
+To make room, list your Sessions with `canfar ps` and [delete one](manage.md#delete). In the portal, delete finished
+Sessions too.
 
 <span id="threads-follow-the-request"></span>
 
-## Threads follow the request
+## Threads { #threads }
 
-To prevent CPU contention on shared nodes, the Science Platform sets
-`OMP_NUM_THREADS`, `MKL_NUM_THREADS`, `OPENBLAS_NUM_THREADS`, and
-`JULIA_NUM_THREADS` to the number of cores you requested.
+Numerical libraries read variables such as `OMP_NUM_THREADS` to decide how many threads they start. The Server sets
+these variables to the number of cores that you request, and to 1 when you request none.
 
-In a flexible Session, you did not request a fixed core count, so the Server
-sets these variables to the guaranteed baseline, usually `1`, even though the
-container can burst up to 16 cores.
+The libraries of a flexible Session therefore start 1 thread, although the Session can use more cores.
 
-If your code uses threaded libraries such as NumPy, SciPy, OpenBLAS, or Julia
-in a flexible Session, check the environment variable:
+| Kind | Variables that the Server sets |
+| --- | --- |
+| `notebook`, `contributed`, `firefly` | `OMP_NUM_THREADS`, `MKL_NUM_THREADS`, `OPENBLAS_NUM_THREADS`, `JULIA_NUM_THREADS` |
+| `headless`, `carta`, applications in a Desktop | `OMP_NUM_THREADS` |
+| `desktop` | None |
 
-```bash
-echo $OMP_NUM_THREADS
-```
+To get more threads, request cores: `--cpu 4` sets the variables to 4. To change the number without a fixed request,
+set the variables yourself:
 
-To use burst CPU capacity in a flexible Session, set the thread variables
-explicitly:
-
-- In a `headless` Session, pass `--env OMP_NUM_THREADS=4` or your chosen thread count.
-- In a Jupyter notebook or interactive terminal, set the variable before
-  importing numerical libraries:
+- **In a notebook.** Set them before you import a numerical library.
 
     ```python
     import os
 
     os.environ["OMP_NUM_THREADS"] = "4"
+    os.environ["OPENBLAS_NUM_THREADS"] = "4"
+
+    import numpy as np
     ```
 
-## What a running Session really has
+- **In a `headless` Session.** `--env OMP_NUM_THREADS=4` has no effect. Write `export OMP_NUM_THREADS=4` into your
+  [script file](batch.md#put-several-steps-into-a-script-file), or start the command through `env`, as in
+  `-- env OMP_NUM_THREADS=4 python /arc/projects/PROJECT/reduce.py`. The other three variables work with `--env`.
 
-Check the container's granted limits and available storage from inside the
-Session terminal:
+## GPUs { #gpus }
 
-```bash title="Terminal inside your Session"
-nproc
-free -h
-cat /sys/fs/cgroup/memory.max
-df -h /scratch
-nvidia-smi
+The column **GPUs** of [`canfar server ls`](#server-limits) shows how many GPUs you can request for one Session. It
+does not prove that the Server has any. A Server without GPUs can show `1-28` too, and then launches your Session
+without a GPU and without an error.
+
+To request a GPU, add `--gpu 1` to `canfar create`, pass `gpu=1` in Python, or select **Request a GPU** in the
+portal. The portal offers it only with **Fixed** resources, and always requests one GPU.
+
+```bash
+canfar create --name train --cpu 4 --memory 16 --gpu 1 \
+  headless skaha/astroml:latest -- bash /arc/projects/PROJECT/train.sh
 ```
 
-- `/scratch` is fast Session-local temporary storage. It survives container
-  restarts of an interactive Session, and the Server deletes it when the
-  Session is deleted. Write persistent results to mounted `/arc` storage or a
-  VOSpace Service.
-- `cat /sys/fs/cgroup/memory.max` prints the cgroup memory limit in bytes.
-  `max` means unlimited. Older Linux kernels use
-  `/sys/fs/cgroup/memory/memory.limit_in_bytes`.
-- `nvidia-smi` works only when the Session requested a GPU and the Container
-  Image includes the NVIDIA tools.
-- `canfar info SESSION_ID` shows the Session's requested resources and current
-  usage. `canfar stats` shows platform-wide capacity and allocation.
+To check that you got it, run `nvidia-smi` in the Session, or at the start of your script. It lists the GPU and how
+much your programs use it. If the command is missing, the Session has no GPU, or the image lacks the NVIDIA tools. The
+row **GPU Usage** of `canfar info` does not measure the GPU.
+
+## Temporary storage
+
+`/scratch`, the logs, and every file that a program writes inside the container share the temporary storage of the
+Session. By default, the Server guarantees 20 GB, and the limit is 200 GB. A `desktop` Session has 2 GB and a
+limit of 10 GB.
+
+`/scratch` has no limit of its own, and a program gets no error at the limit. When a Session uses more than the
+limit, the Server removes its container. A `headless` Session then becomes `Failed`, and an interactive Session can
+start again, with an empty `/scratch`. For the message `No space left on device`, see
+[`/scratch` is full or empty](../support/index.md#scratch-full).
+
+In an interactive Session, `/scratch` survives a restart of the container. It does not survive the end of the
+Session, or [a stop for work with a higher priority](index.md#states). Files in `/dev/shm` are in memory and count
+towards the memory of the Session.
+
+<span id="what-a-running-session-really-has"></span>
+
+## Measure what a Session has { #measure }
+
+Inside a Session, these commands show its real limits and its use:
+
+| To see | Run in the Session |
+| --- | --- |
+| The limit of cores | `cat /sys/fs/cgroup/cpu.max`. Divide the first number by the second. |
+| The limit of memory, in bytes | `cat /sys/fs/cgroup/memory.max` |
+| Your use of `/scratch` | `du -sh /scratch` |
+| The number of threads | `echo $OMP_NUM_THREADS` |
+| The GPU | `nvidia-smi` |
+
+On a node with an older kernel, the memory limit is in `/sys/fs/cgroup/memory/memory.limit_in_bytes`.
+
+!!! warning "`nproc`, `free -h`, and `df -h` do not show your limits"
+
+    They show the cores, the memory, and the disk of the whole node. A program that sizes itself with them can ask
+    for more than the Session may use.
+
+From outside, `canfar info SESSION_ID` shows the use of cores and memory in the rows **CPU Usage** and
+**RAM Usage**. For a Session with fixed memory, it shows the use as a share of the request. `canfar stats` shows the
+load of the whole Server and the largest requests that it accepts.
+
+<span id="scheduling-and-queue-times"></span>
+
+## Scheduling { #scheduling }
+
+A Session is `Pending` until the Server has room for it. How long it waits depends on the request:
+
+- A flexible Session waits for its baseline only.
+- A fixed Session waits until one node has all its cores and memory free at the same time. A larger request does
+  not start sooner, and usually waits longer.
+- By default, interactive Sessions go before `headless` Sessions. The operator of a Server can change this order,
+  also for one group of users.
+- A Session with a GPU waits for a node with a free GPU.
+
+[`canfar events SESSION_ID`](manage.md#events) shows what a Session waits for.
+[A Session stays `Pending`](../support/index.md#pending) has the common reasons.
 
 <span id="read-the-symptom"></span>
+<span id="related-guides"></span>
 
-## Read the symptom
-
-When a Session fails, its exit status and logs usually indicate which limit was
-exceeded. Use this table to diagnose the boundary and choose the appropriate fix:
-
-| Symptom | Boundary reached | Next step |
-| --- | --- | --- |
-| Process `Killed`, or exit code 137 | Container memory limit exceeded | Process smaller data chunks, or request an explicit fixed memory size |
-| `No space left on device` under `/scratch` | Session-local storage full | Clean up intermediate files or write outputs directly to `/arc` |
-| Saving or logging in fails under `/arc/home` | Persistent storage quota reached | [Check usage and request space](../storage/index.md#checking-quotas-and-requesting-more-space) |
-| `create` rejected for maximum active sessions | Per-user interactive limit reached | Delete completed or idle Sessions using `canfar delete SESSION_ID` |
-| Session remains in `Pending` state | Cluster capacity waiting or image pulling | Run `canfar events SESSION_ID`; consider a flexible request or smaller fixed size |
-
-## Related guides
-
-- [Sessions overview](index.md)
-- [Batch processing](batch.md)
-- [Best practices](../best-practices.md)
-- [Storage](../storage/index.md)
+For a symptom such as `Killed`, a full `/scratch`, or a refused launch, see
+[Troubleshooting and support](../support/index.md).
