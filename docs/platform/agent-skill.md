@@ -2,215 +2,186 @@
 icon: lucide/bot
 ---
 
-# CANFAR Agent Skill
+<div id="canfar-agent-skill"></div>
 
-Use your coding agent to launch a notebook, plan a batch workflow, move research
-data, or find answers in the CANFAR documentation. The official `canfar` skill
-provides instructions for these tasks and is maintained in the
+# Use CANFAR with a coding agent
+
+Let a coding agent, such as Claude Code or Codex, launch Sessions, plan batch work, copy data, and answer questions
+about CANFAR for you. The `canfar` skill gives the agent the instructions for these tasks. Its source is in the
 [CANFAR repository](https://github.com/opencadc/canfar/tree/main/skills/canfar).
+
+The agent uses the tools and the permissions of the environment in which it runs.
 
 ## Install the skill
 
-You need a local coding agent, [Node.js with npm](https://docs.npmjs.com/downloading-and-installing-node-js-and-npm/),
-and [Git](https://git-scm.com/downloads). The `skills` installer requires
-Node.js 22.20.0 or newer as of September 2026; see its
-[current requirements](https://github.com/vercel-labs/skills/blob/main/package.json).
+!!! note "Before you start"
 
-In your project's terminal, run:
+    - You need a coding agent on your computer.
+    - You need [Node.js with npm](https://docs.npmjs.com/downloading-and-installing-node-js-and-npm/). The installer
+      requires Node.js 22.20.0 or newer. Its
+      [`package.json`](https://github.com/vercel-labs/skills/blob/main/package.json) names the current requirement.
+    - You need [Git](https://git-scm.com/downloads).
 
-```bash
+In the terminal of your project, run:
+
+```bash title="On your computer"
 npx skills add opencadc/canfar --skill canfar
 ```
 
-This uses the [skills.sh installer](https://www.skills.sh/docs/cli) to install
-the `canfar` skill from the official repository. If npm asks to download the
-`skills` package, confirm to continue. Select your coding agent and choose
-the installation scope:
+The command runs the [`skills` installer](https://www.skills.sh/docs/cli). If npm asks to download the `skills`
+package, confirm. Then select your agent and a scope.
 
-| Scope | When to choose it |
+| Scope | The skill is available |
 | --- | --- |
-| Project | You want the skill available in the project where you ran the command. |
-| Global | You want it available to your selected agent across your projects on this machine. |
+| Project | In the project where you ran the command. |
+| Global | In all your projects on this computer, for the agent that you selected. |
 
-To select Global directly, add `--global`:
+To select the global scope without the question, add `--global` to the command.
 
-```bash
-npx skills add opencadc/canfar --skill canfar --global
-```
+If the installer asks for a
+[method](https://github.com/vercel-labs/skills/blob/main/docs/commands.md#scope-and-methods), keep the symbolic
+link, which it recommends. Choose the copy method if your system does not support symbolic links.
 
-If the installer asks for an installation method, keep its recommended
-symlink option, or choose Copy when your environment does not support
-symlinks. The [installer reference](https://github.com/vercel-labs/skills#installation-methods)
-explains both methods.
-
-The skill installs instructions for your agent. To operate CANFAR, you also
-need the [CANFAR client](../client/get-started.md) and an
-[account with access](get-started.md). You can ask documentation questions
-before setting those up.
+<span id="next-steps"></span>
+With the skill alone, the agent can answer questions from the documentation. To launch Sessions or copy data, the
+agent also needs the [client](../client/get-started.md), and you need an
+[account with access](get-started.md#get-access). The agent installs the client only when you ask for it.
 
 ## Use the skill in your agent
 
-Choose the tab for your local agent. Each tab gives an optional command to
-select that agent during installation, followed by a prompt to enter in its
-chat. You only need to install once for your chosen scope.
+Call the skill by name once, to check that your agent finds it. These agents also select the skill by themselves when
+a request fits its description.
 
-=== "OpenAI Codex"
+=== "Claude Code"
 
-    In the Codex command-line interface (CLI) or editor extension, type `$`
-    and select `canfar`, or find it through `/skills`. Then send:
+    In Claude Code, [type `/canfar`](https://code.claude.com/docs/en/skills) and your request:
+
+    ```text { .canfar-wrap }
+    /canfar explain where I should save my CANFAR results so they survive the end of a session.
+    ```
+
+=== "Codex"
+
+    In the Codex CLI or the Codex editor extension,
+    [type `$` and select `canfar`](https://learn.chatgpt.com/docs/build-skills#how-chatgpt-and-codex-use-skills), or
+    find the skill with `/skills`. Then send your request:
 
     ```text { .canfar-wrap }
     $canfar explain where I should save my CANFAR results so they survive the end of a session.
     ```
 
-    See [Codex skill invocation](https://learn.chatgpt.com/docs/build-skills#how-chatgpt-and-codex-use-skills).
-
-=== "Claude Code"
-
-    In Claude Code, invoke the skill by name:
-
-    ```text { .canfar-wrap }
-    /canfar explain where I should save my CANFAR results so they survive the end of a session.
-    ```
-
-    See [Claude Code skills](https://code.claude.com/docs/en/skills).
-
-=== "GitHub Copilot in VS Code"
-
-    In VS Code chat, type `/`, select `canfar`, and add your request:
-
-    ```text { .canfar-wrap }
-    /canfar explain where I should save my CANFAR results so they survive the end of a session.
-    ```
-
-    See [VS Code skill commands](https://code.visualstudio.com/docs/agent-customization/agent-skills#use-skills-as-slash-commands).
-
 === "Cursor"
 
-    In Cursor Agent chat, type `/`, select `canfar`, and add your request:
+    In the Agent chat of Cursor, [type `/`, select `canfar`](https://cursor.com/docs/skills#how-skills-work), and
+    add your request:
 
     ```text { .canfar-wrap }
     /canfar explain where I should save my CANFAR results so they survive the end of a session.
     ```
 
-    See [Cursor skills](https://cursor.com/docs/skills#how-skills-work).
+=== "GitHub Copilot"
 
-These agents can also select the skill when a request matches its description.
-Invoking it explicitly is a useful first check that the agent can find it.
+    In the chat of GitHub Copilot in Visual Studio Code,
+    [type `/`, select `canfar`](https://code.visualstudio.com/docs/agent-customization/agent-skills#use-skills-as-slash-commands),
+    and add your request:
+
+    ```text { .canfar-wrap }
+    /canfar explain where I should save my CANFAR results so they survive the end of a session.
+    ```
 
 ## Ask for what you want
 
-After selecting the skill, describe the task and the result you expect.
-Replace `SERVER`, `PROJECT`, and `SESSION_ID` with your own values.
+Describe the task and the result that you expect. Name the Science Platform Server, the project, and the input and
+output paths. Name the Container Image or the package versions that your analysis requires. Say so when you want a
+plan before the agent acts.
+
+In these examples, replace `PROJECT` and `SESSION_ID` with your own values. `canfar` is the Server Name of CANFAR.
 
 ### Start a notebook
 
-```text
-Start a CANFAR notebook on cadc for my work.
-Use an available astronomy image, wait until the Session is Running,
-and give me its connection link and ID.
+```text { .canfar-wrap }
+Start a notebook on the CANFAR Server canfar for my work. Use an available astronomy image, wait until the Session is Running, and give me its connection link and ID.
 ```
 
 ### Plan a batch run
 
-```text
-Plan a CANFAR batch run for reduce.py over the FITS files
-in /arc/projects/{PROJECT}/raw. Use four replicas and save outputs
-in /arc/projects/{PROJECT}/reduced. Check how the script will reach
-the remote Sessions and show me the plan before submitting it.
+```text { .canfar-wrap }
+Plan a CANFAR batch run for reduce.py over the FITS files in /arc/projects/PROJECT/raw. Use four replicas and save outputs in /arc/projects/PROJECT/reduced. Check how the script will reach the remote Sessions and show me the plan before submitting it.
 ```
 
 ### Copy results
 
-```text
-Copy ./results from my laptop to arc:/projects/PROJECT/results
-and check that the expected files arrived.
+```text { .canfar-wrap }
+Copy ./results from my laptop to arc:/projects/PROJECT/results and check that the expected files arrived.
 ```
 
 ### Diagnose a Session
 
-```text
-Find out why CANFAR Session SESSION_ID is still Pending
-and explain what I should do next.
+```text { .canfar-wrap }
+Find out why CANFAR Session SESSION_ID is still Pending and explain what I should do next.
 ```
-
-Include the Science Platform Server, project, input and output paths, and any
-Container Image or package versions your analysis requires. Say when you want
-a plan before execution. Your agent uses the tools and permissions available
-in the environment where it runs.
 
 ## Complete login yourself
 
-The skill tells the agent to check your installed client and use its command
-help. When you need to authenticate, it asks you to log in through your
-Identity Provider: the Canadian Astronomy Data Centre (CADC) or the SKA
-Regional Centre Network (SRCNet). Run the appropriate command in your own
-terminal:
+The skill tells the agent to check your installed client and to read the help of its commands. When a login is
+missing or has expired, the agent asks you to log in.
 
-=== "CADC"
+!!! danger "Keep passwords and tokens out of the chat"
 
-    ```bash
-    canfar login cadc
-    ```
+    Enter your password or approve the device yourself. Do not paste credentials into the chat, a script, or a
+    shared log.
 
-=== "SRCNet"
+Run the command for your [Identity Provider (IDP)](../cli/authentication-contexts.md#log-in) in your own terminal.
+For the Canadian Astronomy Data Centre (CADC), run:
 
-    ```bash
-    canfar login srcnet
-    ```
+```bash title="On your computer"
+canfar login cadc
+```
 
-Enter your password or approve the device yourself, then tell the agent to
-continue. Keep credentials out of chat, scripts, and shared logs. See
-[Authentication and servers](../cli/authentication-contexts.md) for setup and
-re-login guidance.
+For the SKA Regional Centre Network (SRCNet), run `canfar login srcnet`. Then tell the agent to continue.
 
 ## Check the result
 
-The skill asks the agent to report the Session IDs, observed states, and
-verified output paths. A created Session has been accepted; it still needs
-to become Running. For a task that produces data, successful completion also
-requires checking its output on persistent storage.
+The skill has the agent finish with a report. The report has the Session IDs with their states, the output paths
+that the agent checked, and the command that cleans up. The agent may claim only a state that it observed.
 
-Review those results before requesting cleanup. The skill instructs the agent
-to keep cleanup within the work you authorized.
+| State | The agent observed |
+| --- | --- |
+| accepted | `canfar create` returned a Session ID. The Session can still wait or fail. |
+| Running | The Session reports the status `Running` and an address to open. |
+| verified | The expected output is in persistent storage and passed its check. |
+
+For a task that writes data, the work is complete only when the output is verified.
+
+Review the report before you ask for cleanup. The skill tells the agent to delete only the Sessions of this work, and
+only when you ask. It also tells the agent to wait for your explicit instruction before an action that you cannot
+undo. Publishing a DOI and making data public are such actions.
 
 ## Update or remove the skill
 
-List installed skills to check that `canfar` is present:
+To see whether `canfar` is installed, list the skills:
 
-```bash
+```bash title="On your computer"
 npx skills list
 ```
 
-Choose the scope you used when installing to update only CANFAR:
+The list has the skills of the project. Add `--global` to list the global skills. To update or remove only this
+skill, use the [command](https://github.com/vercel-labs/skills/blob/main/docs/commands.md) for the scope that you
+chose at the installation.
 
-=== "Project"
+| Scope | Update | Remove |
+| --- | --- | --- |
+| Project | `npx skills update canfar --project` | `npx skills remove canfar` |
+| Global | `npx skills update canfar --global` | `npx skills remove canfar --global` |
 
-    Run from the same project directory:
-
-    ```bash
-    npx skills update canfar --project
-    ```
-
-=== "Global"
-
-    ```bash
-    npx skills update canfar --global
-    ```
-
-To uninstall it, use `npx skills remove canfar` from the project directory,
-or `npx skills remove canfar --global` for a global installation.
-These commands follow the [skills CLI reference](https://github.com/vercel-labs/skills#other-commands).
+Run the project commands in the directory of the project.
 
 ## If the skill does not appear
 
-1. Run `npx skills list` and check the reported agent and installation scope.
-2. For a Project installation, open that project in your agent. Confirm that
-   installation ran on the same machine as the agent.
-3. Use the skill picker described in your agent's tab. If Codex has not picked
-   up a change, restart it. Restart Cursor to trigger discovery at startup.
-4. If the installer rejects a command or reports an unsupported Node.js
-   version, check the [current installer requirements and options](https://github.com/vercel-labs/skills).
-
-For CANFAR workflow help, continue with [Getting started](get-started.md),
-[Data access](../client/data.md), or [Support](support/index.md).
+1. Run `npx skills list`, with `--global` for a global installation. Check the agent and the scope in the output.
+2. For a project installation, open that project in your agent. The installation must be on the computer where the
+   agent runs.
+3. Call the skill by name as [your agent expects it](#use-the-skill-in-your-agent).
+4. Restart Codex if it does not show a change. Restart Cursor, because it looks for skills when it starts.
+5. If the installer rejects a command or reports an unsupported Node.js version, check the
+   [requirements and options of the installer](https://github.com/vercel-labs/skills).

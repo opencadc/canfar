@@ -1,6 +1,6 @@
 ---
 title: Science Platform
-description: CANFAR, the Canadian Advanced Network for Astronomical Research, is a scalable, cloud-native workspace for astronomy research.
+description: Analyze astronomical data in notebooks, astronomy applications, and batch runs on CANFAR, the Canadian Advanced Network for Astronomical Research.
 hide:
   - navigation
   - toc
@@ -15,7 +15,8 @@ hide:
 Canadian Advanced Network for Astronomical Research
 { .canfar-hero-name }
 
-A scalable, cloud-native workspace for astronomy research.
+Analyze astronomical data in notebooks, in astronomy applications, and in batch runs. Work in the browser, on the
+command line, or from Python.
 
 [Get Started](platform/get-started.md){ .md-button .md-button--primary }
 [Open Portal](https://www.canfar.net/science-portal/){ .md-button }
@@ -36,41 +37,41 @@ Built on
 
 <div class="grid cards canfar-links" markdown>
 
--   :lucide-monitor-play: [Interactive Sessions](platform/sessions/index.md)
+-   :lucide-monitor-play: [Sessions](platform/sessions/index.md)
 
-    Notebooks and astronomy apps
+    Launch notebooks, desktops, and astronomy applications.
 
--   :lucide-zap: [Batch Processing](platform/sessions/batch.md)
+-   :lucide-database: [Storage and data](platform/storage/index.md)
 
-    Run scripts and pipelines
+    Save, copy, and share your files.
 
--   :lucide-database: [Storage](platform/storage/index.md)
+-   :lucide-zap: [Batch processing](platform/sessions/batch.md)
 
-    Access, save, and share your data
+    Run a script without a browser, once or in many copies.
 
--   :lucide-package: [Software Containers](platform/containers/index.md)
+-   :lucide-package: [Software and images](platform/containers/index.md)
 
-    Choose or build your environment
+    Choose a Container Image, or build your own.
 
--   :material-language-python: [Python API](client/home.md)
+-   :lucide-square-terminal: [Command line](cli/quick-start.md)
 
-    Automate from Python
+    Launch your first Session from a terminal.
 
--   :lucide-square-terminal: [CLI](cli/quick-start.md)
+-   :material-language-python: [Python client](client/home.md)
 
-    Work from your terminal
+    Automate your work from Python.
 
--   :lucide-book-marked: [Publications](platform/doi.md)
+-   :lucide-life-buoy: [Troubleshooting and support](platform/support/index.md)
 
-    Publish and cite your data
+    Find the cause of a problem, or ask for help.
 
--   :lucide-history: [Release Notes](releases/releases.md)
+-   :lucide-book-marked: [Publish data with a DOI](platform/doi.md)
 
-    See what's new on the platform
+    Give the data of a paper a citable address.
 
--   :lucide-life-buoy: [Help & Support](platform/support/index.md)
+-   :lucide-history: [Releases](releases/releases.md)
 
-    Get help with your research workflow
+    See what changed on the platform.
 
 </div>
 

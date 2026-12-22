@@ -6,15 +6,14 @@ title: Platform overview
 
 # CANFAR Science Platform
 
-CANFAR provides authenticated compute and storage for astronomical research.
-Launch a Session from a Container Image, work with mounted project storage or
-configured VOSpace Services, and preserve results outside temporary compute.
+CANFAR gives you compute and storage for astronomical research. You launch a Session from a Container Image and work
+on the files of your project. Your results stay in storage when the Session ends.
 
 <span id="quick-access"></span>
 <span id="getting-started-resources"></span>
-
 <span id="core-platform-guides"></span>
 <span id="advanced-topics"></span>
+<span id="typical-workflow"></span>
 
 ## Choose a starting point
 
@@ -22,65 +21,55 @@ configured VOSpace Services, and preserve results outside temporary compute.
 
 -   :lucide-rocket: [Get started](get-started.md)
 
-    Account, first Session, and first workflow.
+    Get access, and run your first notebook in the browser.
 
--   :lucide-bot: [Agent Skill](agent-skill.md)
+-   :lucide-lightbulb: [How CANFAR works](concepts.md)
 
-    Install the official skill and use CANFAR with your coding agent.
+    Sessions, images, and storage, and the words that these pages use for them.
 
--   :lucide-lightbulb: [Platform concepts](concepts.md)
+-   :lucide-bot: [Agent skill](agent-skill.md)
 
-    Authentication, Server Selection, Sessions, Container Images, and Storage
-    Identifiers.
+    Let a coding agent work on CANFAR for you.
 
 -   :lucide-monitor-play: [Sessions](sessions/index.md)
 
-    Notebook, Desktop, CARTA, Firefly, contributed, and headless workflows.
+    Launch, open, renew, and delete notebooks, desktops, applications, and batch runs.
 
--   :lucide-database: [Storage](storage/index.md)
+-   :lucide-database: [Storage and data](storage/index.md)
 
-    `/arc`, `/scratch`, VOSpace, fsspec, and data transfers.
+    Where your files stay, and how to copy, share, and publish them.
 
--   :lucide-package: [Containers](containers/index.md)
+-   :lucide-package: [Software and images](containers/index.md)
 
-    Choose or build a software environment.
+    Choose a Container Image, add software, or build your own image.
 
--   :lucide-lock-keyhole: [Permissions](permissions.md)
+-   :lucide-telescope: [Astronomy workflows](community/index.md)
 
-    Accounts, groups, and access control.
+    Best practices for pipelines, and guides for CASA and ALMA data.
 
--   :lucide-life-buoy: [Support](support/index.md)
+-   :lucide-life-buoy: [Troubleshooting and support](support/index.md)
 
-    Troubleshooting and contact options.
+    Find the cause of a problem by its symptom, or ask for help.
+
+-   :lucide-history: [Releases](../releases/releases.md)
+
+    What changed on the platform, by release.
 
 </div>
 
-## Typical workflow
-
-```mermaid
-flowchart LR
-    Account[Account and group access] --> Login[Authenticate]
-    Login --> Session[Launch a Session]
-    Session --> Data[Read mounted or remote data]
-    Data --> Work[Run analysis]
-    Work --> Result[Save result to persistent storage]
-```
-
-Use the [Python client](../client/get-started.md) or [CLI](../cli/cli-help.md)
-when the workflow should be repeatable from a script. Use the [Demos](../demos/srcnet-workshop.md)
-for a guided command-line exercise.
-
 <span id="support-community"></span>
-
 <span id="getting-help"></span>
 <span id="external-resources"></span>
 <span id="canfar-ecosystem"></span>
+<span id="community-and-publication"></span>
 
-## Community and publication
+## More places to go
 
-The [Community](community/index.md) pages collect domain workflows such as
-ALMA. The [DOI guide](doi.md) describes the Data Publication Service. If you
-use CANFAR in a publication, follow the [acknowledgement](../about/acknowledgement.md)
-wording.
+These pages are for a special purpose or a special reader.
 
-Deployment and operator material lives in [OpenCADC Deployments](https://www.opencadc.org/deployments/).
+- To repeat a workflow from a script, use the [client](../client/home.md), which has a command line and a Python
+  interface. The [SRCNet workshop](../demos/srcnet-workshop.md) is a guided exercise with both.
+- To publish the data of a paper, [get a DOI](doi.md). To thank CANFAR in the paper, use the wording of the
+  [acknowledgement](../about/acknowledgement.md).
+- If you still own a virtual machine of the old cloud, read [Cloud (legacy)](cloud.md).
+- If you run a Science Platform Server, read [OpenCADC Deployments](https://www.opencadc.org/deployments/).
