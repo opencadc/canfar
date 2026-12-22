@@ -15,7 +15,8 @@ COPY pyproject.toml uv.lock README.md LICENSE ./
 COPY canfar/ ./canfar/
 
 RUN uv build --wheel --out-dir /dist \
-    && uv pip install --prefix=/install /dist/*.whl
+    && uv export --quiet --frozen --no-dev --no-emit-project --output-file requirements.txt \
+    && uv pip install --prefix=/install --requirements requirements.txt /dist/*.whl
 
 # renovate: datasource=docker depName=python versioning=python
 FROM python:alpine@sha256:a0f2e268f2ce8f3709611a90054ec6a8ae31f6251f5896b8648b9bb99835e30a AS production
