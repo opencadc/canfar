@@ -1,4 +1,4 @@
-"""Session exceptions."""
+"""Errors of the Session clients."""
 
 from __future__ import annotations
 
@@ -9,17 +9,20 @@ if TYPE_CHECKING:
 
 
 class RegistryCredentialsRequired(Exception):  # noqa: N818
-    """Raised when a private launch has no saved or environment credential.
+    """A private launch needs a credential for the Container Registry of the image.
+
+    Nothing was sent. Save a credential with ``canfar registry login HOST``, or set
+    ``CANFAR_REGISTRY__USERNAME`` and ``CANFAR_REGISTRY__SECRET``.
 
     Attributes:
-        host: Container Registry ``host[:port]`` the image names.
+        host (str): The Container Registry, as ``host`` or ``host:port``.
     """
 
     def __init__(self, host: str) -> None:
-        """Initialize RegistryCredentialsRequired.
+        """Name the registry.
 
         Args:
-            host: Container Registry host with no credential.
+            host: The Container Registry, as ``host`` or ``host:port``.
         """
         self.host = host
         super().__init__(
@@ -30,12 +33,31 @@ class RegistryCredentialsRequired(Exception):  # noqa: N818
 
 
 class SessionRequestError(Exception):
-    """Raised when one or more session requests fail under errors='raise'.
+    """Some requests of a method failed, and its ``errors`` policy is ``"raise"``.
+
+    All requests of the method were sent, so ``results`` holds what worked. After a
+    failed launch, use it to find and delete the replicas that did start.
 
     Attributes:
-        operation: Method name that encountered failures.
-        results: Partial or completed results returned under 'ignore'.
-        errors: Mapping of session ID or replica number to the original HTTPError.
+        operation (str): The method, such as ``"create"``. It is ``"destroy"`` for
+            ``destroy_with``, and ``"info"`` for ``connect``.
+        results (Any): What the method returns with ``errors="ignore"``.
+        errors (dict[str | int, httpx2.HTTPError]): The error of each request that
+            failed, by Session ID, or by replica number from 1 for ``create``.
+
+    Examples:
+        >>> from canfar.exceptions.session import SessionRequestError
+        >>> from canfar.sessions import Session
+        >>> with Session() as session:
+        ...     try:
+        ...         session.create(
+        ...             "analysis", "skaha/astroml:latest", replicas=3, errors="raise"
+        ...         )
+        ...     except SessionRequestError as failed:
+        ...         print("Started:", failed.results)
+        ...         print("Failed:", list(failed.errors))
+        Started: ['mrjdtbn9', 'ov6doae7']
+        Failed: [3]
     """
 
     def __init__(
@@ -44,12 +66,12 @@ class SessionRequestError(Exception):
         results: Any,
         errors: dict[str | int, HTTPError],
     ) -> None:
-        """Initialize SessionRequestError.
+        """Keep the results and the failures.
 
         Args:
-            operation: Name of the session operation.
-            results: Results that would have been returned under 'ignore' policy.
-            errors: Mapping of session ID or replica index to HTTPError.
+            operation: The method that failed.
+            results: What the method returns with ``errors="ignore"``.
+            errors: The error of each request that failed.
         """
         self.operation = operation
         self.results = results

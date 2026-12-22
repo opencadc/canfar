@@ -66,10 +66,10 @@ finally:
     archive.close()
 ```
 
-An unknown Storage Identifier raises `KeyError`. If a saved credential is
-missing, expired, invalid, or cannot be materialized, `filesystem()` raises
-`AuthContextError` with a login hint; credential contents are not included in
-the error.
+An unknown Storage Identifier raises `KeyError`. A saved credential that is
+missing, expired or invalid raises `AuthContextError` with a login hint;
+credential contents are not included in the error. See the
+[Storage API](storage.md) for all arguments and errors.
 
 <span id="filesystem-operations"></span>
 

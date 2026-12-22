@@ -1,10 +1,18 @@
-"""Server selection and discovery seam for CANFAR."""
+"""Find Science Platform Servers, and choose the one that new clients use.
+
+A Server belongs to one Identity Provider, and has a Server Name such as ``canfar``.
+For everyday use, [`list_servers`][canfar.server.list_servers] and
+[`use`][canfar.server.use] are enough.
+
+These functions call ``asyncio.run()``, which fails in a running event loop. There,
+and in a notebook, use ``await asyncio.to_thread(server.use, "canfar")``.
+"""
 
 from __future__ import annotations
 
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 from canfar._server_discovery import (
     ServerDiscoveryError,
@@ -32,7 +40,11 @@ __all__ = [
 
 
 class ServerSelectorError(ValueError):
-    """Raised when a server selector is ambiguous or not found."""
+    """No Server has this name or URI, or no Server is selected.
+
+    Attributes:
+        hint (str | None): What to do about it.
+    """
 
     def __init__(self, message: str, *, hint: str | None = None) -> None:
         super().__init__(message)
@@ -40,7 +52,12 @@ class ServerSelectorError(ValueError):
 
 
 class ServerSelectionRequiredError(RuntimeError):
-    """Raised when activation needs the caller to choose a server."""
+    """There are several Servers, so you have to name one.
+
+    Attributes:
+        idp (str): Identity Provider of the Servers.
+        servers (list[Server]): The Servers to choose from.
+    """
 
     def __init__(self, idp: str, servers: list[Server]) -> None:
         super().__init__(f"Select a server for IDP '{idp}'.")
@@ -49,17 +66,18 @@ class ServerSelectionRequiredError(RuntimeError):
 
 
 class ServerActivation(BaseModel):
-    """Result from activating an Authentication and Server pair.
-
-    Attributes:
-        server: The activated Science Platform Server.
-        reason: Why this Server was chosen.
-    """
+    """The Server that [`activate`][canfar.server.activate] chose, and why."""
 
     model_config = ConfigDict(frozen=True)
 
-    server: Server
-    reason: Literal["active", "remembered", "single", "selected"]
+    server: Server = Field(description="The Server that is active now.")
+    reason: Literal["active", "remembered", "single", "selected"] = Field(
+        description=(
+            "`active`: it was active already. `remembered`: you used it last with "
+            "this Identity Provider. `single`: there is no other. `selected`: you "
+            "named it."
+        )
+    )
 
 
 def activate(
@@ -70,28 +88,40 @@ def activate(
     dev: bool = False,
     timeout: int = 2,
 ) -> ServerActivation:
-    """Discover, validate, remember, and activate a server for ``idp``.
+    """Make a login and one of its Servers active together, and save that.
 
-    When ``selector`` is omitted, activation reuses the active server if it
-    already belongs to ``idp``, then the remembered server for ``idp``, then a
-    single available server. Multiple choices raise ``ServerSelectionRequiredError``
-    so the caller can prompt and retry with an explicit selector.
+    Without ``selector``, this takes the active Server if it belongs to ``idp``, or
+    else the one you last used with ``idp``, or else the only one there is. The Server
+    is asked for its version and limits before anything is saved, except when it was
+    active already.
 
     Args:
-        idp: Canonical Identity Provider key.
-        selector: Optional server name, URI, or prompt choice.
-        config: Configuration to update in place. Defaults to loading config.
-        dev: Include development registries and endpoints during discovery.
-        timeout: HTTP timeout in seconds for discovery and validation requests.
+        idp: Identity Provider, ``"cadc"`` or ``"srcnet"``.
+        selector: Server Name or IVOA URI. ``None`` chooses as described above.
+        config: Configuration to change and save. ``None`` reads your configuration
+            file.
+        dev: Look for development Servers too.
+        timeout: Seconds that each request may wait for the Server.
 
     Returns:
-        ServerActivation: Activated server plus selection reason.
+        The Server that is active now, and why it was chosen.
 
     Raises:
-        ServerSelectionRequiredError: If multiple servers require user selection.
-        ServerSelectorError: If an explicit selector is invalid.
-        ServerDiscoveryError: If discovery fails before usable data is produced.
-        ServerFetchError: If fetch or validation fails before save.
+        canfar.server.ServerSelectionRequiredError: ``selector`` is ``None``, and
+            there are several Servers. ``servers`` lists them.
+        canfar.server.ServerSelectorError: No Server matches ``selector``, even after
+            a new discovery.
+        canfar.server.ServerDiscoveryError: No Server matches, and the discovery
+            failed.
+        canfar.server.ServerFetchError: The Server did not answer as expected. The
+            selection stays as it was.
+        KeyError: ``idp`` is not a known Identity Provider.
+
+    Examples:
+        >>> from canfar import server
+        >>> activation = server.activate("cadc")
+        >>> print(activation.server.name, activation.reason)
+        canfar active
     """
     target_config = config or Configuration()
     reason: Literal["active", "remembered", "single", "selected"]
@@ -141,7 +171,19 @@ def activate_authentication(
     *,
     config: Configuration | None = None,
 ) -> None:
-    """Activate an Authentication Record and its remembered Server Selection."""
+    """Make a saved login active, with the Server that you last used with it.
+
+    [`canfar.authentication.use`][canfar.authentication.use] does the same, and
+    explains what is missing when it fails.
+
+    Args:
+        idp: Identity Provider, ``"cadc"`` or ``"srcnet"``.
+        config: Configuration to change and save. ``None`` reads your configuration
+            file.
+
+    Raises:
+        KeyError: No login is saved for ``idp``.
+    """
     target_config = config or Configuration()
     if idp not in target_config.authentication:
         msg = f"Authentication record for IDP '{idp}' not found."
@@ -169,21 +211,27 @@ def list_servers(
     dev: bool = False,
     timeout: int = 2,
 ) -> list[Server]:
-    """Return known servers scoped to the active Identity Provider.
+    """List the saved Servers of the active Identity Provider.
 
-    When no servers are saved for the active IDP and ``discover_if_empty`` is
-    ``True``, registry discovery runs once and discovered servers are persisted.
+    This does not contact them. Use [`discover`][canfar.server.discover] to look for
+    new ones.
 
     Args:
-        discover_if_empty: Whether to discover servers when none are saved.
-        dev: Include development registries and endpoints during discovery.
-        timeout: HTTP timeout in seconds for discovery requests.
+        discover_if_empty: Discover and save Servers when none are saved.
+        dev: Look for development Servers too.
+        timeout: Seconds that each request may wait for the Server.
 
     Returns:
-        list[Server]: Saved server records for the active IDP.
+        One [`Server`][canfar.models.http.Server] for each, or an empty list.
 
     Raises:
-        ServerDiscoveryError: If discovery fails before usable data is produced.
+        canfar.server.ServerDiscoveryError: No Servers are saved, and none could be
+            discovered.
+
+    Examples:
+        >>> from canfar import server
+        >>> [known.name for known in server.list_servers()]
+        ['canfar']
     """
     config = Configuration()
     active_idp = config.active.authentication
@@ -193,22 +241,26 @@ def list_servers(
 
 
 def use(selector: str, *, dev: bool = False, timeout: int = 2) -> None:
-    """Select and persist the active server by name or URI.
+    """Make one Server of the active Identity Provider the active one.
 
-    Resolves ``selector`` within servers for the active IDP. When no known
-    server matches, discovery runs once for the active IDP before retrying.
-    Fetches and validates server settings before saving; on failure the
-    previous active server is left unchanged.
+    The Server is asked for its version and limits, and saved with them. If it is not
+    known yet, one discovery looks for it. When this raises, the selection stays as
+    it was.
 
     Args:
-        selector: Server display name or IVOA URI.
-        dev: Include development registries and endpoints during discovery.
-        timeout: HTTP timeout in seconds for discovery and validation requests.
+        selector: Server Name, such as ``"canfar"``, or IVOA URI.
+        dev: Look for development Servers too.
+        timeout: Seconds that each request may wait for the Server.
 
     Raises:
-        ServerSelectorError: If ``selector`` is ambiguous or still not found.
-        ServerDiscoveryError: If discovery fails before usable data is produced.
-        ServerFetchError: If fetch or validation fails before save.
+        canfar.server.ServerSelectorError: No Server matches ``selector``.
+        canfar.server.ServerDiscoveryError: No known Server matches, and the
+            discovery failed.
+        canfar.server.ServerFetchError: The Server did not answer as expected.
+
+    Examples:
+        >>> from canfar import server
+        >>> server.use("canfar")
     """
     config = Configuration()
     idp = config.active.authentication

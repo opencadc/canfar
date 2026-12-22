@@ -17,6 +17,7 @@ from canfar.models.active import ActiveConfig
 from canfar.models.auth import Authentication, X509Credential
 from canfar.models.config import Configuration
 from canfar.models.http import Server
+from canfar.server import ServerDiscoveryError
 from tests.helpers.config import generate_cert, oidc_credential
 from tests.helpers.platform import (
     DEVICE_LOGIN,
@@ -162,6 +163,28 @@ def test_login_without_a_certificate_is_a_structured_error(login):
 
     assert exc_info.value.error.code == ErrorCode.AUTHENTICATION_CREDENTIAL_MISSING
     assert str(exc_info.value) == "No usable X509 credential found for IDP 'cadc'."
+
+
+def test_failed_discovery_ends_the_login(login, saved, serve, certificate):
+    """The error keeps its own type, and the new credential is not saved."""
+    generate_cert(certificate)
+    before = saved.read_bytes()
+    serve(lambda _: 503)
+
+    with pytest.raises(ServerDiscoveryError):
+        login("cadc", force=True)
+
+    assert saved.read_bytes() == before
+
+
+def test_a_new_installation_has_a_record_for_cadc(login, saved, serve):
+    """So the first login checks the certificate only with ``force``."""
+    saved.unlink()
+    serve({})
+
+    assert login("cadc") is True
+    assert authentication.show().expiry is None
+    assert not saved.exists()
 
 
 def test_oidc_login_prints_the_challenge_and_saves_the_record(login, serve, capsys):

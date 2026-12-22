@@ -1,8 +1,8 @@
-"""Authentication context exceptions."""
+"""Errors for a saved login that a client cannot use."""
 
 
 class _AuthStateError(Exception):
-    """Authentication state failure naming its IDP and the reason."""
+    """A saved login cannot be used, for the given reason."""
 
     summary = "Auth Context '{idp}' invalid."
 
@@ -13,16 +13,35 @@ class _AuthStateError(Exception):
 
 
 class AuthContextError(_AuthStateError):
-    """Raised when active Authentication state is invalid."""
+    """The saved certificate cannot be read, or is not a certificate.
+
+    Attributes:
+        idp (str): Identity Provider of the login.
+        message (str): What is wrong. It is also the text of the error.
+    """
 
 
 class AuthRequiredError(AuthContextError):
-    """Raised when the active Authentication has no credential to present."""
+    """There is no saved certificate or token, or the token can no longer be renewed.
+
+    ``except AuthContextError`` catches this error too.
+
+    Attributes:
+        idp (str): Identity Provider of the login.
+        message (str): What is wrong. It is also the text of the error.
+    """
 
     summary = "Not authenticated with '{idp}'."
 
 
 class AuthExpiredError(_AuthStateError):
-    """Raised when active Authentication state is expired."""
+    """The saved certificate has expired.
+
+    ``except AuthContextError`` does not catch this error.
+
+    Attributes:
+        idp (str): Identity Provider of the login.
+        message (str): What is wrong. It is also the text of the error.
+    """
 
     summary = "Authentication for '{idp}' expired."

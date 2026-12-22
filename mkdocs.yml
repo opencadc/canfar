@@ -259,6 +259,10 @@ nav:
               - Context: client/context.md
               - Overview: client/overview.md
               - HTTPClient: client/client.md
+              - Authentication: client/authentication.md
+              - Server: client/server.md
+              - Storage: client/storage.md
+              - Exceptions: client/exceptions.md
               - Helpers: client/helpers.md
           - Models:
               - Sessions: client/models/session.md

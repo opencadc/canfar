@@ -18,10 +18,12 @@ _SECRET_SECTIONS = ("authentication", "registries")
 
 
 class ConfigResetRequiredError(Exception):
-    """Raised when this client cannot read an existing configuration file.
+    """The configuration file is damaged, or comes from another version of CANFAR.
 
-    The message lists one ``key = value`` line per problem, and the hint names
-    the command that resets the file.
+    Attributes:
+        hint (str): How to start again with a new file. That deletes your saved logins.
+        message (str): The problems, one in each line. It is also the text of the error.
+        code (str): Always ``"config.invalid"``.
     """
 
     def __init__(self, config_path: Path, problems: Iterable[str]) -> None:

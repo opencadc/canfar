@@ -44,7 +44,12 @@ _REQUEST_ERRORS = (
 
 
 class ServerDiscoveryError(RuntimeError):
-    """Raised when server discovery fails for an Identity Provider."""
+    """No Server was found for an Identity Provider.
+
+    Attributes:
+        code (str): ``"server.none_available"`` when no Server answered, or
+            ``"server.discovery_failed"`` when the registry could not be read.
+    """
 
     def __init__(
         self,
@@ -57,7 +62,11 @@ class ServerDiscoveryError(RuntimeError):
 
 
 class ServerFetchError(RuntimeError):
-    """Raised when server fetch or validation fails."""
+    """A Server could not be reached, or did not describe itself as expected.
+
+    Attributes:
+        code (str): Always ``"transport.failure"``.
+    """
 
     code = ErrorCode.TRANSPORT_FAILURE
 
@@ -278,32 +287,32 @@ def enrich(
     timeout: int = 2,
     storage_resource: RegistryResource | None | object = _STORAGE_RESOURCE_UNSET,  # noqa: RUF036
 ) -> Server:
-    """Return a validated Server enriched from its VOSI capabilities.
+    """Ask one Server for its version and its ways to log in.
+
+    Nothing is saved. [`use`][canfar.server.use] and
+    [`activate`][canfar.server.activate] call this for you.
 
     Args:
-        server: Server record to enrich.
-        config: Configuration whose Authentication Record should authorize the
-            capability request. The transient selector does not change or persist
-            Authentication or Server Selection.
-        authentication_idp: Optional Authentication Record selector. Defaults to
-            the Server IDP, then the active Authentication.
-        token: Optional runtime bearer token for capability requests.
-        certificate: Optional runtime certificate for capability requests.
-        strict: When ``False``, keep usable registry and existing storage data
-            when session or storage capabilities cannot be retrieved or parsed.
-            Other successful enrichment may still be returned, so the result can
-            be partial.
-        timeout: HTTP timeout in seconds for VOSI capabilities requests.
-        storage_resource: Retained same-namespace VOSpace registry record. Passing
-            ``None`` records that the preferred resource was absent; omitting the
-            argument leaves storage outside this inspection.
+        server: The Server to ask. It needs a ``url``.
+        config: Saved logins to use for the request. ``None`` reads your
+            configuration file.
+        authentication_idp: Identity Provider whose login is used. ``None`` uses the
+            one of the Server, or else the active one.
+        token: Bearer token to use instead of a saved login.
+        certificate: PEM file to use instead of a saved login.
+        strict: ``False`` returns what is known already when the Server cannot be
+            asked or does not answer as expected.
+        timeout: Seconds that each request may wait for the Server.
+        storage_resource: Registry record of the Server's VOSpace Service, to check
+            and add as well. Without it, ``storage`` stays as it is.
 
     Returns:
-        Server: Copy with version and auth modes populated when discoverable.
+        A copy of ``server`` with ``version`` and ``auths`` filled in.
 
     Raises:
-        ServerFetchError: If ``strict`` is ``True`` and capabilities cannot
-            be retrieved, parsed, or contain no session capabilities.
+        canfar.server.ServerFetchError: ``server`` has no ``url``. Or ``strict`` is
+            ``True``, and the Server cannot be reached or does not answer as
+            expected.
     """
     base_config = config or Configuration()
     access: dict[str, Any] = {
@@ -469,26 +478,34 @@ def discover(
     save: bool = True,
     on_probe: Callable[[ServerProbe], None] | None = None,
 ) -> list[Server]:
-    """Discover, merge, and optionally persist servers for ``idp``.
+    """Look for the Servers of an Identity Provider, and add them to the saved ones.
 
-    Each connected Server also reads its session resource limits from its
-    context endpoint.
+    The registry of the Identity Provider lists the Servers. Each of them is asked for
+    its version, its ways to log in and its Session limits. Saved Servers are updated,
+    and never removed.
 
     Args:
-        idp: Canonical Identity Provider key.
-        config: Configuration to update in place. Defaults to loading config.
-        dev: Include development registries and endpoints during discovery.
-        timeout: HTTP timeout in seconds for discovery requests.
-        save: Persist the configuration after merging discovered servers.
-        on_probe: Called with each Science Platform endpoint as ``pending``
-            once the registries list it, then with its outcome (``connected``,
-            ``timeout``, ``unreachable``, or ``error``) as soon as it is known.
+        idp: Identity Provider, ``"cadc"`` or ``"srcnet"``.
+        config: Configuration to change. ``None`` reads your configuration file.
+        dev: Look for development Servers too.
+        timeout: Seconds that each request may wait for a registry or Server.
+        save: Write the configuration file afterwards.
+        on_probe: Function that is called with a
+            [`ServerProbe`][canfar.models.registry.ServerProbe] when a Server is
+            listed, and again when its answer is known.
 
     Returns:
-        list[Server]: Newly discovered server records.
+        The Servers that were found or updated, sorted by name.
 
     Raises:
-        ServerDiscoveryError: If discovery fails or finds no usable servers.
+        canfar.server.ServerDiscoveryError: The registry cannot be reached, or no
+            Server answered.
+        KeyError: ``idp`` is not a known Identity Provider.
+
+    Examples:
+        >>> from canfar import server
+        >>> [found.name for found in server.discover("cadc")]
+        ['canfar']
     """
     target_config = config or Configuration()
     discovered = asyncio.run(

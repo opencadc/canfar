@@ -114,8 +114,10 @@ return `True` when that Identity Provider has a saved Authentication Record,
 including when an existing record is kept because `force` is false. A reused
 record prints `Already authenticated for '<idp>'.` A new login prints
 `Discovering servers for '<idp>'.` and then `Authenticated for '<idp>'.`
-An unknown Identity Provider raises `KeyError`, and credential or discovery
-failures raise `canfar.authentication.AuthenticationError`.
+An unknown Identity Provider raises `KeyError`, a login that fails raises
+`canfar.authentication.AuthenticationError`, and a failed discovery raises
+`canfar.server.ServerDiscoveryError`. See the
+[Authentication API](authentication.md).
 
 ### Select the identity and server in Python
 

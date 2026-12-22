@@ -1,7 +1,9 @@
-"""Explicit access to configured VOSpace Services and the local filesystem.
+"""Open CANFAR storage as a filesystem in Python.
 
-These Python storage tools and the Data CLI have been in beta since client
-v1.5.0. See the community guidelines for feedback and support routes.
+Each storage has a short name, its Storage Identifier. ``arc`` and ``vault`` are
+configured from the start, and ``local`` is the computer that runs your program.
+
+This module and the ``canfar data`` commands are in beta.
 """
 
 from __future__ import annotations
@@ -151,10 +153,15 @@ def _sources() -> dict[str, AsyncFilesystemSource]:
 
 
 def identifiers() -> list[str]:
-    """Return every Storage Identifier this configuration can address.
+    """List the names that [`filesystem`][canfar.storage.filesystem] can open.
 
     Returns:
-        list[str]: Configured Storage Identifiers plus the reserved ``local``.
+        The Storage Identifiers of all saved Servers, sorted, and then ``"local"``.
+
+    Examples:
+        >>> from canfar import storage
+        >>> storage.identifiers()
+        ['arc', 'vault', 'local']
     """
     config = Configuration()
     return [*sorted(_configured(config)), LOCAL]
@@ -166,19 +173,39 @@ def filesystem(
     token: str | SecretStr | None = None,
     certificate: Path | str | None = None,
 ) -> AbstractFileSystem:
-    """Return a synchronous filesystem for one Storage Identifier.
+    """Open one storage.
+
+    This uses the saved login of the Server that owns the storage, whichever login is
+    active. ``arc`` and ``vault`` therefore always need one for ``cadc``. The storage
+    itself is not contacted until you read or write.
 
     Args:
-        identifier: Storage Identifier, or ``local`` for the running machine.
-        token: Runtime bearer token, preferred over any saved credential.
-        certificate: Runtime X.509 certificate path.
+        identifier: Storage Identifier, such as ``"arc"``, or ``"local"``.
+        token: Bearer token to use instead of the saved login. It wins over
+            ``certificate``.
+        certificate: PEM file with an X.509 certificate and its key, to use instead
+            of the saved login.
 
     Returns:
-        AbstractFileSystem: A ready, authenticated filesystem.
+        A filesystem with the methods of
+            [fsspec](https://filesystem-spec.readthedocs.io/), such as ``ls``,
+            ``open``, ``get_file`` and ``put_file``. Close it with ``close()``, except
+            ``"local"``.
 
     Raises:
-        KeyError: If ``identifier`` is not configured.
-        AuthContextError: If the saved credential cannot be used.
+        KeyError: ``identifier`` is not configured.
+        ValueError: The Server that owns the storage has no Identity Provider.
+        canfar.exceptions.context.AuthContextError: The login or ``certificate``
+            cannot be used, or there is none.
+        canfar.hooks.httpx.auth.AuthenticationError: The saved token could not be
+            renewed.
+
+    Examples:
+        >>> from canfar import storage
+        >>> arc = storage.filesystem("arc")
+        >>> arc.ls("/home/astronomer", detail=False)
+        ['/home/astronomer/catalogue.fits']
+        >>> arc.close()
     """
     if identifier == LOCAL:
         return LocalFileSystem(skip_instance_cache=True)

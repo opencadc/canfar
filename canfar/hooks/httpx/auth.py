@@ -28,7 +28,11 @@ log = logging.getLogger(__name__)
 
 
 class AuthenticationError(Exception):
-    """Exception raised when authentication refresh fails."""
+    """The Identity Provider could not be asked to renew a saved token.
+
+    The login itself is still good, so try again later. This is not
+    [`canfar.authentication.AuthenticationError`][canfar.authentication.AuthenticationError].
+    """
 
 
 RefreshParameters = tuple[str, str, str, str]

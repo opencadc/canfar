@@ -54,7 +54,7 @@ class Server(BaseModel):
 class ServerProbe(BaseModel):
     """Progress of the discovery for one Server.
 
-    ``canfar.server.discover`` passes these to ``on_probe``:
+    [`canfar.server.discover`][canfar.server.discover] passes these to ``on_probe``:
     one when a registry lists the Server, and one when the answer is known.
     """
 

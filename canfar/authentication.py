@@ -1,4 +1,12 @@
-"""CANFAR Authentication API."""
+"""Log in to an Identity Provider, and manage the logins that CANFAR saves.
+
+An Identity Provider (IDP) is the organization that knows your account: ``cadc``,
+the Canadian Astronomy Data Centre, or ``srcnet``, the SKA Regional Centre Network.
+An Authentication Record is the saved login for one of them.
+
+These functions change the configuration file. A client that is already open keeps
+the settings that it started with.
+"""
 
 from __future__ import annotations
 
@@ -34,15 +42,21 @@ if TYPE_CHECKING:
 
 
 class AuthenticationError(Exception):
-    """Authentication operation failed."""
+    """A login failed, or a saved login is missing or protected.
+
+    Attributes:
+        error: What happened and what to do. Its ``code`` is
+            ``"authentication.credential_missing"`` when a login failed, and
+            ``"authentication.required"`` otherwise.
+    """
 
     error: StructuredError
 
     def __init__(self, error: StructuredError | Mapping[str, object]) -> None:
-        """Validate and attach a structured error payload.
+        """Validate the details.
 
         Args:
-            error: Structured error fields or a validated model instance.
+            error: The details, as a model or as its fields.
         """
         self.error = StructuredError.model_validate(error)
         super().__init__(self.error.message)
@@ -56,22 +70,45 @@ def _fail(message: str, hint: str) -> NoReturn:
 
 
 def login(idp: str, force: bool = False) -> bool:
-    """Authenticate IDP, discover servers, save records.
+    """Log in to an Identity Provider, and save the login and its Servers.
 
-    Skips work when auth already saved and ``force`` is false. Does not change
-    active auth or server selection. Prints a status line and returns ``True``
-    when ``idp`` has a saved Authentication Record.
+    ``canfar.login`` is the same function. Its progress goes to standard output.
+
+    - ``srcnet`` prints a web address and a code, and waits until you approve the
+      login in a browser.
+    - ``cadc`` reads the X.509 certificate in ``~/.ssl/cadcproxy.pem``. The command
+      ``canfar login cadc`` asks for your password and creates it.
+
+    A new installation starts with a record for ``cadc``. Your first login there
+    therefore needs ``force=True``; without it, nothing is checked.
+
+    The login does not become the active one. Select it with
+    [`use`][canfar.authentication.use], and then a Server with
+    [`canfar.server.use`][canfar.server.use].
 
     Args:
-        idp: Canonical Identity Provider key.
-        force: Re-authenticate and rediscover when true.
+        idp: Identity Provider, ``"cadc"`` or ``"srcnet"``.
+        force: Log in again although a login is saved.
 
     Returns:
-        True when ``idp`` has a saved Authentication Record after the call.
+        Always ``True``. A login that fails raises.
 
     Raises:
-        KeyError: Unknown IDP key.
-        AuthenticationError: Credential or discovery failure.
+        KeyError: ``idp`` is not a known Identity Provider.
+        canfar.authentication.AuthenticationError: There is no valid certificate,
+            or the login was refused or not approved in time. Nothing was saved.
+        canfar.server.ServerDiscoveryError: No Server was found. Nothing was
+            saved.
+
+    Examples:
+        >>> import canfar
+        >>> from canfar import authentication, server
+        >>> canfar.login("cadc", force=True)
+        Discovering servers for 'cadc'.
+        Authenticated for 'cadc'.
+        True
+        >>> authentication.use("cadc")
+        >>> server.use("canfar")
     """
     idp_info = get_idp(idp)
     config = Configuration()
@@ -84,23 +121,35 @@ def login(idp: str, force: bool = False) -> bool:
 
 
 async def alogin(idp: str, force: bool = False) -> bool:
-    """Authenticate an IDP from an existing asynchronous event loop.
+    """Log in as ``login`` does, without blocking a running event loop.
 
-    The OIDC protocol uses native asynchronous HTTP and polling. Synchronous
-    X.509 inspection and Science Platform discovery run in worker threads so
-    this API does not block the caller's event loop. Prints a status line and
-    returns ``True`` when ``idp`` has a saved Authentication Record.
+    ``canfar.alogin`` is the same function. Use it in a notebook, or in a program
+    that uses ``asyncio``. See [`login`][canfar.authentication.login] for what it
+    does and what it leaves to you.
 
     Args:
-        idp: Canonical Identity Provider key.
-        force: Re-authenticate and rediscover when true.
+        idp: Identity Provider, ``"cadc"`` or ``"srcnet"``.
+        force: Log in again although a login is saved.
 
     Returns:
-        True when ``idp`` has a saved Authentication Record after the call.
+        Always ``True``. A login that fails raises.
 
     Raises:
-        KeyError: Unknown IDP key.
-        AuthenticationError: Credential or discovery failure.
+        KeyError: ``idp`` is not a known Identity Provider.
+        canfar.authentication.AuthenticationError: There is no valid certificate,
+            or the login was refused or not approved in time. Nothing was saved.
+        canfar.server.ServerDiscoveryError: No Server was found. Nothing was
+            saved.
+
+    Examples:
+        >>> import canfar
+        >>> await canfar.alogin("srcnet")
+        Verification URL: https://idp.example/device
+        Device code: ABC123
+        Waiting for approval.
+        Discovering servers for 'srcnet'.
+        Authenticated for 'srcnet'.
+        True
     """
     idp_info = get_idp(idp)
     config = Configuration()
@@ -126,16 +175,23 @@ def _save_login(
 
 
 def use(idp: str) -> None:
-    """Set active authentication to ``idp``.
+    """Make a saved login the active one, which new clients use.
 
-    Clears active server when it is incompatible with ``idp``.
+    The Server that you last used with it becomes active too. Without one, no Server
+    is active until you call [`canfar.server.use`][canfar.server.use].
 
     Args:
-        idp: Canonical Identity Provider key.
+        idp: Identity Provider, ``"cadc"`` or ``"srcnet"``.
 
     Raises:
-        KeyError: Unknown IDP key.
-        AuthenticationError: Saved authentication missing for ``idp``.
+        KeyError: ``idp`` is not a known Identity Provider.
+        canfar.authentication.AuthenticationError: No login is saved for it.
+
+    Examples:
+        >>> from canfar import authentication
+        >>> authentication.use("srcnet")
+        >>> authentication.show().idp
+        'srcnet'
     """
     get_idp(idp)
     config = Configuration()
@@ -150,10 +206,18 @@ def use(idp: str) -> None:
 
 
 def list() -> builtins.list[Authentication]:  # noqa: A001
-    """Return saved authentication records.
+    """List the saved logins.
 
     Returns:
-        Authentication records for configured IDPs. Order not guaranteed.
+        One [`Authentication`][canfar.models.auth.Authentication] for each Identity
+            Provider, without its token or certificate.
+
+    Examples:
+        >>> from canfar import authentication
+        >>> for record in authentication.list():
+        ...     print(record.idp, record.mode, record.active)
+        cadc x509 True
+        srcnet oidc False
     """
     config = Configuration()
     return [
@@ -163,15 +227,24 @@ def list() -> builtins.list[Authentication]:  # noqa: A001
 
 
 def remove(idp: str, *, force: bool = False) -> None:
-    """Remove authentication and servers for ``idp``.
+    """Delete a saved login and the Servers of its Identity Provider.
+
+    When it was the active one, another saved login becomes active, without a Server.
+    When it was the only one, everything is reset as with
+    [`purge`][canfar.authentication.purge]. A certificate file is not deleted.
 
     Args:
-        idp: Canonical Identity Provider key.
-        force: Allow removing the active authentication record.
+        idp: Identity Provider, ``"cadc"`` or ``"srcnet"``.
+        force: Delete the login even when it is the active one.
 
     Raises:
-        KeyError: Unknown IDP key.
-        AuthenticationError: Missing auth or active auth removed without force.
+        KeyError: ``idp`` is not a known Identity Provider.
+        canfar.authentication.AuthenticationError: No login is saved for it, or it
+            is the active one and ``force`` is ``False``.
+
+    Examples:
+        >>> from canfar import authentication
+        >>> authentication.remove("srcnet")
     """
     get_idp(idp)
     config = Configuration()
@@ -215,15 +288,19 @@ def remove(idp: str, *, force: bool = False) -> None:
 
 
 def purge(*, force: bool = False) -> None:
-    """Reset authentication and server state.
+    """Reset all logins and Servers to those of a new installation.
 
-    Preserves registry and console settings.
+    Container Registry credentials, console settings and certificate files stay.
 
     Args:
-        force: Required to perform the purge.
+        force: Must be ``True``. It protects against a call by accident.
 
     Raises:
-        AuthenticationError: ``force`` is false.
+        canfar.authentication.AuthenticationError: ``force`` is ``False``.
+
+    Examples:
+        >>> from canfar import authentication
+        >>> authentication.purge(force=True)
     """
     if not force:
         _fail(
@@ -244,10 +321,21 @@ def _purge(config: Configuration) -> None:
 
 
 def show() -> Authentication:
-    """Return the active authentication record.
+    """Get the active login.
+
+    A new installation reports ``cadc`` without an expiry, so a result does not prove
+    that you have logged in.
 
     Returns:
-        Active authentication record.
+        The [`Authentication`][canfar.models.auth.Authentication], without its token
+            or certificate. ``expiry`` is in seconds since 1970, or ``None`` when it
+            is not known.
+
+    Examples:
+        >>> from canfar import authentication
+        >>> record = authentication.show()
+        >>> print(record.idp, record.server)
+        cadc canfar
     """
     config = Configuration()
     return _authentication_for_credential(
