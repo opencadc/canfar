@@ -258,6 +258,9 @@ shell does not expand them:
 canfar prune 'notebook.*' notebook Completed
 ```
 
+`delete` and `prune` print how many Sessions they deleted. They name any that
+could not be deleted on stderr, and then exit with status 1.
+
 <span id="images-and-platform-state"></span>
 
 ### Platform information

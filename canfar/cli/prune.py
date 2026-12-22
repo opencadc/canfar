@@ -7,6 +7,7 @@ from typing import Annotated, get_args
 
 import typer
 
+from canfar.cli import output
 from canfar.models.types import Pruneable, Status
 from canfar.sessions import AsyncSession
 from canfar.utils.console import emit_cli_active_server_banner, get_console
@@ -42,14 +43,13 @@ def prune_sessions(
     """Delete sessions by criteria."""
     emit_cli_active_server_banner()
 
-    async def _prune() -> None:
+    async def _prune() -> dict[str, bool]:
         """Delete matching sessions from the science platform server."""
         async with AsyncSession(errors="ignore") as session:
-            response = await session.destroy_with(
-                prefix=prefix, kind=kind, status=status
-            )
-            get_console().print(
-                f"[bold green] Deleted {len(response)} sessions.[/bold green]"
-            )
+            return await session.destroy_with(prefix=prefix, kind=kind, status=status)
 
-    asyncio.run(_prune())
+    deletions = asyncio.run(_prune())
+    get_console().print(
+        f"[bold green] Deleted {sum(deletions.values())} sessions.[/bold green]"
+    )
+    output.abort_if_kept(deletions)

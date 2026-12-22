@@ -295,9 +295,8 @@ def test_delete_asks_first_unless_forced(serve):
     assert "Confirm deletion of 1 session(s)? [y/n] (n):" in kept.stdout
 
     deleted = run("delete", "--force", "abc")
-    assert deleted.stdout == (
-        "@canfar\nSuccessfully deleted {'abc': True} session(s).\n"
-    )
+    assert deleted.exit_code == 0
+    assert deleted.stdout == "@canfar\nSuccessfully deleted 1 session(s).\n"
     assert run("delete", "abc", input="y\n").exit_code == 0
     assert [request.method for request in requests] == ["DELETE", "DELETE"]
 
@@ -315,8 +314,8 @@ def test_renew_counts_successes_and_names_failures(serve, monkeypatch):
     assert run("renew").exit_code != 0
 
 
-def test_prune_deletes_matching_sessions(serve):
-    """The count includes matches that could not be deleted."""
+def test_failed_deletions_are_named_and_not_counted(serve):
+    """Scripts learn from the exit code that a Session still exists."""
     requests = serve(
         {
             f"{API}/session": [_session("batch-1"), _session("batch-2"), SESSIONS[1]],
@@ -325,22 +324,29 @@ def test_prune_deletes_matching_sessions(serve):
         }
     )
 
-    result = run("prune", "batch", "notebook", "Failed")
-
-    assert (result.exit_code, result.stdout) == (0, "@canfar\n Deleted 2 sessions.\n")
+    for command, summary in {
+        "prune batch notebook Failed": " Deleted 1 sessions.\n",
+        "delete --force batch-1 batch-2": "Successfully deleted 1 session(s).\n",
+        "delete --force batch-2": "",
+    }.items():
+        result = run(*command.split())
+        assert (result.exit_code, result.stdout) == (1, f"@canfar\n{summary}")
+        assert result.stderr == "Failed to delete 1 session(s): batch-2\n"
     assert dict(requests[0].url.params) == {"type": "notebook", "status": "Failed"}
+    matched = run("prune", "batch-1")
+    assert (matched.exit_code, matched.stderr) == (0, "")
 
 
 @pytest.mark.parametrize(
     ("command", "method", "code", "message"),
     [
-        ("delete --force", "destroy", 0, "Error during deletion: boom\n"),
+        ("delete --force", "destroy", 1, "Error during deletion: boom\n"),
         ("renew", "renew", 0, "Error during renewal: boom\n"),
         ("logs", "logs", 1, "Error: Could not fetch logs. boom\n"),
     ],
 )
 def test_unexpected_errors_are_reported(monkeypatch, command, method, code, message):
-    """``delete`` and ``renew`` report the error but still exit 0."""
+    """``renew`` reports the error but still exits 0."""
     monkeypatch.setattr(
         f"canfar.sessions.AsyncSession.{method}",
         AsyncMock(side_effect=RuntimeError("boom")),

@@ -139,6 +139,12 @@ def abort(error: object, hint: str | None = None) -> NoReturn:
     raise SystemExit(1)
 
 
+def abort_if_kept(deletions: dict[str, bool]) -> None:
+    """Name the Sessions that could not be deleted, and exit when there are any."""
+    if kept := [identity for identity, deleted in deletions.items() if not deleted]:
+        abort(f"Failed to delete {len(kept)} session(s): {', '.join(kept)}")
+
+
 def warnings(notes: list[str]) -> None:
     """List each distinct Session response warning on stderr."""
     console = get_console(stderr=True)

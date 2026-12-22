@@ -13,6 +13,10 @@ Root help and root shell completion list extension names from distribution
 metadata. Selecting a command loads its Typer application. The v1.5.2 release
 does not include extension discovery.
 
+In development builds, `canfar delete` and `canfar prune` count only the
+Sessions they really deleted. They name the others on stderr and exit with
+status 1, so check your scripts if they expect status 0.
+
 <span id="private-container-images"></span>
 
 ### Private Container Images

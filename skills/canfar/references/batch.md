@@ -195,7 +195,9 @@ IDs per call:
 canfar delete SESSION_ID_1 SESSION_ID_2 --force
 ```
 
-Python `destroy(ids)` returns a success boolean per ID; report any `False`.
+`delete` and `prune` exit 1 and name on stderr any Session they could not
+delete. Python `destroy(ids)` returns a success boolean per ID; report any
+`False`.
 Results, manifests, and records stay on storage.
 
 Cleanup by name is the fallback when IDs were lost. It removes one status per
