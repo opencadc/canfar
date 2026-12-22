@@ -21,8 +21,8 @@ canfar login cadc
 You need Python 3.11 or later. The login saves an Authentication Record and selects a Science Platform Server. The
 command line and the Python clients use both by default.
 
-[Install and log in](get-started.md) has uv, pipx, and the login for the SKA Regional Centre Network (SRCNet). Python
-can also [log in without the command line](../cli/authentication-contexts.md#python).
+[Install and log in](get-started.md) has uv, pipx, and the login for the SKA Regional Centre Network (SRCNet). For
+SRCNet, Python can also [log in without the command line](../cli/authentication-contexts.md#python).
 
 <span id="try-the-same-task-in-python"></span>
 <span id="minimal-example"></span>
@@ -140,7 +140,7 @@ An empty result means that no notebook matches.
 
 | Module | Use it to |
 | --- | --- |
-| [`canfar.sessions`](session.md) | Launch Sessions of every kind, find, open, renew and delete them, and read their events, their logs and the load of the platform |
+| [`canfar.sessions`](session.md) | Launch, find, open, renew and delete Sessions, and read their events, their logs and the load of the platform |
 | [`canfar.images`](images.md) | List Container Images, or read the details of one |
 | [`canfar.storage`](storage.md) | List Storage Identifiers and open them as fsspec filesystems |
 | [`canfar.context`](context.md) | Read the limits of a Session that a Server reports |

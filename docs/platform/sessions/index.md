@@ -50,7 +50,7 @@ A new Session starts as `Pending`. The launch returns its ID at once and does no
 | `Pending` | The Session waits for free resources, the Server pulls its image, or its application starts. | Wait, or [find out why it waits](manage.md#events). |
 | `Running` | The application is ready. In a `headless` Session, the command runs. | [Open the Session](manage.md#open). |
 | `Completed` | The Session ended without an error. In a `headless` Session, the command ended with exit code 0. | Check your results. |
-| `Failed` | A `headless` command ended with an error, the Session reached the end of its lifetime, or its application failed again and again. | [Read the logs](manage.md#events) before the Server removes them. |
+| `Failed` | A `headless` command ended with an error, the Session reached the end of its lifetime, or its application failed again and again. | [Read the logs](manage.md#events) of a `headless` Session soon. In the other two cases, the logs can be gone already. |
 | `Terminating` | The Session stops. | Nothing. |
 
 A `Running` Session goes back to `Pending` when its application stops answering. The same happens when the Server

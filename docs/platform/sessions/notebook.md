@@ -170,6 +170,6 @@ A kernel that dies, or a program that prints `Killed`, has usually used more mem
 A kernel that does not start can point to a problem with the image or with the resources. Check
 `canfar info SESSION_ID` and `canfar events SESSION_ID`. Then read the output of JupyterLab with
 `canfar logs SESSION_ID`, or with **View session logs** on the card in the portal. The logs exist as soon as the
-container has started, also while the Session is still `Pending`.
+container has started, even while the Session is still `Pending`.
 
 For other problems, see [Troubleshooting and support](../support/index.md).

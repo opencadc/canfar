@@ -76,8 +76,8 @@ The client takes the first value that it finds in this order: an argument in Pyt
 configuration file, the default.
 
 - **Client settings**, such as the timeout, have no key in the file. Set them with a variable or an argument.
-- **Credentials.** A token wins over a certificate, and both win over every saved login. Next comes the login of
-  `CANFAR_AUTHENTICATION_IDP`, and last the active login.
+- **Credentials.** A token always wins over a certificate, so `CANFAR_TOKEN` wins even over a `certificate` argument.
+  Both win over every saved login. Next comes the login of `CANFAR_AUTHENTICATION_IDP`, and last the active login.
 - **Registry credentials** are the exception. A credential that `canfar registry login` saved for the host of the
   image wins over the two variables.
 
@@ -137,6 +137,9 @@ servers:
       arc:
         uri: ivo://cadc.nrc.ca/arc
         url: https://ws-uv.canfar.net/arc
+      canfar:
+        uri: ivo://cadc.nrc.ca/arc
+        url: https://ws-uv.canfar.net/arc
       vault:
         uri: ivo://cadc.nrc.ca/vault
         url: https://cadc-west-01.canfar.net/vault
@@ -190,9 +193,9 @@ An older client cannot read a file that a newer client wrote. The [upgrade guide
 | `console.banner` | `true` | Print a line with the active Server, such as `@canfar`, above the output of a command. |
 
 - **Names.** An IDP key and a Server Name start with a letter. They hold letters, digits, `-` and `_`.
-- **Unknown keys.** An unknown key at the top level or in a Server makes the file invalid, and every command stops
-  with [`CANFAR config error`](bug-reports.md). Under `active`, `console`, a login or a registry host, the client
-  ignores an unknown key without a message, so check your spelling there.
+- **Unknown keys.** An unknown key at the top level or in a Server makes the file invalid. Every command except
+  `canfar feedback` then stops with [`CANFAR config error`](bug-reports.md). Under `active`, `console`, a login or a
+  registry host, the client ignores an unknown key without a message, so check your spelling there.
 - **Who changes what.** Change `console` yourself. Leave the other keys to their commands: `canfar login`,
   `canfar auth use`, `canfar server use` and `canfar registry login`.
 

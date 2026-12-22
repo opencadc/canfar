@@ -89,7 +89,7 @@ canfar login [OPTIONS] [IDP]
 | `--dev` | | Also look for development Servers. |
 | `--timeout`, `-t` | 1 to 300, default `10` | Seconds that each request may wait. |
 
-While the command checks the Servers, it draws one square for each of them and counts those that answered, timed
+While the command checks several Servers, it draws one square for each of them and counts those that answered, timed
 out, were unreachable, or failed. After a timeout, it names a command with twice the timeout.
 [Read the result of the Server check](authentication-contexts.md#discovery-outcomes) explains the squares.
 
@@ -132,8 +132,8 @@ canfar auth use IDP
 ```
 
 The command keeps the active Server if it belongs to this IDP. Otherwise it selects the Server that you used last
-with this IDP, or the only one. Before it saves, it contacts the registry of the IDP and the new Server. If one of
-them does not answer within 2 seconds, the command fails and changes nothing.
+with this IDP, or the only one. If there are several and you used none, it asks. It checks the new Server as
+[`canfar server use`](#canfar-server-use) does.
 
 ### `canfar auth rm` { #canfar-auth-rm }
 
@@ -194,16 +194,16 @@ Alliance (IVOA), such as `ivo://cadc.nrc.ca/skaha`.
 canfar server use SERVER_NAME
 ```
 
-Like `canfar auth use`, the command changes nothing if the registry of the IDP or the Server does not answer
-within 2 seconds. For a name that is not saved, it looks for Servers again.
+Before it saves, the command contacts the Server and its storage, and the registry of the IDP if that storage is not
+saved yet. If one of them does not answer within 2 seconds, the command fails and changes nothing. For a name that is
+not saved, it looks for Servers again.
 
 ## Data
 
 [`canfar data`](data.md) lists, reads, copies and deletes files in remote storage. Each path is `IDENTIFIER:/PATH`,
 such as `arc:/home/USERNAME/file.fits`.
 
-The data commands have been in beta since v1.5.0. Only `canfar data` alone and the help of each subcommand show a
-beta notice.
+The data commands have been in beta since v1.5.0. Their help says so, and their output does not.
 
 ## Sessions
 
@@ -242,7 +242,7 @@ canfar create [OPTIONS] KIND IMAGE [-- CMD [ARGS]...]
 - **Ranges follow the Server.** When the client knows the limits of the active Server, it narrows the ranges of
   `--cpu`, `--memory` and `--gpu` to them. `canfar create --help` then shows the ranges, and how far a flexible
   Session can grow, such as `[default: flexible ≤ 16]`.
-- **A value outside its range** is a usage error with exit code 2, before any request and also with `--dry-run`.
+- **A value outside its range** is a usage error with exit code 2, before any request and even with `--dry-run`.
   When the Server offers no GPU, the client accepts only `--gpu 0`. A Server can also
   [offer GPUs that it does not have](../platform/sessions/limits.md#gpus).
 - **Your command starts after `--`.** Everything after it belongs to your command, also words that look like
@@ -259,8 +259,9 @@ canfar create [OPTIONS] KIND IMAGE [-- CMD [ARGS]...]
   travels in the header `X-Skaha-Registry-Auth` of the launch request, and of no other request.
 - **Success means accepted.** When the command returns, the Server has accepted the request, and the Session is
   [`Pending`](../platform/sessions/manage.md#status).
-- **A failed launch** prints only `Failed to create session(s).` To see
-  [the reason of the Server](../client/bug-reports.md#create-fails), put `-vv` before `create`.
+- **A failed launch** prints `Failed to create session(s).` and a general hint. To see
+  [the reason of the Server](../client/bug-reports.md#create-fails), put `-vv` before `create`. Run
+  `canfar ps --all` before you launch again, because the Server can have accepted the first request.
 
 <span id="list-sessions"></span>
 
@@ -413,10 +414,10 @@ Show the load of the active Server and the largest Session that you can request.
 canfar stats
 ```
 
-The rows for CPU and RAM show what all Sessions have requested, not what they use, next to the total of the
-Server. The reply has GPU numbers only on some Servers. **Maximum Resource Requests** shows the fixed and flexible
-maxima that the client saved for the active Server, or `unknown`. A maximum does not mean that this capacity is
-free now.
+Under **CPU** and **RAM**, `Usage` is what the Server has set aside for Sessions, not what they use, and `Total` is
+what the Server has. The reply has GPU numbers only on some Servers. **Maximum Resource Requests** shows the fixed and
+flexible maxima that the client saved for the active Server, or `unknown`. A maximum does not mean that this capacity
+is free now.
 
 ## Container Images
 
@@ -625,7 +626,7 @@ Most failures with exit code 1 give a message and a hint. A failure that the cli
 Python traceback. A failed request of `canfar stats`, `canfar image ls` or `canfar prune` is such a case, and so
 is a `PREFIX` that is not a valid regular expression.
 
-Exit code 2 covers these cases. The first three give plain text, also with `-o`:
+Exit code 2 covers these cases. The first three give plain text, even with `-o`:
 
 - An unknown option, a missing argument, or a value outside its range.
 - `--dry-run` or `-q` together with `-o`.
@@ -644,7 +645,7 @@ With `-o`, a failed command prints one of these codes on standard error.
 | `authentication.required` | You have no login that the client can use, or the client could not refresh your login. | Run `canfar login IDP`. |
 | `authentication.credential_missing` | A login from Python got no credential. Either the login in the browser did not finish in time, or no CADC certificate exists. | Finish the login in the browser in time. For `cadc`, run `canfar login cadc` first. |
 | `authentication.expired` | Your saved certificate or token has expired. | Run `canfar login IDP`. |
-| `authentication.credential_invalid` | The client cannot use the saved credential, such as a file that is not a certificate. | Run `canfar login IDP`. |
+| `authentication.credential_invalid` | The client cannot use the saved credential, such as a file that is not a certificate. | Run `canfar login IDP`. For `cadc`, add `--force`. |
 | `server.discovery_failed` | The search for Servers failed, because no registry of Servers answered. | Check your network, then run `canfar login IDP` with a longer `--timeout`. |
 | `server.none_available` | No Server is active, or the search found none. | Run `canfar server ls`, then `canfar server use SERVER_NAME`. |
 | `config.invalid` | The client cannot read the configuration file. | Correct the file, or delete it and log in again. |

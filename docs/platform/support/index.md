@@ -59,7 +59,7 @@ canfar auth show
 | `canfar login` itself fails | Run `canfar --log-level debug login cadc --force`, and then `canfar auth show` again. |
 | The right login, and a command still fails | [Find the message that the client printed](../../client/bug-reports.md). |
 
-`arc` and `vault` always use your CADC login, also when you compute on a Server of SRCNet. If a `canfar data`
+`arc` and `vault` always use your CADC login, even when you compute on a Server of SRCNet. If a `canfar data`
 command reports an expired login, run `canfar login cadc`.
 
 <span id="session-wont-start"></span>
@@ -91,7 +91,7 @@ application. Its events say which.
 A large fixed request can wait long, because one node must have all of it free. `canfar stats` shows how busy the
 Server is. A Session has no logs until its container starts.
 
-If the Session stays `Pending` longer than the normal queue time, [write to support](#contact).
+If the events do not say why the Session waits, or you cannot wait longer, [write to support](#contact).
 
 <span id="browser-quirks"></span>
 <span id="a-browser-session-does-not-open"></span>
@@ -112,8 +112,8 @@ If a `Running` Session still does not open, [write to support](#contact) with th
 
 ## A launch or a Session fails { #failed }
 
-**The Server refuses the launch.** The portal shows the reason. `canfar create` prints only
-`Failed to create session(s).` To see the reason,
+**The Server refuses the launch.** The portal shows the reason. `canfar create` prints
+`Failed to create session(s).` and a general hint. To see the reason,
 [put `-vv` between `canfar` and `create`](../../client/bug-reports.md#create-fails), and read the line below
 `HTTP STATUS CODE`. That output can hold private details.
 [Remove them](../../client/bug-reports.md#redact) before you share it.
@@ -126,7 +126,7 @@ If a `Running` Session still does not open, [write to support](#contact) with th
 | `Not authorized to use the skaha system` | [Ask for access](../get-started.md#get-access) to this Server. |
 | `Invalid value for 'ram'`, or `Invalid value for 'cores'` | [Choose a size that the Server offers](../sessions/limits.md#server-limits). |
 | `name can only contain alpha-numeric chars and '-'` | Use only letters, digits and hyphens in the name of the Session. |
-| No reason, or a timeout | The Server did not answer in time, and it may have accepted the Session. Run `canfar ps --all` before you launch again. See [Timeouts](../../client/bug-reports.md#timeouts). |
+| No reason, or a timeout | The Server did not answer in time, or your computer did not reach it. The Server may have accepted the Session, so run `canfar ps --all` before you launch again. See [Timeouts](../../client/bug-reports.md#timeouts). |
 
 **The Session ends with the status `Failed`.** A `headless` Session fails when its command ends with an error. The
 Server does not run it again. Each Session also fails when it reaches
@@ -141,7 +141,8 @@ canfar events SESSION_ID
 ```
 
 Read the logs soon. By default, the Server removes a `headless` Session with its logs and events 1 hour after it
-ends, and an interactive Session after 1 day.
+ends, and an interactive Session after 1 day. The logs of a Session that reached the end of its lifetime are gone at
+once.
 
 | The logs or events show | Do this |
 | --- | --- |
@@ -164,8 +165,9 @@ Your files under `/arc` [stay after a Session ends](../sessions/index.md#what-st
 `Killed`, exit code 137, or a notebook kernel that dies usually means that a process used more memory than the
 Session may use. The node then ends the process. Files in `/dev/shm` count as memory.
 
-Exit code 137 has three other causes. You deleted the Session, the Session reached the end of its lifetime, or it
-wrote [more temporary data than its limit](#scratch-full).
+Exit code 137 can have other causes. You deleted the Session, or the Server stopped it, because it reached the end of
+its lifetime, wrote [more temporary data than its limit](#scratch-full), did not answer any more, or had to make room
+for work with a higher priority.
 
 | Session | Do this |
 | --- | --- |

@@ -73,8 +73,8 @@ If you recently updated canfar, reset the configuration with `rm /home/USERNAME/
 
 **Cause.** The client cannot use its configuration file. Only `canfar feedback` and most help texts still work. The
 second line names the key. If a selected login or Server does not exist, that line prints a part of the file
-instead, and ends with the reason. That part can hold registry secrets, so do not share the text. The usual causes
-are these:
+instead, and ends with the reason. That part can hold registry secrets and the client secret of an SRCNet login, so
+do not share the text. The usual causes are these:
 
 - An older client reads a file that a newer client wrote. The line then names `version`.
 - An edit by hand left invalid YAML or an invalid value.
@@ -110,10 +110,10 @@ Reason: X.509 certificate cannot be used.
 Check the active Authentication Record and retry.
 ```
 
-**Cause.** The certificate file is damaged, or it is not a certificate.
+**Cause.** The certificate file is damaged, has no key, or is not a certificate. Or you may not read it.
 
-**Repair.** Run `canfar login cadc`, which gets a new certificate. `canfar auth show` does not help here, because
-it does not read the certificate.
+**Repair.** Run `canfar login cadc --force`, which gets a new certificate. `canfar auth show` does not help here,
+because it does not read the certificate.
 
 ### `Server not found for Authentication Record: cadc`
 
@@ -162,8 +162,8 @@ Run `canfar login cadc` to authenticate again, then retry.
 | `private images must name their registry host` | Write the image as `HOST/PROJECT/IMAGE:TAG`. The message suggests the full name. |
 | `No container registry credential for HOST.` | Run `canfar registry login HOST`. See [Private images](../platform/containers/registry.md#private). |
 
-With `-o json`, the message is only `Session request validation failed.` Run the command without `-o` to see the
-line with `Error:`.
+With `-o json`, the message is `Session request validation failed.`, except for a missing registry credential. Run
+the command without `-o` to see the line with `Error:`.
 
 ### `Failed to create session(s).`
 
@@ -243,7 +243,8 @@ The report form on GitHub takes a problem in a few lines.
 4. Add details if you have them, after you have removed private data from them.
 
 You need not know which part of CANFAR caused the problem, have a complete way to reproduce it, or update the
-client first. For a question or general feedback, use
+client first. If you cannot make a short example, describe your workflow, and the maintainers help you to narrow the
+problem down. For a question or general feedback, use
 [CANFAR Discussions](https://github.com/opencadc/canfar/discussions) instead.
 [Where to post](../platform/community/guidelines.md#where-to-post) names the category for each purpose.
 
@@ -285,7 +286,8 @@ A report and everything that you attach to it are public. Never attach these:
 
 - A certificate, a token, a password, or a registry secret.
 - The whole configuration file. It holds registry secrets and SRCNet tokens as plain text.
-- A message that starts with `CANFAR config error:`, before you have read it. It can print registry secrets.
+- A message that starts with `CANFAR config error:`, before you have read it. It can print registry secrets and the
+  client secret of an SRCNet login.
 - Private research data.
 - A debug log that you have not read.
 
@@ -298,8 +300,8 @@ In a log or an output that you do attach, look for these:
   can include your user name or the name of your project.
 - **Addresses with a query.** A failed renewal or deletion logs the full address of the request.
 
-The client shows the secrets of a saved login as `**********`, but not the other items of this list. See
-[What a log can reveal](../cli/logging.md#what-a-log-can-reveal).
+Apart from that message, the client shows the secrets of a saved login as `**********`. It does not hide the other
+items of this list. See [What a log can reveal](../cli/logging.md#what-a-log-can-reveal).
 
 For account or service help that cannot be public, email [support@canfar.net](mailto:support@canfar.net).
 

@@ -27,7 +27,8 @@ Session lives and how many Sessions you can have. The values here are the defaul
 
 The operator of a Server can change most of these values. CANFAR runs at the CADC and at regional centres of the
 SKA Regional Centre Network (SRCNet), so the limits differ from Server to Server.
-[`canfar server ls`](#server-limits) shows the limits of your Server.
+[`canfar server ls`](#server-limits) shows the cores, the memory, the GPUs, and the number of Sessions of your
+Server. It does not show the lifetimes or the temporary storage.
 
 ## Flexible and fixed resources { #flexible-and-fixed }
 
@@ -169,7 +170,8 @@ canfar create --cpu 8 --memory 32 --replicas 100 --dry-run \
 ```
 
 For `desktop` and `firefly`, the Server sets the size. The portal offers no fixed resources for these kinds, and
-`--cpu` and `--memory` have no effect. The client prints a warning and sends them.
+`--cpu` and `--memory` do not change it. Leave them out. The client only prints a warning and sends them, and the
+Server still refuses a value that it does not offer.
 
 With `--replicas`, the client sends one request for each Session. Only `headless` Sessions receive
 [`REPLICA_ID` and `REPLICA_COUNT`](batch.md#replicas).
@@ -191,7 +193,8 @@ earlier renewal does not move the end. It only writes a new
 command save its state under `/arc`, so that a stop does not cost you the whole run.
 
 By default, the Server keeps a finished Session for 1 day, and a `headless` one for 1 hour. Then the Session, its
-logs, and its events are gone, and `canfar ps --all` does not list it any more.
+logs, and its events are gone, and `canfar ps --all` does not list it any more. If the Server stops a Session at the
+end of its lifetime, the logs are gone at once. Let a long command write its log under `/arc`.
 
 <span id="managing-your-active-session-quota"></span>
 
@@ -314,7 +317,7 @@ A Session is `Pending` until the Server has room for it. How long it waits depen
 - A fixed Session waits until one node has all its cores and memory free at the same time. A larger request does
   not start sooner, and usually waits longer.
 - By default, interactive Sessions go before `headless` Sessions. The operator of a Server can change this order,
-  also for one group of users.
+  even for one group of users.
 - A Session with a GPU waits for a node with a free GPU.
 
 [`canfar events SESSION_ID`](manage.md#events) shows what a Session waits for.

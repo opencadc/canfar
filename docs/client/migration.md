@@ -16,7 +16,7 @@ to see which release you have, then follow the sections for it.
 | v1.0 to v1.3 | [Replace the configuration file](#recover-a-legacy-configuration), which the new client refuses, then the row for v1.4 |
 | The package `skaha` | [Migrate from the older skaha package](#migrate-from-the-older-skaha-package), then the row for v1.4 |
 
-[What's new](updates.md) lists every change by release, also the changes that no release has yet.
+[What's new](updates.md) explains the changes that concern you, including those that no release has yet.
 
 ## Upgrade from v1.5 to v1.6
 
@@ -151,7 +151,7 @@ A new installation already holds a record for `cadc`. The first `canfar.login("c
 | `cores` | `resources.flexible.cores.max` |
 | `ram` | `resources.flexible.ram.max` |
 | `gpus` | `resources.gpus.max` |
-| `status` | Removed, also from `canfar server ls -o json` |
+| `status` | Removed, and gone from `canfar server ls -o json` too |
 
 The old fields showed `2`, `16`, and `0` when the Server had never reported its limits.
 [`resources` holds everything that the Server advertises](../platform/sessions/limits.md#server-limits). A limit
@@ -244,8 +244,8 @@ Replace the prefix `SKAHA_` with `CANFAR_` in shell profiles, notebooks, and job
 | `SKAHA_CONCURRENCY` | `CANFAR_CONCURRENCY` |
 
 A token or a certificate needs `CANFAR_URL`, which includes the API version of the Server, and
-[wins over your saved login](configuration.md#order) for that client. A token wins over a certificate, and an
-argument of the constructor wins over the variable.
+[wins over your saved login](configuration.md#order) for that client. An argument of the constructor wins over its
+own variable. A token always wins over a certificate, so `CANFAR_TOKEN` wins even over a `certificate` argument.
 
 `CANFAR_LOGLEVEL` sets the default logging level of the command line.
 [Environment variables](configuration.md#variables) lists every variable with its range and its default.
@@ -263,8 +263,8 @@ old or unknown format, and does not change it. A new login does not help, becaus
 first.
 
 If a command fails with `CANFAR config error`, the message lists each invalid `key = value`, and suggests that you
-remove the file. It can print registry secrets, so read it before you share it. If only one setting is invalid,
-correct that setting. To start again and keep a copy:
+remove the file. It can print registry secrets and the client secret of an SRCNet login, so read it before you share
+it. If only one setting is invalid, correct that setting. To start again and keep a copy:
 
 1. Read the path of the file in the message. Use it in the next step if it differs from the default.
 2. Move only that file to a new name. `-i` asks before it overwrites an older copy:

@@ -88,8 +88,8 @@ or set the variable in the command: `-- env OMP_NUM_THREADS=N python worker.py`.
 
 Headless Sessions are exempt from the per-user limit on interactive Sessions,
 so a large request queues as `Pending` until capacity frees up. `canfar stats`
-shows the Server's requested and total cores and memory: check it first, and
-tell the user when the request far exceeds what is free.
+shows the cores and memory that the Server has set aside, and its totals: check
+it first, and tell the user when the request far exceeds what is free.
 
 ## 5. Submit and record
 

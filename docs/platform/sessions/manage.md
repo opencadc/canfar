@@ -235,8 +235,7 @@ because the Server stores every name in lower case. The portal has no such funct
     print(deleted)
     ```
 
-`headless` and `Completed` are the defaults, so `canfar prune reduce-` does the same. For Sessions that failed, run
-`canfar prune reduce- headless Failed`.
+For Sessions that failed, write `Failed` in place of `Completed`.
 
 An empty name matches every Session, so `canfar prune "" headless Completed` deletes all your `Completed` `headless`
 Sessions. `canfar prune` can also match a [pattern](../../cli/cli-help.md#canfar-prune).

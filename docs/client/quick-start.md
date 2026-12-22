@@ -147,7 +147,7 @@ with Session() as session:
 
 ## Next steps
 
-- <span id="async-version"></span>[Common tasks in Python](examples.md) has a recipe for each step, with a limit and
-  with errors, also for `AsyncSession`.
+- <span id="async-version"></span>[Common tasks in Python](examples.md) has a recipe for each step, for `Session` and
+  for `AsyncSession`, with a time limit and the handling of errors.
 - [Batch pipeline in Python](advanced-examples.md) runs a script in many `headless` Sessions and checks the results.
 - [Session](session.md) lists every method and argument.

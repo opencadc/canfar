@@ -153,8 +153,8 @@ class Session(HTTPClient):
 
         Returns:
             The statistics as the Server sends them. ``cores`` and ``ram`` hold what
-                Sessions requested and what the platform has. ``gpu`` is there only when
-                the Server reports GPUs.
+                the Server has set aside for Sessions and what it has in total. ``gpu``
+                is there only when the Server reports GPUs.
 
         Raises:
             httpx2.HTTPError: The request failed, or the Server refused it. ``errors``
@@ -652,8 +652,8 @@ class AsyncSession(HTTPClient):
 
         Returns:
             The statistics as the Server sends them. ``cores`` and ``ram`` hold what
-                Sessions requested and what the platform has. ``gpu`` is there only when
-                the Server reports GPUs.
+                the Server has set aside for Sessions and what it has in total. ``gpu``
+                is there only when the Server reports GPUs.
 
         Raises:
             httpx2.HTTPError: The request failed, or the Server refused it. ``errors``

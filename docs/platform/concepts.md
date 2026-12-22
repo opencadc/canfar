@@ -80,9 +80,8 @@ You ask for cores and for memory separately, each as a
 A Container Image is a packaged software environment: an operating system, the astronomy packages, and their
 versions. The image decides which programs a Session has, and the Session cannot change it.
 
-A package that you install in a running Session is gone with the Session. Software that you
-[install below your home directory](containers/index.md#add-software) is the exception, because the home directory
-is storage.
+Software that you install into the container is gone with the Session. Python packages
+[under your home or project directory](containers/index.md#add-software) stay, because both are storage.
 
 Images belong to a Server, so a tag from an example need not exist on yours.
 [Choose an image](containers/index.md#choose) from the list of your Server.
@@ -137,7 +136,7 @@ Servers of the SKA Regional Centre Network (SRCNet), when you [log in](../cli/au
 If you [select another Server](../cli/authentication-contexts.md#select-a-server), new Sessions go there and
 `canfar ps` lists the Sessions there. A Session that exists does not move or end.
 
-Storage keeps its own login. `arc` and `vault` need a login of the Canadian Astronomy Data Centre (CADC), also when
+Storage keeps its own login. `arc` and `vault` need a login of the Canadian Astronomy Data Centre (CADC), even when
 you compute on a Server of SRCNet.
 
 <span id="platform-components"></span>

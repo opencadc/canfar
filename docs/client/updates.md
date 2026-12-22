@@ -100,9 +100,9 @@ path in the help of `canfar data`, and the date of platform release 2026.3 in th
 Released on October 22, 2026. It is the first v1.5 release on the Python Package Index (PyPI).
 
 The storage packages `vosfs` 0.12.0 or later and `fss-cli` 0.11.1 or later now come from PyPI. Their
-source is [opencadc/fsspec-tools](https://github.com/opencadc/fsspec-tools). `fss-cli` is the renamed
-`fsspec-cli`, and its import is `fss_cli`. For a development installation, `uv.lock` records the exact versions
-and hashes.
+source is [opencadc/fsspec-tools](https://github.com/opencadc/fsspec-tools). The import name of `fss-cli` is
+`fss_cli`. Development checkouts before v1.5.0 had the package `fsspec-cli` with the import name `fsspec_cli`. For a
+development installation, `uv.lock` records the exact versions and hashes.
 
 <span id="unreleased-changes-since-v141"></span>
 <span id="released-changes-since-v141"></span>
@@ -127,7 +127,7 @@ beta.
 - The data commands cannot remove a directory with its contents, or move a file from one storage to another.
 - In Python, `canfar.storage.identifiers()` lists the storage, and `filesystem(identifier)` opens it through
   fsspec.
-- `arc` and `vault` need a CADC login, also when your Sessions run on a Server of the SKA Regional Centre Network
+- `arc` and `vault` need a CADC login, even when your Sessions run on a Server of the SKA Regional Centre Network
   (SRCNet).
 
 <span id="enhanced-authentication-system"></span>
@@ -171,8 +171,8 @@ you approve the request on a web page of your Identity Provider (IDP).
 
 The Session clients gained three features, and three older calls became stricter:
 
-- `canfar renew SESSION_ID...`, `Session.renew()`, and `AsyncSession.renew()` reset the lifetime of interactive
-  Sessions. The methods return `dict[str, bool]`, like `destroy()`.
+- `canfar renew SESSION_ID...`, `Session.renew()`, and `AsyncSession.renew()` reset the lifetime of Sessions. The
+  methods return `dict[str, bool]`, like `destroy()`.
 - `create`, `info`, `logs`, `events`, `destroy`, `destroy_with`, and `renew` take `errors="ignore"`, the default,
   or [`errors="raise"`](session.md#raise-on-failures).
 - `HTTPClient` and the Session clients take your own `transport` for requests with a token, and never close it.

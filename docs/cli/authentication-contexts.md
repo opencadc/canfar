@@ -138,8 +138,8 @@ Number [1/2/3]: 1
 ✓ Login completed successfully
 ```
 
-Each `canfar login srcnet` registers the client again and starts a new request, also when you have a saved login and
-without `--force`. The IDP decides how long the code is valid, and `--timeout` does not change that. If you refuse the
+Each `canfar login srcnet` registers the client again and starts a new request, even when you have a saved login and
+give no `--force`. The IDP decides how long the code is valid, and `--timeout` does not change that. If you refuse the
 request, the code expires, or the network fails, login stops with an error. Run the command again.
 
 After the login, other commands renew the access token without a browser. If the client cannot renew it, the command
@@ -175,7 +175,7 @@ canfar server use SERVER_NAME
 ```
 
 The client asks the Server for its version and limits before it saves the selection. It waits 2 seconds, and this
-command has no `--timeout`. The client always saves the Server Name, also when you select by URI.
+command has no `--timeout`. The client always saves the Server Name, even when you select by URI.
 
 <span id="switch-idp"></span>
 
@@ -198,7 +198,7 @@ canfar server use espSRC
 If the login has several Servers and no last one, `canfar auth use` asks for a number. Like `canfar server use`, it
 waits 2 seconds for the version and limits of the Server.
 
-The storage of the CADC, `arc` and `vault`, always uses your `cadc` login, also while an SRCNet Server is active.
+The storage of the CADC, `arc` and `vault`, always uses your `cadc` login, even while an SRCNet Server is active.
 `canfar login cadc` makes `cadc` the active login. Run `canfar auth use srcnet` afterwards to go back.
 
 <span id="inspect-authentication"></span>
@@ -216,8 +216,8 @@ The storage of the CADC, `arc` and `vault`, always uses your `cadc` login, also 
 | Remove all logins and Servers | `canfar auth purge --force` |
 
 !!! note "A new installation already shows `cadc` and `canfar`"
-    `canfar auth show` does not prove that you logged in. Its `Expiry` is `N/A` until the client has read a
-    certificate.
+    `canfar auth show` does not prove that you logged in. Its `Expiry` is `N/A` until `canfar login cadc` or
+    `canfar server use` has saved the end of a certificate.
 
 <span id="machine-output-rules"></span>
 For a program, add `-o json` or `-o yaml` to `canfar auth show` or `canfar auth ls`. This

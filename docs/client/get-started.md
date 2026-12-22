@@ -62,7 +62,7 @@ canfar version
 ```
 
 To upgrade, run `uv tool upgrade canfar`, `pipx upgrade canfar` or `pip install --upgrade canfar`. Before you upgrade
-from v1.4.1 or older, read the [Upgrade guide](migration.md).
+from v1.5 or older, read the [Upgrade guide](migration.md), because v1.6.0 deletes your saved registry credential.
 
 <span id="try-this-development-branch"></span>
 

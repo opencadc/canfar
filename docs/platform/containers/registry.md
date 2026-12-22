@@ -135,7 +135,8 @@ If the operator of the registry offers a credential that expires soon, prefer it
 
 A push that succeeds does not mean that every Server can launch the image. Each Server trusts its own registries.
 
-By default, each launch pulls the newest build of its tag. A Session that already runs keeps the old build.
+By default, each launch pulls the newest build of its tag. A Session that already runs keeps the old build until the
+Server starts it again.
 
 ## Label the image after every push { #label }
 
@@ -153,7 +154,7 @@ The Server lists an image for a kind only if the image has the label of that kin
 
 If your image is not in the list, check these rules:
 
-- **The label belongs to one digest.** A push with new content makes a new digest, which has no label, also when
+- **The label belongs to one digest.** A push with new content makes a new digest, which has no label, even when
   the tag stays the same. Label the image again after every push.
 - **A `LABEL` line in the Dockerfile has no effect.** Only a label that you set in the registry counts.
 - **The project must be public.** The Server reads the registry without a login, so it never lists an image of a

@@ -404,9 +404,10 @@ The client sends every request before it raises, so the other replicas run. `err
 Sessions that the Server did create, and `error.errors` the error of each failed replica, by replica number from 1. A
 timeout has no `response`, which is why the recipe looks for it first.
 
-Two kinds of failure raise under both policies. A value that the client refuses raises `pydantic.ValidationError`,
-and the client sends nothing. A missing or expired login raises an error of `canfar.exceptions.context`, such as
-`AuthExpiredError`.
+Some failures raise under both policies. A value that the client refuses raises `pydantic.ValidationError`, and the
+client sends nothing. A missing or expired login raises an error of `canfar.exceptions.context`, such as
+`AuthExpiredError`. A client without an active Server, and a private launch without a registry credential, raise
+[errors of their own](exceptions.md).
 
 To make `"raise"` the default of a client, use `Session(errors="raise")` or set `CANFAR_ERRORS=raise`. The
 [other methods](session.md) take `errors` too, with Session IDs as keys.

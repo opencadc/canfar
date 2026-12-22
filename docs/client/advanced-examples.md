@@ -141,7 +141,7 @@ for position, source in chunk(list(enumerate(inputs))):
 Three lines make the worker safe to run again:
 
 - **`chunk()`** gives each replica one block of the list. It reads `REPLICA_ID`, which counts from 1, and
-  `REPLICA_COUNT`, the number of replicas. The client sets both at each launch, also for one replica, and the Server
+  `REPLICA_COUNT`, the number of replicas. The client sets both at each launch, even for one replica, and the Server
   does not add them. Without them, `chunk()` takes the whole list. [`stripe()`](helpers.md) gives each replica every
   Nth item instead.
 - **The name of a result** is the position of its input in the list. Two inputs with the same file name do not
@@ -348,13 +348,13 @@ Still listed: []
 
 `True` means only that the Server accepted the request. The second line is the proof: the Server lists none of the
 recorded Sessions. An ID that stays in the list belongs to a Session that has not ended. Run
-`python submit.py` to wait for it. `canfar ps --all --kind headless` shows every Session of the run, also one whose
-launch timed out. Do not delete by a short start of a name here, because it can match Sessions of another run.
+`python submit.py` to wait for it. `canfar ps --all --kind headless` shows every Session of the run that the Server
+still lists, even one whose launch timed out. By default, a finished one stays in the list for 1 hour. Do not delete by a short start of a name here, because it can match Sessions of another run.
 
 <span id="related-guides"></span>
 
 ## Next steps
 
-- [Common tasks in Python](examples.md#handle-failures) has the single recipes, also for `AsyncSession`.
+- [Common tasks in Python](examples.md#handle-failures) has the single recipes, for `Session` and `AsyncSession`.
 - [Batch processing](../platform/sessions/batch.md#replicas) explains replicas, their limits and their results.
 - [Remote files in Python](data.md) reads inputs that are not under `/arc`.

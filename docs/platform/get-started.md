@@ -6,7 +6,7 @@ icon: lucide/rocket
 
 # Get started
 
-We launch a notebook on CANFAR, read a file from your computer in it, save a result, and delete the notebook again.
+We launch a notebook on CANFAR, read a file from your computer in it, save a result, and delete the Session.
 You need only a web browser, and the steps take about 15 minutes once you have access.
 
 <span id="1-get-your-cadc-account"></span>
@@ -25,8 +25,8 @@ You need an account, and the account needs access to the platform before it can 
    username and a short description of your research.
 
 The operator of a Science Platform Server decides
-[who can use it](support/faq.md#who-can-use-canfar-and-what-does-it-cost). For CANFAR, write to the operator at
-[support@canfar.net](mailto:support@canfar.net), also if you can sign in but cannot launch a Session.
+[who can use it](support/faq.md#who-can-use-canfar-and-what-does-it-cost). If you can sign in to CANFAR but cannot
+launch a Session, write to its operator at [support@canfar.net](mailto:support@canfar.net).
 
 <span id="4-launch-your-first-session"></span>
 <span id="2-run-your-first-notebook"></span>
@@ -96,7 +96,7 @@ the same way.
     Below the cell, the path `/arc/home/USERNAME` and a list of file names. The list has the file that you uploaded.
 
 The cell saved the list as `first-result.txt` in your home directory. To keep a file, save it under `/arc`. The
-Server deletes everything else, also `/scratch`, together with the Session.
+Server deletes everything else, including `/scratch`, together with the Session.
 
 ## Delete the Session
 

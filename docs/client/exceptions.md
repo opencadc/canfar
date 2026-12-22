@@ -30,7 +30,7 @@ first request does for you. When it cannot use the record, it sends nothing and 
 of the table. [Credentials](client.md#credentials) says which check happens when.
 
 To log in, run `canfar login cadc` or `canfar login srcnet` in a terminal. From Python, pass `force=True` to
-[`canfar.authentication.login`][], which otherwise keeps a saved record, also an expired one. It logs in to
+[`canfar.authentication.login`][], which otherwise keeps a saved record, even an expired one. It logs in to
 `srcnet`. For `cadc`, it only reads a certificate that the command has created.
 
 `AuthRequiredError`, `AuthExpiredError`, and `AuthContextError` carry the name of the Identity Provider in `idp`:
