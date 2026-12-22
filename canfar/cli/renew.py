@@ -10,7 +10,7 @@ from canfar.utils.console import emit_cli_active_server_banner, get_console
 
 
 def renew_sessions(session_ids: SessionIds) -> None:
-    """Renew interactive Sessions before they expire."""
+    """Renew Sessions before they expire."""
     emit_cli_active_server_banner()
 
     async def _renew() -> None:

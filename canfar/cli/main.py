@@ -231,7 +231,7 @@ _COMMANDS: dict[str, _LazyCommand] = {
     ),
     "renew": _LazyCommand(
         "canfar.cli.renew:renew_sessions",
-        "Renew interactive Sessions before they expire.",
+        "Renew Sessions before they expire.",
         "Sessions",
         options={"no_args_is_help": True},
     ),

@@ -42,7 +42,7 @@ are for `kind="headless"`; [batch.md](batch.md) covers replicas.
 | `events(ids)` | a list of `{id: text}` dictionaries |
 | `destroy(ids)` | a dictionary of success booleans |
 | `destroy_with(prefix, *, kind=..., status=...)` | the same, for names matching a literal prefix or a regex; the Server stores names in lower case, and an empty prefix matches every name |
-| `renew(ids)` | a dictionary of success booleans; resets interactive Session lifetimes |
+| `renew(ids)` | a dictionary of success booleans; moves the end of each Session to 4 days from now by default, and never to an earlier time |
 | `connect(ids)` | `None`; opens ready Sessions in a browser after one readiness check |
 
 Those methods except `fetch` and `connect` also take
