@@ -1,3 +1,7 @@
+---
+icon: lucide/milestone
+---
+
 <span id="skaha-canfar"></span>
 <span id="summary-of-changes"></span>
 <span id="code-examples"></span>

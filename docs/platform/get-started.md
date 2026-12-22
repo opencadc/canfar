@@ -1,3 +1,7 @@
+---
+icon: lucide/rocket
+---
+
 <span id="getting-started-with-canfar"></span>
 
 # Get started

@@ -1,3 +1,7 @@
+---
+icon: lucide/circle-question-mark
+---
+
 # Frequently asked questions
 
 ## What is the CANFAR Science Platform?

@@ -1,3 +1,7 @@
+---
+icon: lucide/lightbulb
+---
+
 <span id="canfar-platform-concepts"></span>
 <span id="canfar-science-platform-overview"></span>
 <span id="platform-design-philosophy"></span>

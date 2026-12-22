@@ -1,3 +1,7 @@
+---
+icon: lucide/lock-keyhole
+---
+
 <span id="user-management-permissions"></span>
 <span id="api-integration-examples"></span>
 

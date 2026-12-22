@@ -1,3 +1,7 @@
+---
+icon: lucide/history
+---
+
 # CANFAR Releases
 
 | CanfarSP release | Date |

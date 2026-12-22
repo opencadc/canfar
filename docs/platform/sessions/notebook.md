@@ -1,3 +1,7 @@
+---
+icon: lucide/notebook-text
+---
+
 # Notebook Sessions
 
 A Notebook Session provides a browser-based Jupyter environment for interactive

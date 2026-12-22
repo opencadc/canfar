@@ -1,3 +1,7 @@
+---
+icon: lucide/monitor
+---
+
 # Desktop Sessions
 
 A Desktop Session provides a browser-accessible graphical Linux environment.

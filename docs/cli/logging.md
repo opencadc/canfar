@@ -1,3 +1,7 @@
+---
+icon: lucide/scroll-text
+---
+
 # Logging
 
 The CLI configures Python standard-library logging once at the root entry

@@ -1,3 +1,7 @@
+---
+icon: lucide/code
+---
+
 # Python client examples
 
 Follow [Install and set up](get-started.md#install) for the client version used

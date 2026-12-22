@@ -1,3 +1,7 @@
+---
+icon: lucide/satellite-dish
+---
+
 <span id="alma-resources"></span>
 
 # ALMA analysis workflow

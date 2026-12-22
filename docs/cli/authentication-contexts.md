@@ -1,3 +1,7 @@
+---
+icon: lucide/key-round
+---
+
 <span id="python-equivalents"></span>
 
 # Authentication and Servers

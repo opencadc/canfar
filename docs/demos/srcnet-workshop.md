@@ -1,3 +1,7 @@
+---
+icon: lucide/presentation
+---
+
 # From interactive notebooks to batch processing with CANFAR
 
 !!! tip "Who is this for?"

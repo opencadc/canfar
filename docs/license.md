@@ -1,3 +1,7 @@
+---
+icon: lucide/scale
+---
+
 # License
 
 CANFAR is distributed under the [GNU Affero General Public License, version

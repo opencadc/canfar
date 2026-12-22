@@ -1,3 +1,7 @@
+---
+icon: lucide/arrow-left-right
+---
+
 # Data transfers
 
 !!! info "CANFAR Data beta"

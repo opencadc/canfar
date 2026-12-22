@@ -1,3 +1,7 @@
+---
+icon: lucide/bot
+---
+
 # CANFAR Agent Skill
 
 Use your coding agent to launch a notebook, plan a batch workflow, move research

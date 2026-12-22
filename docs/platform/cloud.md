@@ -1,3 +1,7 @@
+---
+icon: lucide/cloud
+---
+
 <span id="legacy-cloud-platform-openstack-vms"></span>
 
 # Legacy cloud workflows

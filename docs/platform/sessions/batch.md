@@ -1,3 +1,7 @@
+---
+icon: lucide/zap
+---
+
 # Batch processing
 
 Use a `headless` Session when a container should run a command without a

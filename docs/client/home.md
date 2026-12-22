@@ -1,3 +1,7 @@
+---
+icon: lucide/house
+---
+
 # Python client
 
 The CANFAR Python client provides authenticated access to Sessions, Container

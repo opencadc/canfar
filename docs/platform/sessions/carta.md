@@ -1,3 +1,7 @@
+---
+icon: lucide/image
+---
+
 # CARTA Sessions
 
 [CARTA](https://cartavis.org/) is a browser-based tool for inspecting

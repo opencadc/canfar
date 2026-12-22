@@ -1,3 +1,7 @@
+---
+icon: lucide/folder-tree
+---
+
 <span id="filesystem-access"></span>
 
 # Filesystem and Python tools

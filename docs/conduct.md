@@ -1,3 +1,7 @@
+---
+icon: lucide/heart-handshake
+---
+
 --8<-- "CODE_OF_CONDUCT.md"
 ## Code of Conduct
 

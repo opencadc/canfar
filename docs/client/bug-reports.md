@@ -1,3 +1,7 @@
+---
+icon: lucide/bug
+---
+
 # Bug reports
 
 [Report a problem](https://github.com/opencadc/canfar/issues/new/choose) by

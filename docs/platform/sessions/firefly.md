@@ -1,3 +1,7 @@
+---
+icon: lucide/chart-scatter
+---
+
 # Firefly Sessions
 
 [Firefly](https://github.com/Caltech-IPAC/firefly) is a browser-based

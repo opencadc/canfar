@@ -1,3 +1,7 @@
+---
+icon: lucide/sparkles
+---
+
 <span id="whats-new-in-canfar"></span>
 <span id="recent-updates"></span>
 

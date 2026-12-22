@@ -1,3 +1,7 @@
+---
+icon: lucide/puzzle
+---
+
 # Contributed applications
 
 Contributed Sessions expose community-provided web applications, such as

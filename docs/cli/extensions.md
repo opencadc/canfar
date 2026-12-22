@@ -1,3 +1,7 @@
+---
+icon: lucide/puzzle
+---
+
 # CLI extensions
 
 !!! note "Unreleased feature"

@@ -1,3 +1,7 @@
+---
+icon: lucide/messages-square
+---
+
 # Get help and shape CANFAR
 
 [CANFAR Discussions](https://github.com/opencadc/canfar/discussions) is the

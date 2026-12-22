@@ -1,3 +1,7 @@
+---
+icon: lucide/database
+---
+
 # Data commands
 
 !!! info "CANFAR Data beta"

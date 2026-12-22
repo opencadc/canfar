@@ -1,3 +1,7 @@
+---
+icon: lucide/timer
+---
+
 # Python quickstart
 
 Create a notebook Session, open it, and keep your results before cleaning up.

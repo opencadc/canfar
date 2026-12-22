@@ -1,3 +1,7 @@
+---
+icon: lucide/download
+---
+
 # Install and set up
 
 Use the CANFAR Python package to automate work on a Science Platform Server:

@@ -1,3 +1,7 @@
+---
+icon: lucide/library
+---
+
 # Software repositories (CVMFS)
 
 [CVMFS](https://cvmfs.readthedocs.io/en/stable/) is a read-only, on-demand

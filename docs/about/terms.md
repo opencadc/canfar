@@ -1,3 +1,7 @@
+---
+icon: lucide/file-text
+---
+
 # Terms of reference
 
 ## Purpose

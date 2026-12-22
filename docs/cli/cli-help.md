@@ -1,3 +1,7 @@
+---
+icon: lucide/square-terminal
+---
+
 # CLI reference
 
 The `canfar` command manages Authentication, Science Platform Server

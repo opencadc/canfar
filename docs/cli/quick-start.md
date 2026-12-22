@@ -1,3 +1,7 @@
+---
+icon: lucide/timer
+---
+
 # CLI quickstart
 
 This walkthrough logs in, launches a Session, checks it, opens it, and removes

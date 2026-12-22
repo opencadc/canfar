@@ -1,3 +1,7 @@
+---
+icon: lucide/gauge
+---
+
 # Session limits and resources
 
 Every Session on the Science Platform runs inside a container with either

@@ -1,3 +1,7 @@
+---
+icon: lucide/history
+---
+
 # Client changelog
 
 This page includes the published Python client history from the repository's

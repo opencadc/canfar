@@ -1,3 +1,7 @@
+---
+icon: lucide/shield
+---
+
 # Security
 
 Please report security vulnerabilities privately rather than opening a public

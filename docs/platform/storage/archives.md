@@ -1,3 +1,7 @@
+---
+icon: lucide/archive
+---
+
 # CADC archive data
 
 The Canadian Astronomy Data Centre (CADC) archives hold observations from

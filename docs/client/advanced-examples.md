@@ -1,3 +1,7 @@
+---
+icon: lucide/workflow
+---
+
 # Advanced examples
 
 Run a small FITS metadata pipeline, check every output, and recover missing
