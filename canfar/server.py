@@ -1,11 +1,14 @@
 """Find Science Platform Servers, and choose the one that new clients use.
 
-A Server belongs to one Identity Provider, and has a Server Name such as ``canfar``.
-For everyday use, [`list_servers`][canfar.server.list_servers] and
-[`use`][canfar.server.use] are enough.
+A Server belongs to one Identity Provider. It has a Server Name, such as ``canfar``,
+and an IVOA URI, such as ``ivo://cadc.nrc.ca/skaha``: its name in the registry of the
+International Virtual Observatory Alliance (IVOA). For everyday use,
+[`list_servers`][canfar.server.list_servers] and [`use`][canfar.server.use] are enough.
 
-These functions call ``asyncio.run()``, which fails in a running event loop. There,
-and in a notebook, use ``await asyncio.to_thread(server.use, "canfar")``.
+[`discover`][canfar.server.discover], [`activate`][canfar.server.activate] and
+[`use`][canfar.server.use] start an event loop, and so does ``list_servers`` when no
+Server is saved. That fails where one runs already, as in a notebook. There, use
+``await asyncio.to_thread(server.use, "canfar")``.
 """
 
 from __future__ import annotations
@@ -173,8 +176,8 @@ def activate_authentication(
 ) -> None:
     """Make a saved login active, with the Server that you last used with it.
 
-    [`canfar.authentication.use`][canfar.authentication.use] does the same, and
-    explains what is missing when it fails.
+    [`canfar.authentication.use`][canfar.authentication.use] does the same, but raises
+    an ``AuthenticationError`` that tells what to do.
 
     Args:
         idp: Identity Provider, ``"cadc"`` or ``"srcnet"``.

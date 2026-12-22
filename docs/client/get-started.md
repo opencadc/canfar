@@ -111,7 +111,9 @@ The private OAuth device token is never printed.
 Both functions save the Authentication Record and discovered Science Platform
 Servers but do not change the active Authentication or Server Selection. They
 return `True` when that Identity Provider has a saved Authentication Record,
-including when an existing record is kept because `force` is false. A reused
+including when an existing record is kept because `force` is false. A new
+installation starts with a record for `cadc`, so your first Python login there
+needs `canfar.login("cadc", force=True)`. A reused
 record prints `Already authenticated for '<idp>'.` A new login prints
 `Discovering servers for '<idp>'.` and then `Authenticated for '<idp>'.`
 An unknown Identity Provider raises `KeyError`, a login that fails raises

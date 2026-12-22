@@ -24,7 +24,10 @@ ProbeStatus = Literal["pending", "connected", "timeout", "unreachable", "error"]
 
 
 class IVOARegistry(BaseModel):
-    """The answer of an IVOA registry. Only the discovery uses it."""
+    """The answer of a registry. Only the discovery uses it.
+
+    Registries of the International Virtual Observatory Alliance (IVOA) list services.
+    """
 
     name: str = Field(description="Name of the registry.")
     content: str = Field(description="The answer, one service in each line.")
@@ -42,7 +45,7 @@ class Server(BaseModel):
 
     registry: str = Field(description="Name of the registry.")
     development: bool = Field(default=False, description="Whether it is a test one.")
-    uri: str = Field(description="IVOA name.")
+    uri: str = Field(description="IVOA URI.")
     url: str = Field(description="Web address.")
     status: int | None = Field(None, description="HTTP status, if it answered.")
     failure: Literal["timeout", "unreachable"] | None = Field(
@@ -61,7 +64,7 @@ class ServerProbe(BaseModel):
     model_config = ConfigDict(frozen=True)
 
     name: str = Field(description="Server Name.")
-    uri: str = Field(description="IVOA name.")
+    uri: str = Field(description="IVOA URI.")
     url: str = Field(description="Web address.")
     status: ProbeStatus = Field(
         description=(

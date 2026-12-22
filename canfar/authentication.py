@@ -72,7 +72,8 @@ def _fail(message: str, hint: str) -> NoReturn:
 def login(idp: str, force: bool = False) -> bool:
     """Log in to an Identity Provider, and save the login and its Servers.
 
-    ``canfar.login`` is the same function. Its progress goes to standard output.
+    ``canfar.login`` is the same function. Its progress goes to standard output. In a
+    notebook, use [`alogin`][canfar.authentication.alogin].
 
     - ``srcnet`` prints a web address and a code, and waits until you approve the
       login in a browser.
@@ -91,7 +92,8 @@ def login(idp: str, force: bool = False) -> bool:
         force: Log in again although a login is saved.
 
     Returns:
-        Always ``True``. A login that fails raises.
+        Always ``True``, also when a saved login was kept without checking it. A
+            login that fails raises.
 
     Raises:
         KeyError: ``idp`` is not a known Identity Provider.
@@ -132,7 +134,8 @@ async def alogin(idp: str, force: bool = False) -> bool:
         force: Log in again although a login is saved.
 
     Returns:
-        Always ``True``. A login that fails raises.
+        Always ``True``, also when a saved login was kept without checking it. A
+            login that fails raises.
 
     Raises:
         KeyError: ``idp`` is not a known Identity Provider.

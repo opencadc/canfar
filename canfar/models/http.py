@@ -26,7 +26,10 @@ class VOSpaceService(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    uri: AnyUrl = Field(description="IVOA name, such as `ivo://cadc.nrc.ca/arc`.")
+    uri: AnyUrl = Field(
+        description="Name in the registry of the International Virtual Observatory "
+        "Alliance (IVOA), such as `ivo://cadc.nrc.ca/arc`."
+    )
     url: AnyHttpUrl = Field(description="Web address.")
 
     @field_validator("url")
@@ -231,13 +234,15 @@ class Server(BaseModel):
     uri: AnyUrl | None = Field(
         default=None,
         title="Server URI identifier",
-        description="IVOA name. It stays the same when the address changes.",
+        description="IVOA URI, such as `ivo://cadc.nrc.ca/skaha`. It stays the same "
+        "when the address changes.",
         examples=["ivo://swesrc.chalmers.se/skaha", "ivo://canfar.cam.uksrc.org/skaha"],
     )
     url: AnyHttpUrl | None = Field(
         default=None,
         title="Server URL",
-        description="Web address, without the API version.",
+        description="Web address, without the API version. A client needs both, "
+        "as in `https://ws-uv.canfar.net/skaha/v1`.",
         examples=[
             "https://services.swesrc.chalmers.se/skaha",
             "https://canfar.cam.uksrc.org/skaha",
