@@ -157,16 +157,5 @@ alternate configuration services. Use `config.editor.get()`, `set()`, and
 ## API reference
 
 ::: canfar.client.HTTPClient
-    handler: python
     options:
-      members:
-        - client
-        - asynclient
-        - uses_runtime_credentials
-        - authentication_record
-        - build
-      show_root_heading: true
-      show_source: false
       heading_level: 3
-      docstring_style: google
-      show_signature_annotations: true

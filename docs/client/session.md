@@ -156,21 +156,3 @@ To share one connection pool across clients, see
 [Share a connection pool](client.md#share-a-connection-pool).
 
 ::: canfar.sessions.Session
-    handler: python
-    selection:
-      members:
-        - fetch
-        - stats
-        - create
-        - info
-        - logs
-        - events
-        - renew
-        - destroy
-        - destroy_with
-        - connect
-    rendering:
-      members_order: source
-      show_root_heading: true
-      show_source: true
-      heading_level: 2

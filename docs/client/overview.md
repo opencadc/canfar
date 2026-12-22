@@ -17,12 +17,3 @@ the server is available. Empty or malformed availability data returns `False`
 and is logged.
 
 ::: canfar.overview.Overview
-    handler: python
-    selection:
-      members:
-        - availability
-    rendering:
-      members_order: source
-      show_root_heading: true
-      show_source: true
-      heading_level: 2

@@ -35,23 +35,5 @@ A value the Server does not advertise is `None`. `from_context()` raises
 platform versions.
 
 ::: canfar.context.Context
-    handler: python
-    selection:
-      members:
-        - resources
-    rendering:
-      members_order: source
-      show_root_heading: true
-      show_source: true
-      heading_level: 2
 
 ::: canfar.models.http.ServerResources
-    handler: python
-    selection:
-      members:
-        - from_context
-    rendering:
-      members_order: source
-      show_root_heading: true
-      show_source: false
-      heading_level: 2

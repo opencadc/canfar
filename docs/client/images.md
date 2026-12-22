@@ -41,13 +41,5 @@ with Images() as images:
 ## API reference
 
 ::: canfar.images.Images
-    handler: python
-    selection:
-      members:
-        - fetch
-        - details
-    rendering:
-      members_order: source
-      show_root_heading: true
-      show_source: true
+    options:
       heading_level: 3

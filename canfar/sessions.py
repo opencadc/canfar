@@ -34,10 +34,6 @@ if TYPE_CHECKING:
     from canfar.models.types import Kind, Status
 log = logging.getLogger(__name__)
 
-_ERRORS_DESCRIPTION = (
-    "'ignore' returns partial results and logs failures; 'raise' raises "
-    "SessionRequestError after every request has run."
-)
 _text: Callable[[Response], str] = attrgetter("text")
 
 
@@ -74,7 +70,10 @@ class Session(HTTPClient):
     """
 
     errors: Literal["ignore", "raise"] = Field(
-        "ignore", title="Error Policy", description=_ERRORS_DESCRIPTION
+        "ignore",
+        title="Error Policy",
+        description="'ignore' returns partial results and logs failures; 'raise' "
+        "raises SessionRequestError after every request has run.",
     )
 
     def _send(
@@ -461,7 +460,10 @@ class AsyncSession(HTTPClient):
     """
 
     errors: Literal["ignore", "raise"] = Field(
-        "ignore", title="Error Policy", description=_ERRORS_DESCRIPTION
+        "ignore",
+        title="Error Policy",
+        description="'ignore' returns partial results and logs failures; 'raise' "
+        "raises SessionRequestError after every request has run.",
     )
 
     async def _send(

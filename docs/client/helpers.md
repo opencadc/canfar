@@ -55,13 +55,5 @@ environment is absent.
 ## API reference
 
 ::: canfar.helpers.distributed
-    handler: python
     options:
-      members:
-        - stripe
-        - chunk
-      show_root_heading: true
-      show_source: false
       heading_level: 3
-      docstring_style: google
-      show_signature_annotations: true

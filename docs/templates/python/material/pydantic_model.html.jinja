@@ -1,0 +1,28 @@
+{# A Pydantic model: its docstring, then one table of its fields, inherited ones too. #}
+{% extends "_base/class.html.jinja" %}
+
+{% block labels %}{% endblock labels %}
+
+{% block docstring %}
+  {{ super() }}
+  {% set signs = {"gt": ">", "ge": "≥", "le": "≤", "min_length": "length ≥", "max_length": "length ≤"} %}
+  {% set rows = [] %}
+  {% for field in class.extra.griffe_pydantic.fields().values() if not field.is_private %}
+    {% set given = field.extra.griffe_pydantic.constraints %}
+    {% set limits = [] %}
+    {% for name, sign in signs.items() if name in given %}
+      {% set _ = limits.append(sign ~ " " ~ given[name]) %}
+    {% endfor %}
+    {% set _ = rows.append({
+      "name": field.name,
+      "annotation": field.annotation,
+      "description": (field.docstring.value if field.docstring else "") ~ (" Limits: " ~ limits|join(", ") ~ "." if limits else ""),
+      "default": field.value if field.value is not none else (given.default_factory ~ "()" if given.default_factory),
+    }) %}
+  {% endfor %}
+  {% if rows %}
+    {% with section = {"title": "Fields:", "value": rows} %}
+      {% include "docstring/parameters.html.jinja" with context %}
+    {% endwith %}
+  {% endif %}
+{% endblock docstring %}

@@ -71,19 +71,30 @@ plugins:
   - search:
       separator: '[\s\u200b\-_,:!=\[\]()"`/]+|\.(?!\d)|&[lg]t;|(?!\b)(?=[A-Z][a-z])'
   - mkdocstrings:
+      custom_templates: docs/templates
       handlers:
         python:
           options:
-            show_symbol_type_toc: true
-            show_signature: true
-            separate_signature: true
-            line_length: 88
-            annotations_path: brief
-            docstring_style: google
-            docstring_section_style: spacy
+            extensions:
+              - griffe_pydantic
             docstring_options:
               ignore_init_summary: true
-              trim_doctest_flags: true
+            filters: ["!^_"]
+            inherited_members: [__init__]
+            line_length: 80
+            members_order: source
+            merge_init_into_class: true
+            preload_modules:
+              - pydantic_settings
+            separate_signature: true
+            show_root_heading: true
+            show_signature_annotations: true
+            show_source: false
+            show_symbol_type_heading: true
+            show_symbol_type_toc: true
+            signature_crossrefs: true
+            summary:
+              functions: true
   - git-revision-date-localized:
       type: date
       enable_creation_date: true
@@ -104,6 +115,7 @@ hooks:
 exclude_docs: |
   hooks/**
   overrides/**
+  templates/**
   agents/adrs/**
   agents/research/**
   agents/reviews/**
