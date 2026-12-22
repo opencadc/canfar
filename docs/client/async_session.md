@@ -70,8 +70,8 @@ async with AsyncSession() as session:
 
 Its signature is
 `destroy_with(prefix, *, kind="headless", status="Completed", errors=None)`.
-Literal prefixes are anchored at the beginning; prefixes containing regular
-expression metacharacters are treated as regular expressions.
+It [matches names](session.md#select-sessions-for-cleanup) as the synchronous client
+does, and an empty prefix matches every name.
 
 <span id="renew-an-interactive-session"></span>
 

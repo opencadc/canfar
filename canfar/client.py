@@ -81,22 +81,34 @@ class _UnclosableAsyncTransport(AsyncBaseTransport):
 
 
 class HTTPClient(BaseSettings):
-    """HTTP Client for interacting with CANFAR Science Platform services (V2).
+    """Connection to one Science Platform Server, shared by all CANFAR clients.
 
-    This client uses a composition-based approach and inherits from Pydantic's
-    BaseSettings to allow for flexible configuration via arguments, environment
-    variables, or a configuration file.
+    ``Session``, ``AsyncSession``, ``Images``, ``Context`` and ``Overview``
+    inherit everything below. Use ``HTTPClient`` itself for an address of the
+    Server that they do not cover.
 
-    The client prioritizes credentials in the following order:
+    Each field in the table is a keyword argument. It can also come from an
+    environment variable, which is ``CANFAR_`` and the name in capitals, such as
+    ``CANFAR_TIMEOUT``. The argument wins. A name that is not in the table is
+    ignored without an error.
 
-    1.  **Runtime Arguments/Environment Variables**: A `token` or `certificate`
-        provided at instantiation (e.g., `CANFAR_TOKEN="..."`).
-    2.  **Saved Authentication**: The Authentication Record named by transient
-        ``authentication_idp`` or ``active.authentication``, plus the active Server
-        Selection when no explicit ``url`` is supplied.
+    The client uses the first credential that it finds:
 
-    Raises:
-        ValueError: If configuration is invalid.
+    1. ``token``, which needs ``url``.
+    2. ``certificate``, which needs ``url``.
+    3. The saved Authentication Record that ``authentication_idp`` names.
+    4. The active Authentication Record, which ``canfar auth show`` prints.
+
+    Connections open with the first request. A ``with`` block closes those of
+    ``client``, and ``async with`` those of ``asynclient``. Closing a client does
+    not end any Session.
+
+    Examples:
+        >>> from canfar.client import HTTPClient
+        >>> with HTTPClient(timeout=60) as http:
+        ...     context = http.client.get("context").json()
+        ...     print(context["maxInteractiveSessions"])
+        5
     """
 
     model_config = SettingsConfigDict(
@@ -110,28 +122,38 @@ class HTTPClient(BaseSettings):
     token: SecretStr | None = Field(
         None,
         title="Runtime Authentication Token",
-        description="Bearer token for runtime authentication.",
+        description=(
+            "Bearer token to use instead of a saved Authentication Record. "
+            "It needs `url`, and wins over `certificate`."
+        ),
         examples=["your-bearer-token-here"],
         exclude=True,
     )
     certificate: Path | None = Field(
         None,
         title="Runtime X.509 Certificate",
-        description="Path to a runtime x509 certificate file.",
+        description=(
+            "PEM file with an X.509 certificate and its key, to use instead of a "
+            "saved Authentication Record. It needs `url`."
+        ),
         examples=[Path.home() / ".ssl" / "cadcproxy.pem"],
     )
     url: AnyHttpUrl | None = Field(
         None,
         title="Server URL",
-        description="The server URL for runtime credentials.",
+        description=(
+            "Address of the Server with its API version, such as "
+            "`https://ws-uv.canfar.net/skaha/v1`. `None` uses the active Server."
+        ),
         examples=["https://ws-uv.canfar.net/server/v0/"],
     )
     authentication_idp: str | None = Field(
         default=None,
         title="Transient Authentication IDP",
         description=(
-            "Optional Authentication Record selector for this client only; "
-            "does not change persisted Authentication or Server Selection."
+            "Identity Provider whose saved Authentication Record this client "
+            "uses, such as `cadc`. `None` uses the active one. Without a record "
+            "for this name, requests carry no credential."
         ),
         exclude=True,
     )
@@ -139,7 +161,9 @@ class HTTPClient(BaseSettings):
         30,
         title="HTTP Timeout",
         description=(
-            "HTTP inactivity timeout in seconds. Async pool waits have no deadline."
+            "Seconds that a request waits for the Server to connect, take or send "
+            "data. It is not a limit for the whole request. Async requests wait "
+            "for a free connection as long as it takes."
         ),
         gt=0,
         le=300,
@@ -147,20 +171,31 @@ class HTTPClient(BaseSettings):
     concurrency: int = Field(
         32,
         title="HTTP Concurrency",
-        description="Max concurrent connections for async client.",
+        description=(
+            "Most connections that `asynclient` opens at the same time. `client` "
+            "ignores it, and so does your own `transport`."
+        ),
         ge=1,
         le=128,
     )
     raise_http_errors: bool = Field(
         default=True,
         title="Raise HTTP Errors",
-        description="Install response hooks that raise HTTP status errors.",
+        description=(
+            "Raise `httpx2.HTTPStatusError` for a 4xx or 5xx reply. With `False`, "
+            "`Session.create()` returns the text of such a reply as an ID, and "
+            "`Session.destroy()` reports `True`. Turn it off only to read replies "
+            "from `client` or `asynclient` yourself."
+        ),
         exclude=True,
     )
     config: Configuration = Field(
         default_factory=Configuration,
         title="Configuration Object",
-        description="The configuration object for the client.",
+        description=(
+            "Saved Authentication Records, Servers and selections. The default "
+            "reads your configuration file."
+        ),
     )
 
     _client: Client | None = PrivateAttr(default=None)
@@ -174,6 +209,27 @@ class HTTPClient(BaseSettings):
         transport: BaseTransport | AsyncBaseTransport | None = None,
         **values: Any,
     ) -> None:
+        """Check the settings, without contacting the Server.
+
+        Args:
+            transport: Your own ``httpx2`` transport for all requests, such as an
+                ``httpx2.MockTransport`` in a test, or one connection pool for
+                several clients. The client never closes it. It works with tokens
+                only, and no environment variable can set it.
+            **values: The fields in the table below.
+
+        Raises:
+            pydantic.ValidationError: A value is out of range, ``token`` or
+                ``certificate`` comes without ``url``, or ``certificate`` is not
+                a certificate. Or a value in your configuration file is wrong.
+            FileNotFoundError: The ``certificate`` file does not exist.
+            PermissionError: You may not read ``certificate``, or your configuration
+                file.
+            canfar.config.migration.ConfigResetRequiredError: Your configuration file
+                is damaged, or comes from another version of CANFAR.
+            ValueError: ``transport`` comes with an X.509 certificate, whether
+                you pass it or it is saved.
+        """
         # A constructor argument, not a field, so no settings source can supply it.
         super().__init__(**values)
         if transport is not None and self._uses_x509():
@@ -186,12 +242,24 @@ class HTTPClient(BaseSettings):
 
     @property
     def transport(self) -> BaseTransport | AsyncBaseTransport | None:
-        """Return the caller-owned httpx2 transport, if one was injected."""
+        """The ``transport`` given to the constructor, or ``None``."""
         return self._transport
 
     @property
     def client(self) -> Client:
-        """Get the synchronous HTTPX2 Client."""
+        """The ``httpx2.Client`` for synchronous requests, opened on first use.
+
+        It adds the address of the Server, your credential and ``timeout``, so
+        pass relative addresses such as ``"session"``.
+
+        Raises:
+            canfar.server.ServerSelectorError: No Server is selected.
+            canfar.exceptions.context.AuthRequiredError: There is no saved
+                credential, or it can no longer be refreshed.
+            canfar.exceptions.context.AuthContextError: The saved certificate
+                cannot be used.
+            TypeError: ``transport`` is not an ``httpx2.BaseTransport``.
+        """
         if not self._client:
             self._client = Client(**self._client_options(asynchronous=False))
             log.debug("Synchronous HTTPX2 client created")
@@ -199,7 +267,19 @@ class HTTPClient(BaseSettings):
 
     @property
     def asynclient(self) -> AsyncClient:
-        """Get the asynchronous HTTPX2 Async Client."""
+        """The ``httpx2.AsyncClient`` for ``await``, opened on first use.
+
+        It adds the address of the Server, your credential and ``timeout``, so
+        pass relative addresses such as ``"session"``.
+
+        Raises:
+            canfar.server.ServerSelectorError: No Server is selected.
+            canfar.exceptions.context.AuthRequiredError: There is no saved
+                credential, or it can no longer be refreshed.
+            canfar.exceptions.context.AuthContextError: The saved certificate
+                cannot be used.
+            TypeError: ``transport`` is not an ``httpx2.AsyncBaseTransport``.
+        """
         if not self._asynclient:
             self._asynclient = AsyncClient(**self._client_options(asynchronous=True))
             log.debug("Asynchronous HTTPX2 client created")
@@ -207,12 +287,16 @@ class HTTPClient(BaseSettings):
 
     @property
     def uses_runtime_credentials(self) -> bool:
-        """Return whether runtime token or certificate credentials are active."""
+        """Whether ``token`` or ``certificate`` replaces the saved credential."""
         return _has_runtime_token(self.token) or self.certificate is not None
 
     @property
     def authentication_record(self) -> AuthenticationCredential | None:
-        """Return this client's selected usable Authentication Record, if any."""
+        """The saved Authentication Record that this client selects, or ``None``.
+
+        It is ``None`` when nothing is saved for the Identity Provider, or when
+        its certificate has no path. ``token`` and ``certificate`` do not change it.
+        """
         idp = self.authentication_idp
         if idp is None:
             idp = self.config.active.authentication
@@ -314,21 +398,24 @@ class HTTPClient(BaseSettings):
         certificate: Any = None,
         **extra: Any,
     ) -> Self:
-        """Build a client, omitting runtime credentials that were not supplied.
+        """Create a client for one Identity Provider and one Server.
 
-        Unset credentials are omitted rather than passed as ``None`` so the
-        settings sources stay free to supply them.
+        A credential that is ``None`` is left out rather than passed on, so that
+        ``CANFAR_TOKEN`` and ``CANFAR_CERTIFICATE`` still apply.
 
         Args:
-            config: Configuration backing the client.
-            authentication_idp: Canonical Identity Provider key.
-            url: Base URL for the client.
-            token: Runtime bearer token, when overriding the saved record.
-            certificate: Runtime X.509 certificate path, when overriding it.
-            **extra: Further client settings passed through unchanged.
+            config: Saved Authentication Records and Servers.
+            authentication_idp: Identity Provider whose saved record is used.
+            url: Address of the Server with its API version.
+            token: Bearer token to use instead of the saved record.
+            certificate: PEM file to use instead of the saved record.
+            **extra: Other fields of the client.
 
         Returns:
-            A client of the calling class bound to the supplied credentials.
+            A client of the class that you call this on.
+
+        Raises:
+            pydantic.ValidationError: The constructor refuses a value.
         """
         supplied = {"token": token, "certificate": certificate}
         return cls(

@@ -88,8 +88,8 @@ Without runtime credentials, the client resolves the selected saved record when
 its sync or async HTTPX2 client is first created. An expired OIDC record is
 refreshed through the saved Authentication Record and the refreshed token is
 persisted. If the record cannot refresh or an X.509 certificate is invalid,
-client construction/request setup raises the established authentication error
-instead of silently sending an unauthenticated request.
+the first request raises a [login error](exceptions.md#login-errors) and sends
+nothing.
 
 Use the native context manager that matches the transport:
 
@@ -134,8 +134,7 @@ with HTTPClient(token="runtime-token", url="https://example.test/skaha/v1") as c
         print(exc.response.status_code)
 ```
 
-Authentication and configuration failures use CANFAR's authentication/error
-types. Do not log tokens, certificates, or raw credential records. Configure
+[Exceptions](exceptions.md) lists all errors and what to do about them. Do not log tokens, certificates, or raw credential records. Configure
 the application logger explicitly when diagnostics are needed:
 
 ```python
@@ -151,7 +150,7 @@ configure_logging("debug")
 `HTTPClient` consumes the persisted `Configuration`; it does not own edits or
 alternate configuration services. Use `config.editor.get()`, `set()`, and
 `save()` to make validated, atomic changes while preserving the stable
-`version`/`active`/`authentication`/`servers`/`registry`/`console` shape. See
+`version`/`active`/`authentication`/`servers`/`registries`/`console` shape. See
 [Install and set up](get-started.md#edit-and-save-configuration).
 
 ## API reference

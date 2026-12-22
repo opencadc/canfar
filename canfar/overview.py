@@ -14,16 +14,9 @@ log = logging.getLogger(__name__)
 
 
 class Overview(HTTPClient):
-    """Overview of the CANFAR Server.
+    """Ask a Science Platform Server whether it is available.
 
-    This class is a subclass of the `HTTPClient` class and inherits its
-    attributes and methods.
-
-    Examples:
-        >>> from canfar.overview import Overview
-        >>> overview = Overview()
-        >>> overview.availability()
-        True
+    The method can also raise [login errors][login-errors].
     """
 
     def _get_base_url(self) -> URL:
@@ -31,10 +24,21 @@ class Overview(HTTPClient):
         return URL(re.sub(r"/v[\d.]+/?$", "", str(super()._get_base_url())))
 
     def availability(self) -> bool:
-        """Check if the server backend is available.
+        """Check whether the Server reports itself as available.
 
         Returns:
-            bool: True if the server is available, False otherwise.
+            ``True`` if it does. ``False`` if it says no, or if its reply is empty
+                or does not say.
+
+        Raises:
+            httpx2.HTTPError: The request failed, or the Server refused it.
+            xml.etree.ElementTree.ParseError: The reply is not valid XML.
+
+        Examples:
+            >>> from canfar.overview import Overview
+            >>> with Overview() as overview:
+            ...     print(overview.availability())
+            True
         """
         data = self.client.get("availability").text
         if not data:

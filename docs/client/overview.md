@@ -13,7 +13,8 @@ with Overview() as overview:
 ```
 
 `availability()` returns `True` only when the VOSI availability response says
-the server is available. Empty or malformed availability data returns `False`
-and is logged.
+the server is available. A reply that is empty or does not say returns `False`
+and is logged. A failed request, and a reply that is not valid XML, raise an
+error.
 
 ::: canfar.overview.Overview

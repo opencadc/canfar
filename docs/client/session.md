@@ -112,8 +112,14 @@ session.destroy_with(
 
 Its signature is
 `destroy_with(prefix, *, kind="headless", status="Completed", errors=None)`.
-A prefix is matched literally unless it contains regular-expression
-metacharacters; such a value is treated as a regular expression.
+A prefix matches the start of the name. A value with any of `.^$*+?{}[]()|` is a
+regular expression instead.
+
+!!! warning "Check what matches first"
+
+    There is no confirmation. An empty prefix matches every name, so
+    `destroy_with("")` deletes all your completed `headless` Sessions. A regular
+    expression matches anywhere in the name unless it starts with `^`.
 
 <span id="renew-an-interactive-session"></span>
 

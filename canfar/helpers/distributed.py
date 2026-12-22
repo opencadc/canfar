@@ -1,4 +1,11 @@
-"""Helper functions for distributed computing."""
+"""Share work between the replicas of a Session.
+
+Launch the replicas with ``Session.create(..., replicas=N)``, and call one of these
+functions in the script that each replica runs. Every replica gets a different part,
+and together they get every item once.
+
+Both functions are generators, so an error appears when you read the first item.
+"""
 
 from __future__ import annotations
 
@@ -17,23 +24,25 @@ def stripe(
     replica: int | None = None,
     total: int | None = None,
 ) -> Iterator[T]:
-    """Return every ``total``-th item from ``iterable`` with a ``replica`` offset.
+    """Yield every ``total``-th item, starting at the item of this replica.
 
-    Uses 1-based ``replica`` indexing to match ``REPLICA_ID`` in CANFAR
-    containers. Replica 1 receives indices 0, ``total``, 2 * ``total``, …;
-    replica 2 receives indices 1, ``total`` + 1, …; and so on.
-
-    Unlike ``chunk``, ``stripe`` returns no items when ``replica < 1``,
-    even when ``total <= 0``. For a positive replica, ``total <= 0`` raises
-    ``ValueError``; otherwise ``replica > total`` returns no items.
+    With 3 replicas, the first gets items 1, 4, 7 and so on, and the second gets
+    items 2, 5, 8. Use it when neighbouring items take a similar time.
 
     Args:
-        iterable: The iterable to stripe across replicas.
-        replica: The replica number (1-based). Defaults to ``REPLICA_ID``.
-        total: The total number of replicas. Defaults to ``REPLICA_COUNT``.
+        iterable: The items to share. Every replica must see them in the same order.
+        replica: Number of this replica, from 1. ``None`` reads ``REPLICA_ID``, or
+            uses 1 outside a Session. A number below 1 or above ``total`` gets no
+            items.
+        total: Number of replicas. ``None`` reads ``REPLICA_COUNT``, or uses 1
+            outside a Session.
 
     Yields:
-        Items assigned to this replica.
+        The items of this replica.
+
+    Raises:
+        ValueError: ``total`` is 0 or less, or ``REPLICA_ID`` or
+            ``REPLICA_COUNT`` is not a whole number.
 
     Examples:
         >>> from canfar.helpers import distributed
@@ -57,30 +66,25 @@ def chunk(
     replica: int | None = None,
     total: int | None = None,
 ) -> Iterator[T]:
-    """Return the ``replica``-th contiguous chunk of ``iterable``.
+    """Yield one block of neighbouring items, a different one for each replica.
 
-    Splits ``iterable`` into ``total`` roughly equal contiguous chunks using
-    1-based ``replica`` indexing to match ``REPLICA_ID`` in CANFAR containers.
-
-    **Distribution behavior:**
-
-    - **Standard** (``len(items) >= total``): Items are divided into equal-sized
-      chunks; the last replica receives any remainder.
-    - **Sparse** (``len(items) < total``): Each of the first ``len(items)``
-      replicas receives exactly one item; remaining replicas get nothing.
+    All blocks have the same size, and the last replica also gets what is left over.
+    With fewer items than replicas, the first replicas get one item each and the
+    others get none. The whole iterable is read into memory first.
 
     Args:
-        iterable: The iterable to distribute across replicas.
-        replica: The replica number (1-based). Must be >= 1 and <= ``total``.
-            Defaults to ``REPLICA_ID``.
-        total: The total number of replicas. Must be > 0. Defaults to
-            ``REPLICA_COUNT``.
+        iterable: The items to share. Every replica must see them in the same order.
+        replica: Number of this replica, from 1 to ``total``. ``None`` reads
+            ``REPLICA_ID``, or uses 1 outside a Session.
+        total: Number of replicas. ``None`` reads ``REPLICA_COUNT``, or uses 1
+            outside a Session.
 
     Yields:
-        Items assigned to this replica.
+        The items of this replica.
 
     Raises:
-        ValueError: If ``replica`` < 1, ``replica`` > ``total``, or ``total`` <= 0.
+        ValueError: ``total`` is 0 or less, ``replica`` is not between 1 and
+            ``total``, or ``REPLICA_ID`` or ``REPLICA_COUNT`` is not a whole number.
 
     Examples:
         >>> from canfar.helpers import distributed

@@ -15,31 +15,29 @@ log = logging.getLogger(__name__)
 
 
 class Images(HTTPClient):
-    """CANFAR Image Management.
+    """List the Container Images that a Science Platform Server can launch.
 
-    This class is a subclass of the `HTTPClient` class and inherits its
-    attributes and methods.
-
-    Examples:
-        >>> from canfar.images import Images
-        >>> images = Images()
-        >>> images.fetch()
+    Both methods can also raise [login errors][login-errors].
     """
 
     def fetch(self, kind: str | None = None) -> list[str]:
-        """Get images from CANFAR Server.
+        """List the names of the images.
 
         Args:
-            kind (str | None, optional): Type of image. Defaults to None.
+            kind: Keep only images for this [kind][canfar.models.types.Kind] of
+                Session. ``None`` keeps them all.
 
         Returns:
-            list[str]: A list of images on the server.
+            Names with their host and tag, as ``Session.create`` takes them.
+
+        Raises:
+            httpx2.HTTPError: The request failed, or the Server refused it.
 
         Examples:
             >>> from canfar.images import Images
-            >>> images = Images()
-            >>> images.fetch(kind="headless")
-            ['images.canfar.net/skaha/terminal:1.1.1']
+            >>> with Images() as images:
+            ...     print(images.fetch(kind="headless"))
+            ['images.canfar.net/skaha/astroml:latest']
         """
         data: dict[str, str] = {}
         if kind:
@@ -49,10 +47,22 @@ class Images(HTTPClient):
         return [str(image["id"]) for image in payload]
 
     def details(self) -> list[Image]:
-        """Get image details from CANFAR Server.
+        """List the images with their kinds and digests.
 
         Returns:
-            list[Image]: Parsed image details payload from the server.
+            One [`Image`][canfar.models.containers.Image] for each name.
+
+        Raises:
+            httpx2.HTTPError: The request failed, or the Server refused it.
+            pydantic.ValidationError: The Server sent an image without its name or
+                digest.
+
+        Examples:
+            >>> from canfar.images import Images
+            >>> with Images() as images:
+            ...     for image in images.details():
+            ...         print(image.id, image.types)
+            images.canfar.net/skaha/astroml:latest ['headless', 'notebook']
         """
         response: Response = self.client.get("image")
         payload: list[dict[str, object]] = response.json()
