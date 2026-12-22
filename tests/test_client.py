@@ -8,6 +8,7 @@ import time
 from contextlib import nullcontext
 from email.utils import formatdate
 from unittest.mock import Mock, PropertyMock, patch
+from urllib.parse import parse_qs
 
 import httpx2
 import pytest
@@ -421,6 +422,49 @@ def _oauth_error(code: str):
     return lambda _: httpx2.Response(
         400, json={"error": code, "error_description": LEAK}
     )
+
+
+@pytest.mark.parametrize("paused", [False, True], ids=["still-usable", "expired-too"])
+async def test_programs_share_a_login_whose_refresh_token_changes(get, serve, paused):
+    """The provider accepts each refresh token once, so the saved one counts."""
+    first, second = (oidc_config(server_url=API, access_expiry=1.0) for _ in range(2))
+    valid = ["refresh-token"]
+
+    def answer(request: httpx2.Request) -> object:
+        if str(request.url) != TOKEN_URL:
+            return 200
+        if parse_qs(request.content.decode())["refresh_token"] != valid[-1:]:
+            return _oauth_error("invalid_grant")
+        valid.append(f"refresh-{len(valid)}")
+        return {
+            "access_token": f"access-{len(valid) - 1}",
+            "refresh_token": valid[-1],
+            "expires_in": 300,
+        }
+
+    requests = serve(answer)
+
+    await get(HTTPClient(config=first))
+    if paused:
+        later = Configuration()
+        later.editor.set("authentication.test.expiry.access", 1.0)
+        later.editor.save()
+    await get(HTTPClient(config=second))
+
+    assert [
+        item.headers["Authorization"] for item in requests if str(item.url) == PROBE
+    ] == ["Bearer access-1", f"Bearer access-{1 + paused}"]
+    assert second.authentication["test"] == Configuration().authentication["test"]
+
+
+async def test_refresh_ignores_another_login_in_the_file(get, serve):
+    """That one may belong to someone else."""
+    oidc_config(identity="other-client", access="other-access").editor.save()
+    requests = serve({TOKEN_URL: REFRESHED, PROBE: 200})
+
+    await get(HTTPClient(config=oidc_config(server_url=API, access_expiry=1.0)))
+
+    assert requests[-1].headers["Authorization"] == "Bearer refreshed"
 
 
 @pytest.mark.parametrize(

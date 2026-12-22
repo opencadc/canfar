@@ -15,6 +15,7 @@ from typing import TYPE_CHECKING
 from canfar.auth import oidc
 from canfar.exceptions.context import AuthRequiredError
 from canfar.models.auth import OIDCCredential
+from canfar.models.config import Configuration
 
 if TYPE_CHECKING:
     from collections.abc import Awaitable, Callable, Generator
@@ -46,6 +47,12 @@ def _refresh(
     if not isinstance(credential, OIDCCredential):
         log.debug("Skipping auth refresh without a saved OIDC record.")
         return None, None
+    if not credential.access_usable:
+        # Another program may have refreshed this login and got a new refresh token.
+        saved = Configuration().authentication.get(credential.idp)
+        if isinstance(saved, OIDCCredential) and saved.client == credential.client:
+            client.config.editor.set(f"authentication.{saved.idp}", saved)
+            credential = saved
     if credential.access_usable:
         return credential, None
     parameters = oidc._refresh(credential)  # noqa: SLF001

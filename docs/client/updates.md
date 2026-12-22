@@ -21,6 +21,10 @@ In development builds, `AsyncSession` raises failures that are not HTTP
 errors, such as a reply that is not JSON, just as `Session` does. It used to
 log them and return a partial result.
 
+In development builds, programs that run at the same time can share one OIDC
+login. Refreshing the token no longer undoes settings that another program
+saved, and each program picks up the token that another one refreshed.
+
 <span id="private-container-images"></span>
 
 ### Private Container Images
