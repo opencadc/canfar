@@ -177,7 +177,8 @@ canfar create notebook images.canfar.net/PROJECT/IMAGE:TAG --private
 no option takes the secret as an argument:
 
 ```bash
-printf %s "$HARBOR_CLI_SECRET" | canfar registry login images.canfar.net -u USERNAME --secret-stdin
+printf %s "$HARBOR_CLI_SECRET" |
+  canfar registry login images.canfar.net -u USERNAME --secret-stdin
 ```
 
 The host defaults to `images.canfar.net`. One saved credential serves every
@@ -345,7 +346,7 @@ A command that fails exits with a nonzero status. In human mode the message
 and a hint go to stderr. In machine mode stderr carries one structured object
 with a stable `code`, a `message`, and a `hint`, and stdout stays empty:
 
-```json
+```json { .canfar-wrap }
 {"code": "authentication.required", "message": "Not authenticated with 'cadc'.\nReason: X.509 certificate has not been issued.", "hint": "Run `canfar login cadc` and retry."}
 ```
 

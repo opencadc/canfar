@@ -18,8 +18,6 @@ centres across the SKA Regional Centre Network (SRCNet), so these limits vary
 by deployment. Platform administrators configure the flexible baseline, burst
 ceilings, and fixed sizes on each Science Platform Server.
 
----
-
 <span id="what-your-server-offers"></span>
 
 ## What your Server offers
@@ -36,7 +34,7 @@ available to your active Identity Provider (IDP):
 canfar server ls
 ```
 
-```text
+```text { .canfar-wide }
                                           Known Servers
 
   Name     URI / URL                        Version   Flexible     Fixed        GPUs   Sessions
@@ -98,8 +96,6 @@ The underlying context endpoint reports three key fields for compute resources:
 If a Server does not advertise a particular capability, the value appears as
 `unknown` in the CLI and `null` in JSON.
 
----
-
 ## What the client accepts
 
 When you request a Session, the client validates your parameters locally
@@ -127,14 +123,13 @@ Test request syntax and limits without launching a container by adding
 `--dry-run`:
 
 ```bash
-canfar create headless skaha/astroml:latest --cpu 8 --memory 32 --replicas 100 --dry-run
+canfar create headless skaha/astroml:latest \
+  --cpu 8 --memory 32 --replicas 100 --dry-run
 ```
 
 When you pass `--replicas` greater than 1, the Server names the Sessions
 `NAME-1` to `NAME-N` and sets `REPLICA_ID` (1-based) and `REPLICA_COUNT` in
 each container. See [distributed helpers](../../client/helpers.md).
-
----
 
 ## What the Server enforces
 
@@ -186,8 +181,6 @@ canfar events SESSION_ID
 See [Batch processing](batch.md#monitor-and-troubleshoot) for queue
 troubleshooting.
 
----
-
 <span id="threads-follow-the-request"></span>
 
 ## Threads follow the request
@@ -213,13 +206,12 @@ explicitly:
 - In a `headless` Session, pass `--env OMP_NUM_THREADS=4` or your chosen thread count.
 - In a Jupyter notebook or interactive terminal, set the variable before
   importing numerical libraries:
-  ```python
-  import os
 
-  os.environ["OMP_NUM_THREADS"] = "4"
-  ```
+    ```python
+    import os
 
----
+    os.environ["OMP_NUM_THREADS"] = "4"
+    ```
 
 ## What a running Session really has
 
@@ -245,8 +237,6 @@ nvidia-smi
   Image includes the NVIDIA tools.
 - `canfar info SESSION_ID` shows the Session's requested resources and current
   usage. `canfar stats` shows platform-wide capacity and allocation.
-
----
 
 <span id="read-the-symptom"></span>
 

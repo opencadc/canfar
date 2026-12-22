@@ -1,5 +1,5 @@
 --8<-- "CODE_OF_CONDUCT.md"
-# Code of Conduct
+## Code of Conduct
 
 CANFAR follows the [Contributor Covenant Code of Conduct](https://github.com/opencadc/canfar/blob/main/CODE_OF_CONDUCT.md).
 It applies to project discussions, issues, pull requests, documentation, and

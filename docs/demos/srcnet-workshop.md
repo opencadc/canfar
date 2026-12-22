@@ -66,7 +66,7 @@ pipx install canfar
 ```
 
 ??? info "Installation walkthrough"
-    <script src="https://asciinema.org/a/IVLebHvaeWcBrPqlBa3hD2swz.js" id="asciicast-IVLebHvaeWcBrPqlBa3hD2swz" async="true"></script> #pragma: allowlist secret
+    <script src="https://asciinema.org/a/IVLebHvaeWcBrPqlBa3hD2swz.js" id="asciicast-IVLebHvaeWcBrPqlBa3hD2swz" async="true"></script> <!-- pragma: allowlist secret -->
 
 ### Step 2: Authentication
 
@@ -78,7 +78,7 @@ canfar login srcnet -f
 ```
 
 ??? info "Auth walkthrough"
-    <script src="https://asciinema.org/a/a0bGaulLPlR2g3Go95I5BYKIz.js" id="asciicast-a0bGaulLPlR2g3Go95I5BYKIz" async="true"></script> #pragma: allowlist secret
+    <script src="https://asciinema.org/a/a0bGaulLPlR2g3Go95I5BYKIz.js" id="asciicast-a0bGaulLPlR2g3Go95I5BYKIz" async="true"></script> <!-- pragma: allowlist secret -->
 
 The CLI prompts for your credentials and saves an Authentication Record and
 Server Selection for future commands.
@@ -88,8 +88,6 @@ Server Selection for future commands.
     - You installed the `canfar` Python package, which provides the `canfar` CLI.
     - You authenticated with the CANFAR Science Platform.
     - Future commands use the selected Authentication Record and Server.
-
----
 
 ## Your first interactive notebook
 
@@ -104,7 +102,7 @@ canfar create notebook IMAGE_NAME
 ```
 
 ??? "Create notebook walkthrough"
-    <script src="https://asciinema.org/a/RXcq9uqXnx31TFM420pJdoId4.js" id="asciicast-RXcq9uqXnx31TFM420pJdoId4" async="true"></script> #pragma: allowlist secret
+    <script src="https://asciinema.org/a/RXcq9uqXnx31TFM420pJdoId4.js" id="asciicast-RXcq9uqXnx31TFM420pJdoId4" async="true"></script> <!-- pragma: allowlist secret -->
 
 The CLI prints a `SESSION_ID` for your notebook, such as `d1tsqexh`.
 
@@ -115,7 +113,7 @@ canfar ps --all
 ```
 
 ??? "Check status walkthrough"
-    <script src="https://asciinema.org/a/IXgNpwRGNratcRFnqOKXRh3qA.js" id="asciicast-IXgNpwRGNratcRFnqOKXRh3qA" async="true"></script> #pragma: allowlist secret
+    <script src="https://asciinema.org/a/IXgNpwRGNratcRFnqOKXRh3qA.js" id="asciicast-IXgNpwRGNratcRFnqOKXRh3qA" async="true"></script> <!-- pragma: allowlist secret -->
 
 ### Step 3: Open in your browser
 
@@ -143,9 +141,7 @@ canfar delete SESSION_ID
 ```
 
 ??? "Clean up walkthrough"
-    <script src="https://asciinema.org/a/eQHnbK2Y5qnVogwELX1UUpUf3.js" id="asciicast-eQHnbK2Y5qnVogwELX1UUpUf3" async="true"></script> #pragma: allowlist secret
-
----
+    <script src="https://asciinema.org/a/eQHnbK2Y5qnVogwELX1UUpUf3.js" id="asciicast-eQHnbK2Y5qnVogwELX1UUpUf3" async="true"></script> <!-- pragma: allowlist secret -->
 
 ## Headless mode: from interactive to batch
 
@@ -170,8 +166,6 @@ Read the output of your headless Session with `logs`:
 canfar logs SESSION_ID
 ```
 
----
-
 ## Scaling up: from one to many
 
 To process many files, launch multiple replicas of your headless Session in one
@@ -184,8 +178,6 @@ canfar create --replicas 2 headless IMAGE_NAME -- python /arc/projects/PROJECT/e
 This requests two Sessions; admission and capacity determine when they run.
 Keep the accepted IDs and check their status and outputs. A partial submission
 can leave some inputs unprocessed.
-
----
 
 ## The Python client: distributing your workload
 
@@ -230,8 +222,6 @@ print("Done!")
 !!! info "Work distribution strategies"
     - `distributed.chunk(items)`: divides items into contiguous slices. Useful when inputs have similar sizes.
     - `distributed.stripe(items)`: assigns every Nth item in round-robin order. Useful when input sizes vary across the list.
-
----
 
 ## Putting it all together: a complete workflow
 

@@ -49,13 +49,14 @@ support about account or project access.
    command-line transfer, use the configured Storage Identifier and the
    [CANFAR data commands](storage/transfers.md):
 
-   ```bash
-   canfar data ls vault:/path/to/doi/data
-   canfar data cp local:/scratch/catalog.csv vault:/path/to/doi/data/catalog.csv
-   ```
+    ```bash
+    canfar data ls vault:/path/to/doi/data
+    canfar data cp local:/scratch/catalog.csv vault:/path/to/doi/data/catalog.csv
+    ```
 
-   `vault:` is an example; use the identifier and path supplied by the
-   publication service on your deployment.
+    `vault:` is an example; use the identifier and path supplied by the
+    publication service on your deployment.
+
 4. Add a top-level `README` that describes the layout, provenance, software,
    units, and any restrictions. Include the data, code, figures, or tables
    needed to interpret the research, while excluding credentials and

@@ -1,4 +1,3 @@
---8<-- "LICENSE"
 # License
 
 CANFAR is distributed under the [GNU Affero General Public License, version
@@ -8,3 +7,7 @@ file.
 
 Unless a file says otherwise, contributions to this repository are licensed
 under the same terms.
+
+```text { .canfar-wrap }
+--8<-- "LICENSE"
+```

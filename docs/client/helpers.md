@@ -52,8 +52,6 @@ no items. Both functions use `REPLICA_ID` and `REPLICA_COUNT` when
 their corresponding arguments are omitted, defaulting to one replica when the
 environment is absent.
 
-## API reference
+<span id="api-reference"></span>
 
 ::: canfar.helpers.distributed
-    options:
-      heading_level: 3

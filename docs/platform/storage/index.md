@@ -79,7 +79,7 @@ filename.
 For data outside the Session, stage one copy into `/scratch` when the workflow
 will read it more than once, then write final products to `/arc`:
 
-```text
+```text { .canfar-wrap }
 remote VOSpace Service -> /scratch/input.fits -> analysis -> /arc/projects/<project>/results/
 ```
 

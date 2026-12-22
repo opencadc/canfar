@@ -159,8 +159,6 @@ alternate configuration services. Use `config.editor.get()`, `set()`, and
 `version`/`active`/`authentication`/`servers`/`registries`/`console` shape. See
 [Install and set up](get-started.md#edit-and-save-configuration).
 
-## API reference
+<span id="api-reference"></span>
 
 ::: canfar.client.HTTPClient
-    options:
-      heading_level: 3

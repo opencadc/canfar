@@ -80,7 +80,7 @@ ephemeral `/scratch` storage. The image does not own those data lifetimes:
 
 ```text
 /arc/home/<user>                 persistent personal files
-/arc/projects/<project>         persistent shared project data
+/arc/projects/<project>          persistent shared project data
 /scratch                         Session-local staging and intermediates
 ```
 

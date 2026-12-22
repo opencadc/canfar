@@ -5,4 +5,6 @@ This page includes the published Python client history from the repository's
 [What's new](client/updates.md) and the [upgrade guide](client/migration.md).
 [Platform release history](releases/releases.md) is maintained separately.
 
---8<-- "CHANGELOG.md"
+<span id="changelog"></span>
+
+--8<-- "CHANGELOG.md:3"

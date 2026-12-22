@@ -55,7 +55,7 @@ chat. You only need to install once for your chosen scope.
     In the Codex command-line interface (CLI) or editor extension, type `$`
     and select `canfar`, or find it through `/skills`. Then send:
 
-    ```text
+    ```text { .canfar-wrap }
     $canfar explain where I should save my CANFAR results so they survive the end of a session.
     ```
 
@@ -65,7 +65,7 @@ chat. You only need to install once for your chosen scope.
 
     In Claude Code, invoke the skill by name:
 
-    ```text
+    ```text { .canfar-wrap }
     /canfar explain where I should save my CANFAR results so they survive the end of a session.
     ```
 
@@ -75,7 +75,7 @@ chat. You only need to install once for your chosen scope.
 
     In VS Code chat, type `/`, select `canfar`, and add your request:
 
-    ```text
+    ```text { .canfar-wrap }
     /canfar explain where I should save my CANFAR results so they survive the end of a session.
     ```
 
@@ -85,7 +85,7 @@ chat. You only need to install once for your chosen scope.
 
     In Cursor Agent chat, type `/`, select `canfar`, and add your request:
 
-    ```text
+    ```text { .canfar-wrap }
     /canfar explain where I should save my CANFAR results so they survive the end of a session.
     ```
 

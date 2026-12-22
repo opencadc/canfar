@@ -114,6 +114,7 @@ uv run pytest -m "slow"
 ```
 
 The slow tests are primarily integration tests that interact with the CANFAR Science Platform and include:
+
 - Session creation and management tests
 - Log retrieval tests
 - Authentication timeout tests

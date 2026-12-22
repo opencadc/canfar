@@ -1,5 +1,5 @@
 --8<-- "CONTRIBUTING.md"
-# Contributing
+## Contributing
 
 Contributions to CANFAR include code, tests, documentation, examples, issue
 reports, and improvements to the user experience. Read the
@@ -23,7 +23,8 @@ Use a valid CANFAR account and certificate only for integration tests. Most
 pull-request checks are deterministic:
 
 ```bash
-uv run --no-sync pytest tests -m "not slow" --no-cov -q -o cache_dir=/tmp/canfar-pytest-cache
+uv run --no-sync pytest tests -m "not slow" --no-cov -q \
+  -o cache_dir=/tmp/canfar-pytest-cache
 uv run --group docs zensical build --strict
 ```
 

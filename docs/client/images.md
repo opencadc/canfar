@@ -38,8 +38,6 @@ with Images() as images:
 `details()` returns `list[canfar.models.containers.Image]`; each model has `id`,
 `types`, and `digest` fields.
 
-## API reference
+<span id="api-reference"></span>
 
 ::: canfar.images.Images
-    options:
-      heading_level: 3

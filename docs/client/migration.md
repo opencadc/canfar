@@ -241,6 +241,7 @@ If a command fails with `CANFAR config error`, the error lists each invalid
     If that backup already exists, choose another name. Do not delete the
     entire `.canfar`, `.skaha`, or `.ssl` directory. Keep credential backups
     private and do not attach them to bug reports.
+
 3. After confirming the original file has moved, create a fresh configuration:
 
     ```bash
