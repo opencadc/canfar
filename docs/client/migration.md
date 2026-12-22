@@ -187,7 +187,7 @@ from canfar.sessions import Session
 with Session() as session:
     ids = session.create(
         name="migrated-session",
-        image="images.canfar.net/skaha/terminal:latest",
+        image="skaha/astroml:latest",
     )
     print(ids)
 ```

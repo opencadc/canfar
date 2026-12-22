@@ -11,7 +11,7 @@
 ```bash
 pip install canfar --upgrade
 canfar login cadc
-canfar create notebook skaha/astroml:26.04
+canfar create notebook skaha/astroml:latest
 canfar ps -o json
 # assumes jq is installed
 SESSION_ID=$(canfar ps -o json | jq -r '.[0].id')
@@ -25,7 +25,7 @@ with Session() as session:
     ids = session.create(
         name="my-notebook",
         kind="notebook",
-        image="skaha/astroml:26.04",
+        image="skaha/astroml:latest",
     )
     session.connect(ids)
 ```

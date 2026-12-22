@@ -67,7 +67,7 @@ For a headless command, put the command delimiter before the container
 command. Every token after `--` belongs to that command:
 
 ```bash
-canfar create headless skaha/terminal:1.1.2 -- python /arc/projects/demo/run.py
+canfar create headless skaha/astroml:latest -- python /arc/projects/demo/run.py
 ```
 
 <span id="5-check-status"></span>

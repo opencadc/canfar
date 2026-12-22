@@ -148,7 +148,7 @@ do not wait for `Running`; inspect status and events separately:
     with Session() as session:
         ids = session.create(
             name="nightly-reduction",
-            image="images.canfar.net/skaha/astroml:latest",
+            image="skaha/astroml:latest",
             kind="headless",
             cmd="python",
             args="/arc/projects/myproject/scripts/reduce.py",
@@ -172,7 +172,7 @@ do not wait for `Running`; inspect status and events separately:
         async with AsyncSession() as session:
             ids = await session.create(
                 name="nightly-reduction",
-                image="images.canfar.net/skaha/astroml:latest",
+                image="skaha/astroml:latest",
                 kind="headless",
                 cmd="python",
                 args="/arc/projects/myproject/scripts/reduce.py",

@@ -43,7 +43,7 @@ from canfar.sessions import Session
 with Session() as session:
     ids = session.create(
         name="my-analysis",
-        image="images.canfar.net/skaha/astroml:latest",
+        image="skaha/astroml:latest",
         kind="notebook",
     )
     if ids:
@@ -66,7 +66,7 @@ from canfar.sessions import Session
 with Session() as session:
     ids = session.create(
         name="batch",
-        image="images.canfar.net/skaha/terminal:latest",
+        image="skaha/astroml:latest",
         kind="headless",
         cmd="python",
         args="/arc/projects/demo/run.py",

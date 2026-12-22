@@ -36,7 +36,7 @@ for a fixed resource request:
     with Session() as session:
         ids = session.create(
             name="my-notebook",
-            image="images.canfar.net/skaha/astroml:latest",
+            image="skaha/astroml:latest",
             kind="notebook",
             cores=2,
             ram=4,
@@ -58,7 +58,7 @@ for a fixed resource request:
         async with AsyncSession() as session:
             ids = await session.create(
                 name="my-notebook",
-                image="images.canfar.net/skaha/astroml:latest",
+                image="skaha/astroml:latest",
                 kind="notebook",
                 cores=2,
                 ram=4,
@@ -90,7 +90,7 @@ for headless Sessions:
     with Session() as session:
         ids = session.create(
             name="my-headless",
-            image="images.canfar.net/skaha/terminal:latest",
+            image="skaha/astroml:latest",
             kind="headless",
             cmd="python",
             args="/arc/projects/demo/run.py",
@@ -112,7 +112,7 @@ for headless Sessions:
         async with AsyncSession() as session:
             ids = await session.create(
                 name="my-headless",
-                image="images.canfar.net/skaha/terminal:latest",
+                image="skaha/astroml:latest",
                 kind="headless",
                 cmd="python",
                 args="/arc/projects/demo/run.py",

@@ -39,7 +39,7 @@ async def main() -> None:
     async with AsyncSession() as session:
         ids = await session.create(
             name="async-analysis",
-            image="images.canfar.net/skaha/astroml:latest",
+            image="skaha/astroml:latest",
             kind="notebook",
         )
         if ids:

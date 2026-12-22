@@ -145,8 +145,8 @@ the command and the remaining tokens are its arguments, even when they look
 like CANFAR options:
 
 ```bash
-canfar create headless skaha/terminal:1.1.2 -- python /arc/projects/demo/run.py
-canfar create headless skaha/terminal:1.1.2 -- worker --output json -o yaml
+canfar create headless skaha/astroml:latest -- python /arc/projects/demo/run.py
+canfar create headless skaha/astroml:latest -- worker --output json -o yaml
 ```
 
 The `--output` option must appear before `--`. `--dry-run` cannot be combined
@@ -329,7 +329,7 @@ the data-producing forms `auth` (the default active view), `auth show`,
 ```bash
 canfar auth show -o json
 canfar server ls --output yaml
-canfar create headless skaha/terminal:1.1.2 -o json
+canfar create headless skaha/astroml:latest -o json
 canfar config get active.server -o json
 ```
 

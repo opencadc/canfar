@@ -178,7 +178,7 @@ from canfar.sessions import Session
 with Session() as session:
     ids = session.create(
         kind="notebook",
-        image="images.canfar.net/skaha/astroml:latest",
+        image="skaha/astroml:latest",
         name="my-analysis",
     )
     print(ids)

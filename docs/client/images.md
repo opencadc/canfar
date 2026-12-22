@@ -20,7 +20,7 @@ with Images() as images:
 ```
 
 Each string is an image identifier such as
-`images.canfar.net/skaha/terminal:latest`. The optional `kind` is sent as the
+`images.canfar.net/skaha/astroml:latest`. The optional `kind` is sent as the
 server's image-type filter.
 
 ## Parsed image details

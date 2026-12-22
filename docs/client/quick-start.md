@@ -41,7 +41,7 @@ unavailable on your server. For SRCNet or direct Python login, see
     with Session() as session:
         ids = session.create(
             kind="notebook",
-            image="images.canfar.net/skaha/astroml:latest",
+            image="skaha/astroml:latest",
             name="quickstart-notebook",
             cores=2,
             ram=4,
@@ -61,7 +61,7 @@ unavailable on your server. For SRCNet or direct Python login, see
         async with AsyncSession() as session:
             ids = await session.create(
                 kind="notebook",
-                image="images.canfar.net/skaha/astroml:latest",
+                image="skaha/astroml:latest",
                 name="quickstart-notebook",
                 cores=2,
                 ram=4,
