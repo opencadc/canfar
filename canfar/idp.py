@@ -11,19 +11,7 @@ AuthMode = Literal["x509", "oidc"]
 
 
 class IdpInfo(BaseModel):
-    """Metadata for a built-in Identity Provider.
-
-    Attributes:
-        key: Canonical IDP key used in config and CLI selectors.
-        name: Human-readable IDP name for CLI prompts.
-        auth_mode: Default authentication mode for the IDP.
-        registry_url: IVOA registry resource-caps URL for server discovery.
-        registry_name: Registry display name used for server discovery.
-        leaf: Preferred primary VOSpace registry URI leaf.
-        dev_registries: Development registry resource-caps URLs keyed by URL.
-        oidc_discovery_url: OIDC discovery URL when ``auth_mode`` is ``oidc``.
-        oidc_issuer: Exact issuer expected from OIDC discovery metadata.
-    """
+    """Metadata for a built-in Identity Provider."""
 
     model_config = ConfigDict(extra="forbid", frozen=True)
 

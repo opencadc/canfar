@@ -40,9 +40,6 @@ def __getattr__(name: str) -> Any:
 
     Keeping them out of package import lets each CLI command and library entry
     point load only the HTTP and identity stack it needs.
-
-    Raises:
-        AttributeError: If ``name`` is not a lazy package attribute.
     """
     if name in {"authentication", "server"}:
         return import_module(f"{__name__}.{name}")

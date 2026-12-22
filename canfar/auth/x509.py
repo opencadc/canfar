@@ -1,8 +1,4 @@
-"""X509 Certificate Management Module.
-
-This module obtains CADC proxy certificates from the CADC credential service
-and inspects X509 PEM certificates.
-"""
+"""Get proxy certificates from the CADC credential service, and inspect PEM files."""
 
 from __future__ import annotations
 

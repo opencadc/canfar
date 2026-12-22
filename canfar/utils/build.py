@@ -1,4 +1,4 @@
-"""Utility functions for building parameters canfar client."""
+"""Build the requests and parameters of Session launches."""
 
 from __future__ import annotations
 
