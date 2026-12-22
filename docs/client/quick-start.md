@@ -1,208 +1,153 @@
 ---
-title: Python quickstart
 icon: lucide/timer
 ---
 
-# Python quickstart
+<div id="python-quickstart"></div>
 
-Create a notebook Session, open it, and keep your results before cleaning up.
-Run these examples on the computer where you installed and authenticated the
-client. Each code block can run as a separate script.
+# First Session in Python
 
-!!! note "Choose a compatible client"
+Launch a notebook Session from Python, wait until it runs, open it in the browser, read its logs and delete it. Each
+step shows the code and what it prints.
 
-    [Install and set up](get-started.md#install) first. These examples use the
-    released v1.5.2 client. Read the [upgrade guide](migration.md) when moving
-    from v1.4.1.
+We run the steps in one Python prompt or one notebook, in this order. Step 2 saves the ID of the Session in `ids`, and
+the later steps use it.
 
-Use the same tab throughout: **Sync Python** for a normal script, or
-**Async Python** for an application using `async` and `await`.
+!!! note "Before you start"
+    - [Install the client](get-started.md#install) into the Python environment that you use here.
+    - You need a CADC account [with access to the platform](../platform/get-started.md#get-access). With an account of
+      the SKA Regional Centre Network, [log in to SRCNet](../cli/authentication-contexts.md#srcnet) in step 1.
 
-!!! tip "Running async examples in a notebook"
+<span id="1-authenticate"></span>
 
-    Define `main()` without its final `if __name__` block. In the next cell,
-    run `await main()` instead of `asyncio.run(main())`.
+## 1. Log in
 
-## 1. Authenticate
+Log in once in a terminal, and type your CADC username and password when the client asks. Python uses the saved login.
 
-```bash title="Terminal on your computer"
+```bash title="On your computer"
 canfar login cadc
-canfar image ls --kind notebook
 ```
 
-Choose an image from that listing. Replace the example image below if it is
-unavailable on your server. For SRCNet or direct Python login, see
-[authentication and server selection](get-started.md#authenticate).
-
-<span id="async-version"></span>
-
-## 2. Create a notebook
-
-=== "Sync Python"
-
-    ```python title="create_notebook.py" hl_lines="1 3"
-    from canfar.sessions import Session
-
-    with Session() as session:
-        ids = session.create(
-            kind="notebook",
-            image="skaha/astroml:latest",
-            name="quickstart-notebook",
-            cores=2,
-            ram=4,
-        )
-        print(ids)
+!!! success "You should see"
+    ```text
+    ✓ Login completed successfully
     ```
 
-=== "Async Python"
+<span id="2-create-a-notebook"></span>
 
-    ```python title="create_notebook.py" hl_lines="3 6"
-    import asyncio
+## 2. Launch a notebook
 
-    from canfar.sessions import AsyncSession
+```python title="On your computer"
+from canfar.sessions import Session
 
+with Session() as session:
+    ids = session.create(
+        name="first-notebook",
+        image="skaha/astroml:latest",
+        kind="notebook",
+    )
+print(ids)
+```
 
-    async def main() -> None:
-        async with AsyncSession() as session:
-            ids = await session.create(
-                kind="notebook",
-                image="skaha/astroml:latest",
-                name="quickstart-notebook",
-                cores=2,
-                ram=4,
-            )
-            print(ids)
-
-
-    if __name__ == "__main__":
-        asyncio.run(main())
+!!! success "You should see"
+    ```text
+    ['ikvp1jtp']
     ```
 
-You receive a list of successfully created Session IDs. Copy the ID and replace
-`SESSION_ID` in the following examples. If the list is empty, inspect the error
-before continuing. Creation does not mean the application is ready.
-
-<span id="3-open-the-notebook"></span>
-<span id="4-inspect-events-and-logs"></span>
-
-## 3. Inspect and connect
-
-=== "Sync Python"
-
-    ```python title="open_notebook.py" hl_lines="1 3"
-    from canfar.sessions import Session
-
-    with Session() as session:
-        ids = ["SESSION_ID"]
-        print(session.info(ids))
-        session.connect(ids)
-    ```
-
-=== "Async Python"
-
-    ```python title="open_notebook.py" hl_lines="3 6"
-    import asyncio
-
-    from canfar.sessions import AsyncSession
-
-
-    async def main() -> None:
-        async with AsyncSession() as session:
-            ids = ["SESSION_ID"]
-            print(await session.info(ids))
-            await session.connect(ids)
-
-
-    if __name__ == "__main__":
-        asyncio.run(main())
-    ```
-
-`info()` returns a list of dictionaries containing Session details.
-`connect()` opens a browser link for a ready Session and returns `None`.
-If it is still `Pending`, inspect the events below, then repeat this step when
-it reaches `Running`. Run your analysis in the notebook before cleaning up.
-
-## 4. Read events and logs
-
-=== "Sync Python"
-
-    ```python title="inspect_notebook.py" hl_lines="1 3"
-    from canfar.sessions import Session
-
-    with Session() as session:
-        ids = ["SESSION_ID"]
-        print(session.events(ids))
-        print(session.logs(ids))
-    ```
-
-=== "Async Python"
-
-    ```python title="inspect_notebook.py" hl_lines="3 6"
-    import asyncio
-
-    from canfar.sessions import AsyncSession
-
-
-    async def main() -> None:
-        async with AsyncSession() as session:
-            ids = ["SESSION_ID"]
-            print(await session.events(ids))
-            print(await session.logs(ids))
-
-
-    if __name__ == "__main__":
-        asyncio.run(main())
-    ```
-
-Events return a list of dictionaries; logs return a dictionary keyed by Session
-ID. A failed request may be omitted from these results. With `verbose=True`,
-these methods log their output and return `None` instead.
-
-## 5. Clean up
-
-!!! warning "Save your work first"
-
-    Save notebooks and results under `/arc` or another persistent destination.
-    Deleting a Session discards `/scratch` and unsaved application state.
-    Closing a Python client or browser tab does not delete the remote Session.
-
-Delete only the ID you created:
-
-=== "Sync Python"
-
-    ```python title="delete_notebook.py" hl_lines="1 3"
-    from canfar.sessions import Session
-
-    with Session() as session:
-        ids = ["SESSION_ID"]
-        print(session.destroy(ids))
-    ```
-
-=== "Async Python"
-
-    ```python title="delete_notebook.py" hl_lines="3 6"
-    import asyncio
-
-    from canfar.sessions import AsyncSession
-
-
-    async def main() -> None:
-        async with AsyncSession() as session:
-            ids = ["SESSION_ID"]
-            print(await session.destroy(ids))
-
-
-    if __name__ == "__main__":
-        asyncio.run(main())
-    ```
-
-Each requested ID maps to `True` or `False`, indicating whether its deletion
-request succeeded. Keep failed IDs for investigation.
+`create()` returns a list with the ID of the new Session. Your ID differs. The Server accepted the Session, and the
+notebook is not ready yet.
 
 <span id="troubleshooting"></span>
+If the list is empty, the launch failed. [Handle a failed launch](examples.md#handle-failures) shows how to get the
+reason of the Server.
+
+<span id="3-inspect-and-connect"></span>
+
+## 3. Wait until it runs
+
+A new Session is `Pending` while the Server finds resources, gets the image and starts JupyterLab. Ask for the status
+every 5 seconds, for at most 5 minutes.
+
+```python title="On your computer"
+import time
+
+with Session() as session:
+    for _ in range(60):
+        status = session.info(ids)[0]["status"]
+        print(status)
+        if status != "Pending":
+            break
+        time.sleep(5)
+```
+
+!!! success "You should see"
+    ```text
+    Pending
+    Running
+    ```
+
+`info()` returns one dictionary per Session. The loop ends at any status other than `Pending`, so it also ends when
+the Session fails. If it stops with an `IndexError`, the request failed. Run the step again.
+
+If the Session stays `Pending`, print `session.events(ids)` to see what the Server is doing.
+[Find out why a Session waits](../platform/sessions/manage.md#events) explains the answer.
+
+<span id="3-open-the-notebook"></span>
+
+## 4. Open the notebook
+
+```python title="On your computer"
+with Session() as session:
+    session.connect(ids)
+```
+
+!!! success "You should see"
+    JupyterLab in a new tab of your browser. The code prints nothing.
+
+`connect()` opens only a Session that runs. For any other status it opens nothing and logs a warning.
+
+You can close the tab, and you can close Python. The Session keeps running, and `connect()` brings you back. By
+default it ends after 4 days.
+
+<span id="4-read-events-and-logs"></span>
+<span id="4-inspect-events-and-logs"></span>
+
+## 5. Read the logs
+
+The logs hold what JupyterLab printed since the Session started. `logs()` returns a dictionary from Session ID to
+text.
+
+```python title="On your computer"
+with Session() as session:
+    logs = session.logs(ids)
+print(logs[ids[0]])
+```
+
+!!! success "You should see"
+    The lines that JupyterLab printed when it started.
+
+<span id="5-clean-up"></span>
+
+## 6. Delete the Session
+
+!!! danger "You lose the files in `/scratch`"
+    The Server deletes `/scratch`, the logs and the events together with the Session. Save what you want to keep
+    under `/arc` first.
+
+```python title="On your computer"
+with Session() as session:
+    print(session.destroy(ids))
+```
+
+!!! success "You should see"
+    ```text
+    {'ikvp1jtp': True}
+    ```
+
+`destroy()` returns `True` for each ID whose request the Server accepted.
 
 ## Next steps
 
-- [Common examples](examples.md) for filtering, replicas, and private images.
-- [Advanced examples](advanced-examples.md) for a complete batch pipeline.
-- [Logging](../cli/logging.md) for diagnostics.
+- <span id="async-version"></span>[Common tasks in Python](examples.md) has a recipe for each step, with a limit and
+  with errors, also for `AsyncSession`.
+- [Batch pipeline in Python](advanced-examples.md) runs a script in many `headless` Sessions and checks the results.
+- [Session](session.md) lists every method and argument.

@@ -2,270 +2,146 @@
 icon: lucide/download
 ---
 
-# Install and set up
+<div id="install-and-set-up"></div>
 
-Use the CANFAR Python package to automate work on a Science Platform Server:
-launch Sessions, list Container Images, fetch logs, inspect state, and clean up
-resources.
+# Install and log in
 
-## Install
+Install the `canfar` client on your computer and log in once. The command line and your Python programs then use the
+same saved login to launch Sessions, list Container Images, read logs and clean up.
 
-!!! note "Client version"
+!!! note "Before you start"
+    - You need Python 3.11 or later.
+    - You need a CADC account [with access to the platform](../platform/get-started.md#get-access), or an account of
+      the SKA Regional Centre Network (SRCNet).
 
-    These examples use the released v1.5.2 client. Unreleased additions are
-    marked on their own pages. Read [What's new](updates.md) and the
-    [upgrade guide](migration.md) before upgrading from v1.4.1.
+<span id="use-the-published-release"></span>
 
-    CANFAR Data's CLI and Python storage tools have been in beta since
-    v1.5.0. See the [Data guide](data.md) and
-    [community feedback routes](../platform/community/guidelines.md).
+## Install the client { #install }
 
-### Use the published release
+The package `canfar` holds the `canfar` command and the Python modules. Choose by what you need.
 
-Install the released package for regular use, and use the documentation that
-matches that release:
+| You need | Install with | You get |
+| --- | --- | --- |
+| The `canfar` command | `uv tool install` or `pipx install` | The command, in every terminal |
+| `import canfar` in programs and notebooks | `pip install` in a virtual environment | The command and the modules, in that environment |
+| `canfar` as a dependency of a project | `uv add` | The command and the modules, in that project |
 
-```bash
+!!! warning "A tool install hides `canfar` from your Python"
+    `uv tool` and `pipx` put the client into an environment of its own and add only the command to your `PATH`.
+    `import canfar` then fails in your own Python with `ModuleNotFoundError`.
+
+Install the command alone as a tool, with [uv](https://docs.astral.sh/uv/) or [pipx](https://pipx.pypa.io/).
+
+```bash title="On your computer"
+uv tool install canfar
+```
+
+```bash title="On your computer"
+pipx install canfar
+```
+
+Install the modules with `pip`, into the virtual environment of your program or notebook.
+
+```bash title="On your computer"
+python -m venv .venv
+source .venv/bin/activate
 pip install --upgrade canfar
 ```
 
-With `uv`:
+In a project that uv manages, add the client as a dependency. This command needs a `pyproject.toml`. Then put `uv run`
+before each command of this page, as in `uv run canfar version`.
 
-```bash
+```bash title="On your computer"
 uv add canfar
 ```
 
-### Try this development branch
+Check the result. `canfar version` prints the installed version, and [What's new](updates.md) names the newest one.
 
-To test the development examples on `main`, use a separate checkout and Python
-environment. With Git and `uv` installed, run:
-
-```bash
-git clone --branch main https://github.com/opencadc/canfar.git canfar-preview
-cd canfar-preview
-uv sync
-source .venv/bin/activate
-canfar --help
-canfar ps --help
+```bash title="On your computer"
+canfar version
 ```
 
-The activation command above is for a macOS or Linux shell. In another shell,
-use `uv run canfar …` from the checkout instead. A development checkout can
-share the last release's version string. Read command help to verify each
-unreleased feature, such as [CLI extensions](../cli/extensions.md).
+To upgrade, run `uv tool upgrade canfar`, `pipx upgrade canfar` or `pip install --upgrade canfar`. Before you upgrade
+from v1.4.1 or older, read the [Upgrade guide](migration.md).
 
-The Python environment is separate, but the client still uses your normal
-`~/.canfar/config.yaml`. Review the [migration guide](migration.md) before
-changing saved configuration.
+<span id="try-this-development-branch"></span>
 
-<span id="log-in"></span>
+??? note "Try the development branch"
+    To test unreleased changes, use a separate checkout with its own environment. You need Git and uv.
 
-## Authenticate
+    ```bash title="On your computer"
+    git clone --branch main https://github.com/opencadc/canfar.git canfar-preview
+    cd canfar-preview
+    uv sync
+    source .venv/bin/activate
+    canfar --help
+    ```
 
-The simplest path is to authenticate with the CLI. Python then uses the saved
-Authentication Record and Server Selection:
+    The line with `activate` is for a shell on macOS or Linux. In another shell, put `uv run` before each command in
+    the checkout, as in `uv run canfar ps`. A checkout can print the version of the last release. To see whether a
+    feature is there, read the help of its command, such as `canfar create --help`.
 
-```bash
+    The checkout uses your normal `~/.canfar/config.yaml` and can upgrade it. An older client then cannot read the
+    file. Read the [Upgrade guide](migration.md) first.
+
+<span id="authenticate"></span>
+
+## Log in { #log-in }
+
+For a CADC account, run this command and type your CADC username and password.
+
+```bash title="On your computer"
 canfar login cadc
 ```
 
-Use `canfar login srcnet` if your account belongs to an SRCNet identity provider
-(IDP), the service that manages your login. It uses OpenID Connect (OIDC)
-device authorization: follow the displayed link to approve the login.
+```text
+Username: USERNAME
+Password:
+Checked 1 server in 0.4s with a 10s request timeout.
+✓ Login completed successfully
+```
 
+The client saves a certificate for 30 days and selects the CANFAR Server. For an SRCNet account, run
+`canfar login srcnet`, approve the login in your browser, and type the number of a Server.
+[Log in and select a Server](../cli/authentication-contexts.md#log-in) explains each step.
+
+To check the login, run a command that contacts the Server.
+
+```bash title="On your computer"
+canfar ps
+```
+
+```text
+No pending or running sessions found.
+Use --all to show all sessions.
+```
+
+!!! note "`canfar auth show` does not prove a login"
+    A new installation already shows the login `cadc` and the Server `canfar`. `canfar ps` fails without a valid login
+    and names the command to run.
+
+<span id="create-a-session"></span>
 <span id="use-async-workflows"></span>
-
-### Log in directly from Python
-
-The following alternatives perform the same OpenID Connect (OIDC) device
-login. Open the displayed verification URL and enter the user-facing code
-when prompted by your identity provider.
-
-=== "Sync Python"
-
-    ```python title="login.py"
-    import canfar
-
-    assert canfar.login("srcnet") is True
-    ```
-
-=== "Async Python"
-
-    ```python title="login.py" hl_lines="5"
-    import asyncio
-    import canfar
-
-
-    async def main() -> None:
-        assert await canfar.alogin("srcnet") is True
-
-
-    if __name__ == "__main__":
-        asyncio.run(main())
-    ```
-
-In Jupyter, define `main()` without the script entrypoint and run
-`await main()` in another cell. The async login performs native asynchronous
-network requests.
-
-Python prints the verification URL, the user-facing device code, and
-`Waiting for approval.` It does not open a browser or render the CLI's QR code.
-The private OAuth device token is never printed.
-
-Both functions save the Authentication Record and discovered Science Platform
-Servers but do not change the active Authentication or Server Selection. They
-return `True` when that Identity Provider has a saved Authentication Record,
-including when an existing record is kept because `force` is false. A new
-installation starts with a record for `cadc`, so your first Python login there
-needs `canfar.login("cadc", force=True)`. A reused
-record prints `Already authenticated for '<idp>'.` A new login prints
-`Discovering servers for '<idp>'.` and then `Authenticated for '<idp>'.`
-An unknown Identity Provider raises `KeyError`, a login that fails raises
-`canfar.authentication.AuthenticationError`, and a failed discovery raises
-`canfar.server.ServerDiscoveryError`. See the
-[Authentication API](authentication.md).
-
-### Select the identity and server in Python
-
-After either Python login function completes, select the saved identity and
-list its compatible servers:
-
-```python
-from canfar import authentication, server
-
-authentication.use("srcnet")
-for candidate in server.list_servers():
-    print(candidate.name, candidate.url)
-```
-
-Choose a name from that output, replace `SERVER_NAME` below, and select it
-before you construct a Session client:
-
-```python
-server.use("SERVER_NAME")
-```
-
-These selection functions are synchronous and save the defaults used by new
-clients. In a notebook or another running event loop, run selection and
-discovery in a worker thread because they can start their own event loop:
-
-```python
-import asyncio
-import canfar
-from canfar import authentication, server
-
-assert await canfar.alogin("srcnet") is True
-await asyncio.to_thread(authentication.use, "srcnet")
-candidates = await asyncio.to_thread(server.list_servers)
-for candidate in candidates:
-    print(candidate.name, candidate.url)
-```
-
-After choosing a name from that output, run this in the next notebook cell:
-
-```python
-await asyncio.to_thread(server.use, "SERVER_NAME")
-```
-
-The CLI `canfar login` flow includes selection, so you can use that route instead.
-
-!!! note "Storage and compute can use different accounts"
-
-    The default `arc` and `vault` services use your saved CADC Authentication
-    Record, even when compute uses SRCNet. Run `canfar login cadc` for those
-    services. Then select SRCNet again for compute with `canfar auth use srcnet`
-    and `canfar server use SERVER_NAME` if needed.
-
 <span id="use-fixed-resources"></span>
 
-## Create a Session
+### Use the login in Python
 
-```python
-from canfar.sessions import Session
+Python uses the saved login and the selected Server, so a client such as `Session()` needs no arguments.
+[First Session in Python](quick-start.md) launches a Session, and [Common tasks in Python](examples.md#launch) has the
+async client and the settings for cores and memory.
 
-with Session() as session:
-    ids = session.create(
-        kind="notebook",
-        image="skaha/astroml:latest",
-        name="my-analysis",
-    )
-    print(ids)
-```
+<span id="log-in-directly-from-python"></span>
+<span id="select-the-identity-and-server-in-python"></span>
+To log in without the command line, for example in a notebook, use
+[`canfar.login()`](../cli/authentication-contexts.md#python). It works for SRCNet, and it cannot get a CADC
+certificate.
 
-Choose an image available on your selected server using `canfar image ls
---kind notebook`; the image above is an example. Keep the returned IDs to
-inspect and clean up this specific run, as shown in the [Python tutorial](quick-start.md).
+<span id="read-next"></span>
 
-`create()` returns `list[str]`. A failed replica is omitted and a total HTTP or
-network failure returns `[]`; request validation errors still raise.
+## Next steps
 
-## Edit and save Configuration
-
-`Configuration` is the persisted data shape. Its top-level fields are
-`version`, `active`, `authentication`, `servers`, `registries`, and `console`.
-Authentication Records are keyed by Identity Provider, Science Platform Servers
-by Server Name, and `active` stores the selected references. Use the bound
-`config.editor` to read, validate, and save changes:
-
-```python
-from canfar.models.config import Configuration
-
-config = Configuration()
-width = config.editor.get("console.width")
-config.editor.set("console.width", 132)
-config.editor.save()
-```
-
-`get()` can return a scalar, mapping, or whole list through a dotted path. List
-indices are not supported. `set()` validates before mutating the bound model;
-invalid updates leave it unchanged. `save()` persists the validated
-Configuration atomically. The editor itself is not part of the serialized
-Configuration shape.
-
-## Private Container Images
-
-A public image needs no registry credential. For an image in a private project,
-save a credential such as a Harbor CLI secret once per registry host, then pass
-`private=True`. The saved credential is reused for every Science Platform Server:
-
-```bash
-canfar registry login images.canfar.net -u USERNAME
-```
-
-Then name the image's registry host and pass `private=True`:
-
-```python
-from canfar.sessions import Session
-
-with Session() as session:
-    ids = session.create(
-        kind="notebook",
-        image="images.canfar.net/my-project/private-image:latest",
-        name="private-image-test",
-        private=True,
-    )
-```
-
-The client sends the credential in the `X-Skaha-Registry-Auth` header of each
-replica's `POST /session` request, and on no other request. Without
-`private=True`, no request carries it. A private launch with no saved
-credential and no `CANFAR_REGISTRY__USERNAME` / `CANFAR_REGISTRY__SECRET`
-fails before any request. A private image must start with its
-registry host: `my-project/private-image` is rejected rather than expanded to
-`images.canfar.net`.
-When you pass a `CreateRequest`, set `private=True` on the request instead.
-
-A saved credential for the image host is sent when one exists. When that host
-has none, `CANFAR_REGISTRY__USERNAME` and `CANFAR_REGISTRY__SECRET` are sent
-instead. Those names match without case, and they are never written to the
-configuration file. If neither is set, a private launch fails and tells you
-to run `canfar registry login` or set the variables. `canfar registry login`
-is what saves a credential.
-
-## Read next
-
-- [Python quickstart](quick-start.md)
-- [Examples](examples.md)
-- [Data access](data.md)
-- [Authentication and Servers](../cli/authentication-contexts.md)
-- [Session API](session.md)
+- [First Session with the CLI](../cli/quick-start.md) launches a notebook, opens it and deletes it.
+- <span id="edit-and-save-configuration"></span>[Settings and variables](configuration.md#edit) shows what the client
+  saved, and how to change it from the command line or from Python.
+- <span id="private-container-images"></span>[Launch a private image](../platform/containers/registry.md#private)
+  saves a registry credential for an image in a private project.

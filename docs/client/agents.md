@@ -1,24 +1,12 @@
 # Use CANFAR with a coding agent
 
-The installation and usage guide has moved to
-[CANFAR Agent Skill](../platform/agent-skill.md) under Platform.
+This guide moved to [Use CANFAR with a coding agent](../platform/agent-skill.md) in the Platform section. The old
+sections are now these:
 
-## Get the skill
-
-[Install the official skill](../platform/agent-skill.md#install-the-skill)
-and [select it in your coding agent](../platform/agent-skill.md#use-the-skill-in-your-agent).
-
-## Ask for what you want
-
-See [example requests](../platform/agent-skill.md#ask-for-what-you-want)
-for notebooks, batch work, data transfers, and Session diagnosis.
-
-## Complete login yourself
-
-Follow the [login guidance](../platform/agent-skill.md#complete-login-yourself)
-to authenticate in your own terminal.
-
-## Check the result
-
-Review the [expected results and cleanup scope](../platform/agent-skill.md#check-the-result)
-before considering the task complete.
+- <span id="get-the-skill"></span>[Install the skill](../platform/agent-skill.md#install-the-skill) and
+  [call it in your agent](../platform/agent-skill.md#use-the-skill-in-your-agent).
+- <span id="ask-for-what-you-want"></span>[Ask for what you want](../platform/agent-skill.md#ask-for-what-you-want).
+- <span id="complete-login-yourself"></span>[Log in yourself](../platform/agent-skill.md#complete-login-yourself)
+  when the agent asks.
+- <span id="check-the-result"></span>[Check the result](../platform/agent-skill.md#check-the-result) before the
+  agent cleans up.

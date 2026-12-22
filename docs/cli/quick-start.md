@@ -1,137 +1,157 @@
 ---
-title: CLI quickstart
 icon: lucide/timer
 ---
 
-# CLI quickstart
+<div id="cli-quickstart"></div>
 
-This walkthrough logs in, launches a Session, checks it, opens it, and removes
-it. Replace `SESSION_ID` with the ID printed by `canfar create` or `canfar ps`.
+# First Session with the CLI
 
+Launch a notebook Session from your terminal, wait until it runs, open it in the browser, read its logs and delete it.
+Each step shows the command and what it prints.
+
+!!! note "Before you start"
+    - [Install the client](../client/get-started.md#install).
+    - You need a CADC account [with access to the platform](../platform/get-started.md#get-access). With an account of
+      the SKA Regional Centre Network, [log in to SRCNet](authentication-contexts.md#srcnet) in step 1.
+
+<span id="install-and-log-in"></span>
 <span id="1-install"></span>
 <span id="2-log-in"></span>
 
-## Install and log in
+## 1. Log in
 
-[Install the client](../client/get-started.md#install) first. These examples
-use the released v1.5.2 client. Read the [upgrade guide](../client/migration.md)
-when moving from v1.4.1.
+Run the login, and type your CADC username and password when the client asks.
 
-```bash
+```bash title="On your computer"
 canfar login cadc
 ```
 
-Use SRCNet OIDC instead when that is your Identity Provider:
+!!! success "You should see"
+    ```text
+    ✓ Login completed successfully
+    ```
 
-```bash
-canfar login srcnet
-```
+With a valid certificate from an earlier login, the client asks nothing. From now on, each command first prints the
+name of the active Server, `@canfar`. The outputs on this page leave that line out.
 
-Inspect the active Authentication and available Servers:
-
-```bash
-canfar auth show
-canfar server ls
-```
-
-For the OIDC Device Authorization steps, see [Authentication and Servers](authentication-contexts.md).
-
-<span id="3-work-with-data"></span>
-
-## Optional data check
-
-Use a configured Storage Identifier and an absolute path:
-
-```bash
-canfar data ls -lh arc:/home/user
-```
-
-See [Data commands](data.md) for copy, recursive-copy, and cross-source
-workflows.
-
-<span id="4-create-a-notebook"></span>
+<span id="create-a-notebook-session"></span>
 <span id="3-create-a-notebook"></span>
+<span id="4-create-a-notebook"></span>
 
-<span id="fixed-resources"></span>
-<span id="headless-job"></span>
+## 2. Launch a notebook
 
-## Create a notebook Session
-
-```bash
-canfar create notebook skaha/astroml:latest
+```bash title="On your computer"
+canfar create --name first-notebook notebook skaha/astroml:latest
 ```
 
-The image shorthand is normalized to the CANFAR Container Registry. Fixed
-resources are optional:
+!!! success "You should see"
+    ```text
+    Successfully created session 'first-notebook' (ID: ikvp1jtp)
+    ```
 
-```bash
-canfar create notebook skaha/astroml:latest --cpu 4 --memory 16
-```
+The Server accepted the Session. Your ID differs. In the next steps, replace `SESSION_ID` with your ID.
 
-For a headless command, put the command delimiter before the container
-command. Every token after `--` belongs to that command:
+The image `skaha/astroml:latest` is short for `images.canfar.net/skaha/astroml:latest`.
+`canfar image ls --kind notebook` lists the other images for notebooks.
 
-```bash
-canfar create headless skaha/astroml:latest -- python /arc/projects/demo/run.py
-```
+<span id="troubleshooting"></span>
+If the command prints `Failed to create session(s).`, put `-vv` before `create` to see the reason of the Server.
+[A launch or a Session fails](../platform/support/index.md#failed) lists the common reasons.
 
-<span id="5-check-status"></span>
-<span id="6-open-the-notebook"></span>
-<span id="7-inspect-startup-events"></span>
+<span id="check-and-open-the-session"></span>
 <span id="4-check-status"></span>
-<span id="5-open-the-notebook"></span>
-<span id="6-inspect-startup-events"></span>
+<span id="5-check-status"></span>
 
-## Check and open the Session
+## 3. Wait until it runs
 
-```bash
+A new Session is `Pending` while the Server finds resources, gets the image and starts JupyterLab. List your Sessions.
+
+```bash title="On your computer"
 canfar ps
-canfar info SESSION_ID
+```
+
+!!! success "You should see"
+    ```text { .canfar-wide }
+                                                CANFAR Sessions
+
+      SESSION ID   NAME             KIND       STATUS    IMAGE                                    CREATED
+     ──────────────────────────────────────────────────────────────────────────────────────────────────────
+      ikvp1jtp     first-notebook   notebook   Pending   images.canfar.net/skaha/astroml:latest   20 seconds
+    ```
+
+Run `canfar ps` again until the status is `Running`. The command lists your `Pending` and `Running` Sessions. For
+every other status, add `--all`.
+
+<span id="6-inspect-startup-events"></span>
+<span id="7-inspect-startup-events"></span>
+If the Session stays `Pending` for several minutes, ask the Server for the reason with `canfar events SESSION_ID`.
+[Find out why a Session waits](../platform/sessions/manage.md#events) explains the answer.
+
+<span id="5-open-the-notebook"></span>
+<span id="6-open-the-notebook"></span>
+
+## 4. Open the notebook
+
+```bash title="On your computer"
 canfar open SESSION_ID
 ```
 
-`ps` shows `Pending` and `Running` Sessions by default. Use `--all` for every
-status, or `-o json` when a script needs a data-only payload:
+!!! success "You should see"
+    ```text
+    Opening session ikvp1jtp in a new tab.
+    ```
 
-```bash
-canfar ps --all
-canfar ps -o json
-```
+JupyterLab opens in your browser. If the Session does not run yet, the command opens nothing and prints
+`Session ikvp1jtp is not ready to connect (status: Pending).`
 
-`ps -q` is a human-only ID shortcut and can include the active-Server banner;
-use machine output when passing results between tools.
+You can close the tab. The Session keeps running, and `canfar open` brings you back. By default it ends after 4 days.
+`canfar info SESSION_ID` prints the remaining time as `Expiry Time`.
 
-Inspect startup events or logs when a Session is not ready:
+## 5. Read the logs
 
-```bash
-canfar events SESSION_ID
+The logs hold what JupyterLab printed since the Session started. They are empty while the Session is `Pending`.
+
+```bash title="On your computer"
 canfar logs SESSION_ID
 ```
 
-<span id="8-clean-up"></span>
+!!! success "You should see"
+    ```text
+     Logs for session ikvp1jtp
+    ```
+
+    The lines of JupyterLab follow this title.
+
+<span id="remove-the-session"></span>
 <span id="7-clean-up"></span>
+<span id="8-clean-up"></span>
 
-## Remove the Session
+## 6. Delete the Session
 
-```bash
+!!! danger "You lose the files in `/scratch`"
+    The Server deletes `/scratch`, the logs and the events together with the Session. Save what you want to keep
+    under `/arc` first.
+
+Delete the Session, and type `y` when the client asks.
+
+```bash title="On your computer"
 canfar delete SESSION_ID
 ```
 
-The command asks for confirmation. Use `--force` in a controlled script:
+!!! success "You should see"
+    ```text
+    Confirm deletion of 1 session(s)? [y/n] (n): y
+    Successfully deleted 1 session(s).
+    ```
 
-```bash
-canfar delete SESSION_ID --force
-```
+Run `canfar ps` once more. The Session is no longer in the list. In a script, `canfar delete --force SESSION_ID`
+deletes without the question.
 
-## Troubleshooting
+## Next steps
 
-Put logging controls before the command:
-
-```bash
-canfar --log-level debug login cadc --force
-canfar --log-level debug ps
-```
-
-See [Logging](logging.md) for level precedence, stderr routing, and the
-optional JSON Lines file sink. See the [CLI reference](cli-help.md) for every
-leaf and option.
+- <span id="fixed-resources"></span>[Launch and manage Sessions](../platform/sessions/manage.md#settings) sets cores,
+  memory and the other options of a launch, and renews a Session.
+- <span id="headless-job"></span>[Batch processing](../platform/sessions/batch.md#run-one-script) runs a script in a
+  `headless` Session, without a browser.
+- <span id="optional-data-check"></span><span id="3-work-with-data"></span>[Data commands](data.md) lists and copies
+  the files in your storage.
