@@ -38,7 +38,7 @@ canfar data mkdir -p arc:/projects/PROJECT/results
 canfar data info arc:/projects/PROJECT/input.fits
 ```
 
-`canfar data --help` lists the installed commands (`ls`, `ll`, `du`, `find`,
+`canfar data --help` lists the installed commands (`ls`, `du`, `find`,
 `tree`, `head`, `tail`, `cat`, `cp`, `mv`, `mkdir`, `rmdir`, `unlink`, `rm`,
 and more). The data application owns its stdout, so read its text output.
 `cp -R` copies a directory. `mv` works within one identifier, and `rm` takes
@@ -81,10 +81,10 @@ repeated reads, stage one copy with `get_file()` (to `/scratch` in a Session)
 and work on that.
 
 Staging, caching, and scientific-library recipes are in
-[Data access](https://www.opencadc.org/canfar/edge/client/data/) and
-[Filesystem and Python tools](https://www.opencadc.org/canfar/edge/platform/storage/filesystem/);
+[Remote files in Python](https://www.opencadc.org/canfar/edge/client/data/) and
+[pandas, Dask and Zarr](https://www.opencadc.org/canfar/edge/platform/storage/filesystem/);
 command details in [Data commands](https://www.opencadc.org/canfar/edge/cli/data/);
 browser uploads and downloads in
-[Data transfers](https://www.opencadc.org/canfar/edge/platform/storage/transfers/);
+[Copy files](https://www.opencadc.org/canfar/edge/platform/storage/transfers/);
 sharing and legacy `vos` tools in
 [VOSpace](https://www.opencadc.org/canfar/edge/platform/storage/vospace/).

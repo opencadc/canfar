@@ -23,7 +23,7 @@ behind at times. Confirm the image is listed by
 A private launch needs a saved credential or
 `CANFAR_REGISTRY__USERNAME` and `CANFAR_REGISTRY__SECRET`. Public images need
 none. Details are under
-[Private Container Images](https://www.opencadc.org/canfar/edge/client/get-started/#private-container-images).
+[Container Registry](https://www.opencadc.org/canfar/edge/platform/containers/registry/#private).
 
 ## 2. Write one manifest
 
@@ -81,10 +81,10 @@ unless the ramp measured a need beyond them, and then pass `--cpu` and
 with its own resources, and replicas start as capacity allows rather than
 together.
 
-The Server sets `OMP_NUM_THREADS` and the matching thread variables to the
-requested cores, which is low, typically 1, for a flexible request. For
-threaded code, pass `--cpu N` with `--memory`, or set
-`--env OMP_NUM_THREADS=N` yourself.
+The Server sets `OMP_NUM_THREADS` to the requested cores, which is low,
+typically 1, for a flexible request. Its value wins over
+`--env OMP_NUM_THREADS=N`. For threaded code, pass `--cpu N` with `--memory`,
+or set the variable in the command: `-- env OMP_NUM_THREADS=N python worker.py`.
 
 Headless Sessions are exempt from the per-user limit on interactive Sessions,
 so a large request queues as `Pending` until capacity frees up. `canfar stats`
@@ -159,8 +159,8 @@ print(asyncio.run(submit(64)))
 
 ## 6. Monitor with a budget
 
-Statuses are `Pending`, `Running`, `Terminating`, and the terminal `Succeeded`,
-`Completed`, `Failed`, and `Error`. One `fetch(kind="headless")` call, or one
+Statuses are `Pending`, `Running`, `Terminating`, and the terminal `Completed`
+and `Failed`. One `fetch(kind="headless")` call, or one
 `canfar ps --all --kind headless -o json`, returns every Session as an object
 with `id`, `name`, and `status`; filter it by your recorded IDs, which costs
 one request where `info(ids)` costs one per ID. Treat an ID missing from the
@@ -170,12 +170,11 @@ retention period (one hour by default), so the outputs are the evidence.
 Set the deadline from the ramp: items per replica, times the measured time
 per item, times three, plus an allowance for queueing. Poll once a minute.
 Done when every recorded ID is terminal, missing, or past the deadline; then
-save `info`, `events`, and `logs` for the IDs that are not `Succeeded` or
-`Completed` beside the run. At the deadline, report the counts per status and
+save `info`, `events`, and `logs` for the IDs that are not `Completed` beside
+the run. At the deadline, report the counts per status and
 ask the user whether to keep waiting or cancel; the Sessions stay until they
 answer. A long `Pending` is diagnosed with `canfar events SESSION_ID` and the
-table in the
-[batch guide](https://www.opencadc.org/canfar/edge/platform/sessions/batch/#monitor-and-troubleshoot).
+[support page](https://www.opencadc.org/canfar/edge/platform/support/#pending).
 
 ## 7. Verify, then recover
 
@@ -215,8 +214,9 @@ quote it, and a short prefix also matches the user's other runs, so use the
 full request name.
 
 The complete manifest, worker, submit, verify, and cleanup scripts are in
-[Advanced examples](https://www.opencadc.org/canfar/edge/client/advanced-examples/).
+[Batch pipeline in Python](https://www.opencadc.org/canfar/edge/client/advanced-examples/).
 Helper edge cases are in [Helpers](https://www.opencadc.org/canfar/edge/client/helpers/),
 pipeline sizing in [Best practices](https://www.opencadc.org/canfar/edge/platform/best-practices/),
-and lifetime, deadlines, and out-of-memory symptoms in
-[Session limits](https://www.opencadc.org/canfar/edge/platform/sessions/limits/).
+lifetime and deadlines in
+[Resources and limits](https://www.opencadc.org/canfar/edge/platform/sessions/limits/), and symptoms such as
+`Killed` on the [support page](https://www.opencadc.org/canfar/edge/platform/support/).

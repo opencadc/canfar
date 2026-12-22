@@ -49,7 +49,7 @@ Those methods except `fetch` and `connect` also take
 `errors="raise"` (or `CANFAR_ERRORS=raise`): every request runs, then
 `canfar.exceptions.session.SessionRequestError` carries `results` and the
 per-ID `errors`. See
-[Raise on failures](https://www.opencadc.org/canfar/edge/client/session/#raise-on-failures).
+[Handle failures](https://www.opencadc.org/canfar/edge/client/examples/#handle-failures).
 
 `logs(..., verbose=True)` and `events(..., verbose=True)` send their text to
 the `canfar.sessions` logger and return `None`. A Session is ready when its
@@ -102,9 +102,9 @@ record for that client and are never persisted; supply them from the CI secret
 store.
 
 Setup and selection are in
-[Install and set up](https://www.opencadc.org/canfar/edge/client/get-started/),
+[Log in and select a Server](https://www.opencadc.org/canfar/edge/cli/authentication-contexts/#python),
 matching sync and async operations in
-[Examples](https://www.opencadc.org/canfar/edge/client/examples/), and the
+[Common tasks in Python](https://www.opencadc.org/canfar/edge/client/examples/), and the
 full references in [Session](https://www.opencadc.org/canfar/edge/client/session/),
 [AsyncSession](https://www.opencadc.org/canfar/edge/client/async_session/),
 and [HTTPClient](https://www.opencadc.org/canfar/edge/client/client/).

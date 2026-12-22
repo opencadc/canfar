@@ -86,7 +86,7 @@ Three states mark progress. Claim only the one you observed:
    If neither is set, the launch fails: the user runs
    `canfar registry login HOST -u USERNAME` in their own terminal, or sets
    those two variables. Never put a registry secret in a command line.
-   See [Private Container Images](https://www.opencadc.org/canfar/edge/cli/cli-help/#canfar-registry).
+   See [Container Registry](https://www.opencadc.org/canfar/edge/platform/containers/registry/#private).
 3. **Create.** Name the Session for the work; without `--name` the client
    generates one. Pass `--cpu` and `--memory` (GB) together only when the user
    gives sizes or a test run measured them; without them the Server applies
@@ -117,13 +117,14 @@ Three states mark progress. Claim only the one you observed:
    and `connectURL` is nonempty. After a minute of `Pending`, run
    `canfar events SESSION_ID` once and tell the user whether it waits on
    admission, resources, or an image pull. When the budget ends, or the status
-   turns `Failed` or `Error`, report `canfar events SESSION_ID` and
+   turns `Failed`, report `canfar events SESSION_ID` and
    `canfar logs SESSION_ID`, and keep the one Session you launched.
 5. **Hand over.** Give the user the `connectURL`, the Session ID, and its
    `expiryTime`. On the user's own machine, `canfar open SESSION_ID` opens it
-   in their browser; on a remote machine, print the URL. The Session stays up
-   until the user asks for deletion. Remind them that work saved outside
-   `/arc` ends with the Session.
+   in their browser; on a remote machine, print the URL. Delete the Session
+   only when the user asks. It ends by itself at its `expiryTime`, and
+   `canfar renew SESSION_ID` moves that time. Remind them that work saved
+   outside `/arc` ends with the Session.
 
 ```bash
 canfar ps --all -o json
@@ -193,23 +194,28 @@ fetched page comes back cluttered. These links follow `edge`, the docs built
 from the same branch as this skill.
 
 Answer for the person asking: lead with the Science Portal
-(https://www.canfar.net/) route for someone working in a browser, and with the
-CLI or Python for someone automating. Live output from the user's Server
-(`canfar info SESSION_ID`, `canfar image ls`, `df -h` inside a Session)
-outranks a documented default, which describes the CADC deployment.
+(https://www.canfar.net/science-portal/) route for someone working in a
+browser, and with the CLI or Python for someone automating. Live output from
+the user's Server (`canfar info SESSION_ID`, `canfar image ls`,
+`canfar server ls -o json`) outranks a documented default, which describes the
+CADC deployment. Inside a Session, `nproc`, `free`, and `df` describe the
+machine, not the Session.
 Irreversible platform actions, such as publishing a DOI or making data public,
 wait for the user's explicit instruction.
 
 | Topic | Page |
 | --- | --- |
 | Accounts, access, first steps | https://www.opencadc.org/canfar/edge/platform/get-started/ |
-| Concepts and architecture | https://www.opencadc.org/canfar/edge/platform/concepts/ |
-| Session Kinds and lifecycle | https://www.opencadc.org/canfar/edge/platform/sessions/ |
+| Terms, and how the parts fit together | https://www.opencadc.org/canfar/edge/platform/concepts/ |
+| Launch, open, renew, and delete a Session in the portal, the CLI, and Python | https://www.opencadc.org/canfar/edge/platform/sessions/manage/ |
+| Session Kinds, states, and what stays after the end | https://www.opencadc.org/canfar/edge/platform/sessions/ |
 | Notebook, Desktop, CARTA, Firefly, Contributed | https://www.opencadc.org/canfar/edge/platform/sessions/notebook/ and its sibling pages `desktop/`, `carta/`, `firefly/`, `contributed/` |
-| Batch queueing and Pending diagnosis | https://www.opencadc.org/canfar/edge/platform/sessions/batch/ |
-| Session limits, lifetime, out-of-memory, what a Session was granted | https://www.opencadc.org/canfar/edge/platform/sessions/limits/ |
+| Batch commands, replicas, results | https://www.opencadc.org/canfar/edge/platform/sessions/batch/ |
+| Limits, lifetime, threads, GPUs, what a Session was granted | https://www.opencadc.org/canfar/edge/platform/sessions/limits/ |
+| Symptoms: Pending, failed, killed, disappeared, access denied, missing files | https://www.opencadc.org/canfar/edge/platform/support/ |
 | Storage, quotas, requesting space | https://www.opencadc.org/canfar/edge/platform/storage/ |
-| Filesystem access, remote reads, caching | https://www.opencadc.org/canfar/edge/platform/storage/filesystem/ |
+| Remote files in Python, ranges, caches | https://www.opencadc.org/canfar/edge/client/data/ |
+| pandas, NumPy, Astropy, Dask, Zarr | https://www.opencadc.org/canfar/edge/platform/storage/filesystem/ |
 | Transfers | https://www.opencadc.org/canfar/edge/platform/storage/transfers/ |
 | VOSpace, sharing, legacy `vos` tools | https://www.opencadc.org/canfar/edge/platform/storage/vospace/ |
 | CADC archive data: `cadcget`, `cadc-tap` | https://www.opencadc.org/canfar/edge/platform/storage/archives/ |
@@ -218,10 +224,12 @@ wait for the user's explicit instruction.
 | Pipeline design and resource sizing | https://www.opencadc.org/canfar/edge/platform/best-practices/ |
 | CVMFS software stacks | https://www.opencadc.org/canfar/edge/platform/cvmfs/ |
 | Publishing data with a DOI | https://www.opencadc.org/canfar/edge/platform/doi/ |
-| FAQ, support, reporting a problem | https://www.opencadc.org/canfar/edge/platform/support/faq/ and https://www.opencadc.org/canfar/edge/platform/support/ |
+| FAQ | https://www.opencadc.org/canfar/edge/platform/support/faq/ |
+| Messages of the client, bug reports | https://www.opencadc.org/canfar/edge/client/bug-reports/ |
 | Feedback, community guidelines, roadmap | https://www.opencadc.org/canfar/edge/platform/community/guidelines/ |
 | Authentication Records and Server Selection | https://www.opencadc.org/canfar/edge/cli/authentication-contexts/ |
 | CLI reference, logging | https://www.opencadc.org/canfar/edge/cli/cli-help/ and https://www.opencadc.org/canfar/edge/cli/logging/ |
+| Settings, environment variables, the configuration file | https://www.opencadc.org/canfar/edge/client/configuration/ |
 | Acknowledging CANFAR in a paper | https://www.opencadc.org/canfar/edge/about/acknowledgement/ |
 
 ## Community feedback
