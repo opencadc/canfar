@@ -2,110 +2,137 @@
 icon: lucide/archive
 ---
 
-# CADC archive data
+<div id="cadc-archive-data"></div>
 
-The Canadian Astronomy Data Centre (CADC) archives hold observations from
-telescopes such as CFHT, JCMT, and Gemini. Archive files are addressed by
-an archive identifier, such as `cadc:CFHT/806045o.fits.fz`. They are not
-VOSpace paths, so `canfar data` and your Storage Identifiers do not reach
-them; use the CADC archive tools described here.
+# Download CADC archive data
 
-## Workflow
+Download observations from the archives of the Canadian Astronomy Data Centre (CADC) into your project directory with
+`cadcget`, and find them with `cadc-tap`. The archives hold data of telescopes such as CFHT, JCMT, and Gemini.
 
-1. Find the observations in the [CADC search pages](https://www.cadc-ccda.hia-iha.nrc-cnrc.gc.ca/en/)
-   or with a TAP query, and note their identifiers.
-2. Download into your project directory, `/arc/projects/PROJECT/`, so the
-   files outlive the Session and your collaborators can read them. Keep large
-   downloads out of your personal home.
-3. Stage what one job needs into `/scratch`, process it there, and copy the
-   results back to `/arc`.
+An archive file has an identifier, such as `cadc:CFHT/806045o.fits.fz`. It is not a path in ARC or Vault, so
+`canfar data` and your Storage Identifiers do not reach it.
+
+<span id="workflow"></span>
+
+The work has three steps:
+
+1. Find the observations in the [CADC search pages](https://www.cadc-ccda.hia-iha.nrc-cnrc.gc.ca/en/) or with a
+   [TAP query](#query), and note their identifiers.
+2. [Download the files](#download) in a Session into `/arc/projects/PROJECT/`. There they stay after the Session,
+   and your project can read them. Keep large downloads out of your home directory.
+3. Copy what one run needs to `/scratch`, process it there, and
+   [save the results under `/arc`](transfers.md#scratch).
 
 ## Install the tools
 
-```bash
+```bash title="In your Session"
 pip install cadcdata cadctap
 ```
 
-`cadcdata` provides `cadcget` and `cadcinfo`, and `cadctap` provides
-`cadc-tap`. Both install `cadcutils`, which provides `cadc-get-cert`.
+`cadcdata` has the commands `cadcget` and `cadcinfo`, and `cadctap` has `cadc-tap`. Both install `cadcutils`, which
+has `cadc-get-cert`. To keep the tools for later Sessions, see
+[Install Python packages](../sessions/notebook.md#packages).
 
-## Download a file
+<span id="download-a-file"></span>
 
-`cadcinfo` prints a file's size, type, and MD5 checksum without downloading it:
+## Download a file { #download }
 
-```bash
-cadcinfo CFHT/806045o.fits.fz
-```
+Create the directory first, because `cadcget` does not create it. Then download one identifier with each call.
+Replace `PROJECT` with the name of your project.
 
-`cadcget` downloads one identifier per call. The `cadc:` scheme is optional,
-`-o` names the destination file or directory, and `--fhead` fetches only the
-FITS headers:
-
-```bash
+```bash title="In your Session"
+mkdir -p /arc/projects/PROJECT/raw
 cadcget -o /arc/projects/PROJECT/raw/ CFHT/806045o.fits.fz
-cadcget --fhead CFHT/806045o.fits.fz
 ```
 
-Request a cutout by adding it to the identifier, quoted so the shell leaves
-the brackets alone:
+`cadcget` works by these rules:
 
-```bash
+- `-o` names the destination, a file or an existing directory.
+- The `cadc:` in front of an identifier is optional.
+- `cadcget` compares the size and the MD5 checksum of the download with the archive, and fails if they differ.
+- A second run skips a file that is complete and equal. It can continue a download that stopped.
+
+These commands get less than the whole file:
+
+```bash title="In your Session"
+cadcinfo CFHT/806045o.fits.fz
+cadcget --fhead CFHT/806045o.fits.fz
 cadcget -o /scratch/cutout.fits "CFHT/806045o.fits.fz?cutout=[1][10:120,20:30]"
 ```
 
-For a list of identifiers, one per line in `identifiers.txt`:
+The three commands do this:
 
-```bash
+- `cadcinfo` prints the size, the type, and the MD5 checksum without a download. It accepts several identifiers.
+- `--fhead` downloads only the FITS headers.
+- `?cutout=` after the identifier downloads a part of the image. Put the argument in quotes, so that the shell
+  leaves the brackets alone. You cannot combine a cutout with `--fhead`.
+
+For many files, write one identifier on each line of `identifiers.txt`:
+
+```bash title="In your Session"
 while read -r identifier; do
-  cadcget -o /arc/projects/PROJECT/raw/ "$identifier"
+    cadcget -o /arc/projects/PROJECT/raw/ "$identifier"
 done < identifiers.txt
 ```
 
-Compare each download with the size and checksum from `cadcinfo` before
-processing.
+<span id="proprietary-data"></span>
 
-## Proprietary data
+## Download proprietary data
 
-`cadcget` and `cadcinfo` are anonymous unless you pass a credential. For data
-still in its proprietary period, pass the certificate that `canfar login cadc`
-saved:
+`cadcget` and `cadcinfo` work without a login unless you pass a credential. For data that is not public yet, pass
+the certificate that `canfar login cadc` saves:
 
-```bash
+```bash title="In your Session"
 cadcget --cert ~/.ssl/cadcproxy.pem -o /arc/projects/PROJECT/raw/ CFHT/806045o.fits.fz
 ```
 
-Without the CANFAR client, `cadc-get-cert -u USERNAME` writes the same file.
-Your CADC account must belong to a group with access to the data; see
-[Permissions](../permissions.md).
+Without the CANFAR client, `cadc-get-cert -u USERNAME` writes the same file. Your CADC account must be in a
+[group](../permissions.md) that has access to the data.
 
-## Query with TAP
+<span id="query-with-tap"></span>
 
-`cadc-tap` runs Table Access Protocol (TAP) queries in the Astronomical Data
-Query Language (ADQL). Name the service with `-s`; without it, the tool queries
-the user-catalogue service `ivo://cadc.nrc.ca/youcat`. The observation metadata
-(CAOM) service is `ivo://cadc.nrc.ca/argus`.
+## Find observations with a query { #query }
 
-Read the schema before writing a query, so column names come from the service:
+`cadc-tap` sends queries in the Astronomical Data Query Language (ADQL) over the Table Access Protocol (TAP). Name
+the service with `-s`:
+
+| Service | Content |
+| --- | --- |
+| `ivo://cadc.nrc.ca/argus` | The metadata of the observations, in the Common Archive Observation Model (CAOM) |
+| `ivo://cadc.nrc.ca/youcat` | The catalogues of users. `cadc-tap` queries it when you leave out `-s`. |
+
+Read the schema first, so that you take the column names from the service:
 
 ```bash
 cadc-tap schema -s ivo://cadc.nrc.ca/argus
 cadc-tap schema -s ivo://cadc.nrc.ca/argus caom2.Observation
 ```
 
-Then query. `-f` selects `tsv` (the default), `csv`, or `VOTable`, `-o` writes
-to a file, and `-m` caps the number of rows:
+Then send the query. This example writes at most 100 CFHT observations to a CSV file:
 
 ```bash
 cadc-tap query -s ivo://cadc.nrc.ca/argus -f csv -o observations.csv -m 100 \
-  "SELECT observationID, collection FROM caom2.Observation WHERE collection = 'CFHT'"
+    "SELECT observationID, collection FROM caom2.Observation WHERE collection = 'CFHT'"
 ```
 
-Queries run synchronously, with a two-minute default that `--timeout MINUTES`
-changes. `cadc-tap` looks for a `~/.netrc` entry, then
-`~/.ssl/cadcproxy.pem`, and otherwise queries anonymously; `-a` forces an
-anonymous query.
+The result names observations, not files. To download files that a query finds, select `planeURI` from `caom2.Plane`
+and pass each value to the download service of CADC. The
+[TAP page of CADC](https://www.cadc-ccda.hia-iha.nrc-cnrc.gc.ca/en/doc/tap/) has a script that does both, under
+**Downloading Data**.
 
-## Use the Python API
+These options and rules apply to a query:
+
+- `-f` selects the format: `tsv`, which is the default, `csv`, or `VOTable`.
+- `-o` writes to a file, and `-m` limits the number of rows.
+- A query stops after two minutes. `--timeout MINUTES` changes that.
+- `cadc-tap` uses an entry for the service in `~/.netrc`, then `~/.ssl/cadcproxy.pem`, and else no login. `-a`
+  forces a query without a login.
+
+<span id="use-the-python-api"></span>
+
+## Download from Python
+
+The package `cadcdata` has the same functions in Python:
 
 ```python
 import os
@@ -116,14 +143,16 @@ from cadcutils import net
 certificate = os.path.join(os.environ["HOME"], ".ssl/cadcproxy.pem")
 client = StorageInventoryClient(net.Subject(certificate=certificate))
 print(client.cadcinfo("CFHT/806045o.fits.fz"))
+
+os.makedirs("/arc/projects/PROJECT/raw", exist_ok=True)
 client.cadcget("CFHT/806045o.fits.fz", dest="/arc/projects/PROJECT/raw/")
 ```
 
-`StorageInventoryClient()` with no argument is anonymous. `dest` accepts a
-file name, a directory, or a writable stream.
+`StorageInventoryClient()` without an argument works without a login. `dest` takes a file name, an existing
+directory, or a file object that is open for writing.
 
-## Related guides
+<span id="related-guides"></span>
 
-- [Data transfers](transfers.md)
-- [Storage](index.md)
-- [Permissions](../permissions.md)
+## Next steps
+
+- [Groups and permissions](../permissions.md) lets your project read what you downloaded.

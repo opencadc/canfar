@@ -1,181 +1,137 @@
----
-title: Storage overview
----
-
 <div id="canfar-storage-systems"></div>
+<div id="storage"></div>
 
-# Storage
+# Storage and data
 
-!!! info "CANFAR Data beta"
-
-    The `canfar data` commands and Python storage tools in `canfar.storage`
-    have been available in beta since client v1.5.0. Your existing storage
-    permissions still apply.
-    [Share your experience or get help](../community/guidelines.md#give-feedback-on-the-data-beta).
-
-Choose storage by lifetime and by where your code runs. A Science Platform
-Session has mounted POSIX storage for working with files and a separate local
-scratch volume for temporary work. VOSpace Services provide authenticated
-remote access when data is not already mounted.
+Files that you save under `/arc` stay when a Session ends, and files in `/scratch` are deleted with it. Vault and
+other VOSpace Services hold data that you share, publish, or reach from outside a Session.
 
 <span id="storage-options-overview"></span>
 <span id="storage-in-a-session"></span>
+<span id="storage-at-a-glance"></span>
+
+## Where files live { #locations }
+
+| Place | When the Session ends | Who sees the files | Use it for |
+| --- | --- | --- | --- |
+| `/arc/home/USERNAME` | Files stay | All your Sessions | Scripts, configuration, and small results |
+| `/arc/projects/PROJECT` | Files stay | The Sessions of all members of the project | Data sets, software environments, and shared results |
+| `/scratch` | Files are deleted | Only this Session | Temporary files on a local disk |
+| Vault | Files stay | The people that its permissions allow | Data that you share, or reach without a Session |
+
+`USERNAME` is your username at the Canadian Astronomy Data Centre (CADC), and `PROJECT` is the name of your project.
+
+!!! danger "Files in `/scratch` are deleted with the Session"
+
+    Copy your results to `/arc` before you delete a Session and before its lifetime ends. `/scratch` is no backup.
+
 <span id="common-workflows"></span>
 <span id="interactive-analysis"></span>
 <span id="batch-processing"></span>
 <span id="data-sharing-and-collaboration"></span>
-<span id="troubleshooting-common-issues"></span>
 
-## Storage at a glance
+Work in `/scratch` when you need a fast local disk, keep results under `/arc`, and share or publish through a VOSpace
+Service. The steps are in [Copy files](transfers.md), [Groups and permissions](../permissions.md), and
+[Publish data with a DOI](../doi.md).
 
-| Location | Lifetime | Use it for |
-| --- | --- | --- |
-| `/arc/home/<user>` | Persistent | Personal scripts, configuration, and results |
-| `/arc/projects/<project>` | Persistent | Project data and shared results |
-| `/scratch` | Session-local; deleted when the Session ends | Staging, intermediate files, and explicitly selected caches |
-| A configured VOSpace Service | Service-defined | Remote data and transfers through `canfar data` or fsspec |
-| `local` | The machine running the command | Local input and output in `canfar data` and the Python helper |
+These details matter when you choose a place:
 
-The exact mounts, quotas, and retention policy belong to the deployment and
-your project. Do not treat `/scratch` as a backup. Copy anything you need after
-the Session to `/arc` or another persistent destination.
+- **Space.** Home, project, and Vault space have a [quota](#quota). `/scratch` shares the
+  [temporary storage](../sessions/limits.md#temporary-storage) of the Session, by default at most 200 GB, and 10 GB
+  in a `desktop` Session.
+- **`/scratch` belongs to one container.** Each application of a [`desktop` Session](../sessions/desktop.md) has its
+  own. In a `headless` Session, the command itself must
+  [copy its results](../sessions/batch.md#results) before it ends.
+- **Path names.** `/arc` is the name on the CANFAR Server. Another Server can use another name.
 
-## Checking quotas and requesting more space
+<span id="use-the-mounted-filesystem-first"></span>
 
-In a Session terminal, inspect filesystem capacity and your directory's usage.
-Replace `USER` and `PROJECT` with your username and project directory:
+In a Session, every program opens files under `/arc` by their path, without a download. A Session does not show
+Vault as a directory. [Copy the file to `/scratch`](transfers.md#scratch) first, or
+[read it from Python](../../client/data.md).
 
-```bash title="Terminal inside your Session"
-df -h /arc/home/USER /arc/projects/PROJECT
+<span id="storage-strategy-and-performance"></span>
+<span id="remote-read-performance"></span>
+
+A read from a VOSpace Service is a download, and not every service can
+[send only a part of a file](../../client/data.md#ranges).
+
+<span id="checking-quotas-and-requesting-more-space"></span>
+
+## See your quota and ask for more { #quota }
+
+You can see the quota and the use in three places:
+
+- **Storage Management.** A folder in [ARC](https://www.canfar.net/storage/arc/list) shows a line of the form
+  `SIZE remaining of quota SIZE`. A folder in [Vault](https://www.canfar.net/storage/vault/list/) shows only
+  `Total quota SIZE`. `canfar data du -sh vault:/USERNAME` adds up what you use.
+- **Science Portal.** **Home Storage** shows how full your home directory is. Select it to see the used space and the
+  quota.
+- **A terminal in your Session.** `du -sh` adds up only the files that you can read in a directory, and it takes
+  time on a large one.
+
+```bash title="In your Session"
 du -sh /arc/projects/PROJECT
 ```
 
-`df` on any path under `/arc` reports the whole ARC filesystem. It never shows
-your home or project allocation, so use it only to confirm the mount.
-`du` measures the files you can read and can take time on a large directory.
-Usage figures can lag behind a large write or cleanup, so check again after a
-few minutes before concluding that nothing changed.
+`df -h /arc/home/USERNAME` reports the whole ARC file system and never your own quota. The numbers can lag a few
+minutes behind a large write or a large cleanup.
 
-Keep your home directory small: configuration, keys, and short scripts.
-Datasets, software environments, and download caches belong in project space.
-When home is nearly full, saving files and even logging in to a Session can
-fail, so free space there first when either starts to misbehave.
-Use the [Vault web interface](https://www.canfar.net/storage/vault/list/)
-for Vault data, and ask [support](../support/index.md) to confirm the quota
-that applies to your project.
+Keep your home directory small, and put data sets, software environments, and download caches into project space.
+When home is nearly full, saving files and opening a Session can fail, so free space there first.
 
-To request more space, email [support@canfar.net](mailto:support@canfar.net)
-with your project name, storage location, current usage, requested capacity,
-and a short explanation of the research need.
+To ask for more space, write to [support@canfar.net](mailto:support@canfar.net). Give the project name, the
+directory, the space that you use now, the space that you need, and the research that needs it.
 
-!!! warning "Keep durable results out of /scratch"
+<span id="address-a-vospace-service-explicitly"></span>
 
-    Copy and verify final products under `/arc` or another persistent
-    destination before the Session ends. Temporary scratch space is not a backup.
+## Storage Identifiers { #identifiers }
 
-## Use the mounted filesystem first
+Outside a Session there is no `/arc` directory. The client reaches each storage by its Storage Identifier, a short
+name. Write it in front of a path in [`canfar data`](../../cli/data.md#operands), and pass it to
+[`canfar.storage.filesystem()`](../../client/data.md#open) in Python.
 
-If data is already under `/arc` in a Science Platform Session, use its normal
-POSIX path. This avoids an unnecessary VOSpace request and is the simplest
-path for CASA, FITS tools, NumPy, pandas, and other software that expects a
-filename.
-
-For data outside the Session, stage one copy into `/scratch` when the workflow
-will read it more than once, then write final products to `/arc`:
-
-```text { .canfar-wrap }
-remote VOSpace Service -> /scratch/input.fits -> analysis -> /arc/projects/<project>/results/
-```
-
-## Address a VOSpace Service explicitly
-
-CANFAR calls the configured handle for a VOSpace Service a **Storage
-Identifier**. The identifier is configuration data, not a Python module member
-or a new fsspec protocol. List identifiers and construct a filesystem explicitly:
-
-```python
-from canfar.storage import filesystem, identifiers
-
-print(identifiers())  # configured identifiers, plus the reserved "local"
-remote = filesystem("vault")
-try:
-    entries = remote.ls("/project", detail=False)
-finally:
-    remote.close()
-```
-
-`filesystem("local")` returns a filesystem for the machine where Python is
-running. It does not require a CANFAR Authentication Record. A configured
-identifier resolves its endpoint and parent Identity Provider through the saved
-CANFAR configuration; runtime credentials can be supplied to `filesystem()`
-when needed. See [Filesystem and Python tools](filesystem.md).
-
-For shell workflows, use the embedded `canfar data` command application:
-
-```bash
-canfar data ls -lh vault:/project
-canfar data cp vault:/project/input.fits local:/scratch/input.fits
-canfar data cp local:/scratch/result.fits arc:/projects/<project>/result.fits
-```
-
-The `local:` operand is always the machine running `canfar`. `vault:` and
-`arc:` are examples of Storage Identifiers; use the names returned by your
-configuration rather than assuming that every deployment has those identifiers.
-See [Data transfers](transfers.md) for command details.
-
-## Concurrent Sessions and shared storage
-
-Every Session you run mounts the same `/arc/home/<user>` and the same project
-directories, while each Session gets its own `/scratch`. Two Sessions, or the
-replicas of one batch run, can therefore write to the same persistent files at
-the same time.
-
-| State | Location | Shared between Sessions? |
+| Identifier | Storage | The same file in a Session |
 | --- | --- | --- |
-| Configuration, keys, `~/.canfar` | `/arc/home/<user>` | Yes, all of your Sessions |
-| Project data and results | `/arc/projects/<project>` | Yes, all members' Sessions |
-| Staging and intermediates | `/scratch` | No, one Session only |
+| `arc` | ARC, the home and project directories | `arc:/home/USERNAME/cube.fits` is `/arc/home/USERNAME/cube.fits` |
+| `vault` | Vault | Not shown as a directory |
+| `local` | The computer that runs the command | `local:/scratch/cube.fits` is `/scratch/cube.fits`, if the command runs in that Session |
 
-- Give each writer its own output file, named from the input or the replica,
-  and keep many writers out of one directory when a run produces thousands of
-  files.
-- Write to a temporary name and rename it into place, so a reader or a
-  restarted job never sees a half-written file.
-- Keep SQLite databases and other lock-heavy state on `/scratch` while they are
-  active, then copy an export or checkpoint to `/arc`. File locking on a shared
-  network filesystem is slow and can corrupt a database opened from two
-  Sessions.
-- Share with collaborators through `/arc/projects/<project>` or a VOSpace
-  Service; another Session cannot see your `/scratch`.
+```bash title="On your computer"
+canfar data ls -lh arc:/projects/PROJECT
+canfar data cp arc:/projects/PROJECT/result.fits "local:$PWD/result.fits"
+```
 
-The [advanced batch example](../../client/advanced-examples.md) applies these
-rules to a replicated run.
+Three rules apply:
 
-<span id="storage-strategy-and-performance"></span>
+- **`arc` and `vault` are built in.** Both need `canfar login cadc`, also when your Sessions run on a Server of
+  another Identity Provider.
+- **Other Servers add their own.** When the client finds a Server that has a VOSpace Service, it saves that service
+  under the Server Name. The help of each command, such as `canfar data ls --help`, ends with your identifiers.
+- **An identifier is a name in your configuration.** It is not a URL scheme, and `local` is the only reserved name.
 
-## Remote-read performance
+<span id="concurrent-sessions-and-shared-storage"></span>
 
-`vosfs` and fsspec provide two different read shapes:
+## Many Sessions and one file { #concurrent }
 
-- `cat_file(path, start, end)` and `cat_ranges(...)` can request explicit byte
-  ranges. The response is validated; a backend that returns a complete `200`
-  response is read and sliced correctly, but it still transferred the whole
-  object.
-- `open(path, "rb")` provides a convenient seekable file object by staging the
-  complete object. Passing that handle to Astropy, NumPy, pandas, or h5py does
-  not make random access network-efficient.
+All your Sessions show the same home directory, with `~/.canfar`, your keys, and your configuration. The Sessions of
+all members show the same project directories. Two Sessions, or the replicas of one batch run, can therefore write
+to the same file at the same time. Each Session has its own `/scratch`.
 
-The capability is deployment-specific. In the measured CADC deployment, the
-Vault/minoc service accepts validated `206` responses while ARC/Cavern falls
-back to a whole-object response. Do not infer capability from the spelling of a
-Storage Identifier. See [Filesystem and Python tools](filesystem.md) for the
-backend boundary and scientific-library recipes.
+Write so that two writers never meet, as the [advanced batch example](../../client/advanced-examples.md) does for
+replicas:
 
-## Related guides
+- **One output file for each writer.** Name it after the input or the replica. Keep many writers out of one
+  directory when a run makes thousands of files.
+- **Write, then rename.** Write to a temporary name and rename the file when it is complete. Then no reader sees a
+  half-written file.
+- **Databases in `/scratch`.** Keep an SQLite database in `/scratch` while it is in use, and copy an export to `/arc`.
+  File locks on a shared network file system are slow, and two Sessions can corrupt one database.
 
-- [Filesystem and Python tools](filesystem.md)
-- [Data transfers](transfers.md)
-- [VOSpace](vospace.md)
-- [CADC archive data](archives.md)
-- [Session storage](../sessions/index.md)
-- [Permissions](../permissions.md)
+<span id="related-guides"></span>
+<span id="troubleshooting-common-issues"></span>
+
+## Next steps
+
+- [Download CADC archive data](archives.md) brings observations from the CADC archives into your project.
+- [Troubleshooting and support](../support/index.md) lists storage problems by symptom.

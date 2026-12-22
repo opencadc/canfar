@@ -3,228 +3,234 @@ icon: lucide/hard-drive
 ---
 
 <div id="vospace"></div>
+<div id="vospace-services"></div>
 
-# VOSpace Services
+# Use VOSpace with vostools
 
-!!! info "CANFAR Data beta"
+ARC and Vault are VOSpace Services, storage that you reach over the network with one standard protocol. `canfar data`
+does the daily copies. The older vostools add permissions, links, synchronisation, and the deletion of whole
+directories.
 
-    The `canfar data` commands and Python storage tools in `canfar.storage`
-    have been available in beta since client v1.5.0. Your existing storage
-    permissions still apply.
-    [Share your experience or get help](../community/guidelines.md#give-feedback-on-the-data-beta).
+<span id="choose-an-access-path"></span>
+<span id="accessing-vospace"></span>
+<span id="web-interface"></span>
+<span id="web-interface-features"></span>
 
-VOSpace lets you store and transfer astronomical files remotely. Its
-[protocol](https://www.ivoa.net/documents/VOSpace/) is defined by the
-International Virtual Observatory Alliance (IVOA). A CANFAR Science Platform Server can expose one or
-more VOSpace Services. Each service has a user-facing **Storage Identifier** in
-the CANFAR configuration and an endpoint discovered from the platform.
+## Choose a tool
 
-VOSpace is remote object storage, not a promise that every deployment behaves
-like a mounted POSIX filesystem. Use a mounted `/arc` path inside a Session when
-the data is already there; use a VOSpace Service for authenticated remote reads,
-writes, sharing, and transfer between machines.
+Most tasks need no vostools:
+
+| Task | Tool |
+| --- | --- |
+| Upload or download in your browser | [Storage Management](transfers.md#browser) |
+| Work with files of ARC in a Session | The paths under `/arc` |
+| Copy, list, and inspect from a terminal | [`canfar data`](transfers.md#terminal) |
+| Read and write from Python | [`canfar.storage`](../../client/data.md) |
+| Give a group access | [Storage Management](../permissions.md#give-access), or `vchmod` |
+| Send only the new and changed files of a local directory | `vsync` |
+| Delete a directory with its files from a terminal | `vrm -R` |
+| Make a link, lock a file, or set a property | `vln`, `vlock`, `vtag` |
+
+Use `canfar data` for new work. Keep vostools for a script that calls them already, and for the tasks in the table
+that `canfar data` does not do.
 
 <span id="vospace-overview"></span>
 <span id="what-is-vospace"></span>
 <span id="vault-vospace-vs-arc-vospace-vs-scratch"></span>
-<span id="web-interface"></span>
-<span id="accessing-vospace"></span>
-<span id="web-interface-features"></span>
-<span id="installation"></span>
-<span id="basic-operations"></span>
-<span id="directory-operations"></span>
-<span id="advanced-operations"></span>
-<span id="bulk-operations"></span>
-<span id="data-cutouts-and-processing"></span>
-<span id="basic-setup"></span>
-<span id="batch-processing"></span>
-<span id="metadata-management"></span>
-<span id="progress-monitoring"></span>
-<span id="sharing-and-collaboration"></span>
-<span id="setting-up-sharing"></span>
-<span id="public-urls"></span>
-<span id="collaboration-workflows"></span>
-<span id="multi-institutional-project"></span>
-<span id="data-publication"></span>
-<span id="integration-with-astronomical-tools"></span>
-<span id="integration-with-archives"></span>
-<span id="caching-and-local-mirrors"></span>
-<span id="monitoring-and-logging"></span>
-<span id="troubleshooting"></span>
-<span id="common-issues"></span>
-<span id="debugging-and-diagnostics"></span>
-<span id="related-storage-docs"></span>
-<span id="bulk-operations_1"></span>
+
+## What a VOSpace Service is
+
+[VOSpace](https://www.ivoa.net/documents/VOSpace/) is a standard of the International Virtual Observatory Alliance
+(IVOA) for remote storage. A Server can have one or more VOSpace Services, and the CANFAR Server has ARC and Vault.
+Four things follow for your work:
+
+- **A VOSpace Service is not a disk.** For example, you cannot append to a file. Inside a Session, use the files of
+  ARC under `/arc`, where they behave like files on a disk.
+- **The client knows each service by its [Storage Identifier](index.md#identifiers)**, such as `arc` and `vault`.
+- **vostools use other words.** A file is a data node, a directory is a container node, and a link is a link node.
+- **Each service has its own rules.** How long files stay, the quota, and who may read are set by the service and
+  by your project. Check the destination and your access before a large copy.
+
+<span id="python-access"></span>
+<span id="python-api"></span>
+<span id="advanced-python-usage"></span>
+<span id="python-api_1"></span>
 <span id="vault-vospace-api"></span>
 <span id="arc-vospace-api-outside-canfar"></span>
 <span id="basic-usage"></span>
 <span id="advanced-operations_1"></span>
-<span id="automation-workflows"></span>
-<span id="batch-processing-script"></span>
-<span id="monitoring-and-logging_1"></span>
-<span id="error-handling"></span>
-<span id="caching-strategy"></span>
-<span id="integration-examples"></span>
 <span id="with-astropy"></span>
-<span id="with-batch-jobs"></span>
-<span id="troubleshooting_1"></span>
-<span id="common-issues_1"></span>
-
-## Choose an access path
-
-| Need | Recommended path |
-| --- | --- |
-| Upload or download files in your browser | [Storage Management](transfers.md#transfer-files-in-your-browser) |
-| Work with data already mounted in a Session | `/arc/home/<user>` or `/arc/projects/<project>` |
-| Copy one object or directory from a remote service | `canfar data cp` |
-| List or inspect a remote service from a shell | `canfar data ls`, `info`, `stat`, or `find` |
-| Use a remote object from Python | `filesystem(identifier)` from `canfar.storage` |
-| Feed a path-only program such as CASA | Stage with `get_file()` or `canfar data cp` to `/scratch` |
-| Reuse an input during one Session | An explicit `SimpleCacheFileSystem` under `/scratch` |
-
-<span id="command-line-interface"></span>
-<span id="command-line-sharing"></span>
-
-## CLI access
-
-The embedded data command maps every configured VOSpace Service and the reserved
-`local` filesystem for each invocation:
-
-```bash
-canfar data ls -lh vault:/project
-canfar data cp vault:/project/input.fits local:/scratch/input.fits
-canfar data cp local:/scratch/result.fits arc:/projects/<project>/result.fits
-```
-
-The `vault:` and `arc:` names are examples, not universal protocol names. Use
-the Storage Identifiers configured for the active installation. See [Data
-transfers](transfers.md) for copy, directory, removal, and troubleshooting
-guidance.
-
-<span id="python-api"></span>
-<span id="advanced-python-usage"></span>
-<span id="python-api_1"></span>
-
-## Python access
-
-The public Python storage API exports two functions:
-
-```python
-from canfar.storage import filesystem, identifiers
-
-print(identifiers())
-remote = filesystem("vault")
-try:
-    remote.get_file("/project/catalog.fits", "/scratch/catalog.fits")
-finally:
-    remote.close()
-```
-
-CANFAR resolves the Storage Identifier to its service endpoint and parent
-Identity Provider, materializes the saved Authentication Record, and returns a
-normal fsspec filesystem. There is no public `storage.configure()`, dynamic
-`from canfar.storage import vault` attribute, or runtime `vault://`/`arc://`
-registration. The private source factories used by `canfar data` are not part of
-the Python API.
-
-<span id="file-operations"></span>
-<span id="file-operations_1"></span>
-<span id="file-management"></span>
-<span id="file-operations_2"></span>
+<span id="integration-with-astronomical-tools"></span>
+<span id="files-ranges-and-staging"></span>
 <span id="fits-file-handling"></span>
+<span id="data-cutouts-and-processing"></span>
 <span id="performance-and-optimization"></span>
-<span id="transfer-performance"></span>
-<span id="network-and-transfer-issues"></span>
-<span id="file-operations_3"></span>
-<span id="transfer-progress"></span>
 <span id="performance-optimization"></span>
-<span id="parallel-transfers"></span>
+<span id="caching-strategy"></span>
+<span id="caching-and-local-mirrors"></span>
 
-## Files, ranges, and staging
-
-`vosfs` exposes standard fsspec methods. Explicit `cat_file(path, start, end)`
-and `cat_ranges(...)` may use server-side byte ranges when the negotiated data
-endpoint returns a valid `206` response. If the backend returns a complete
-response, `vosfs` falls back to a whole-object read and slices it. This preserves
-correctness but not range efficiency.
-
-An `open(path, "rb")` handle is a seekable staged file. It transfers the complete
-object before a scientific library reads it. Do not infer range efficiency from
-the fact that Astropy, NumPy, pandas, h5py, or Xarray accepts a file-like object.
-For random access or memory mapping, stage once to `/scratch` and pass the local
-path to the library. For chunked Zarr data, use the fsspec mapper and choose
-chunks that suit the service; a block cache does not add ranges to a staged
-file object.
-
-Measured CADC behaviour is deployment-specific: Vault/minoc accepted validated
-ranges, while ARC/Cavern returned whole objects. A federated or custom Storage
-Identifier can differ. The stable contract is response-driven fallback, not a
-guarantee based on the identifier name.
-
-<span id="sharing-and-permissions"></span>
-<span id="authentication"></span>
-<span id="permission-management"></span>
-<span id="permission-levels"></span>
-<span id="owner-permissions"></span>
-<span id="group-permissions"></span>
-<span id="public-permissions"></span>
-<span id="authentication-problems"></span>
-<span id="permission-errors"></span>
-
-## Lifetime and permissions
-
-VOSpace retention, quotas, sharing, and permissions are service and project
-policies. Confirm the destination and access rights before a large transfer.
-Store reproducible results in `/arc` or a persistent VOSpace location, not in
-`/scratch`. A cache under `/scratch` is ephemeral; a cache under `/arc` is a
-separate local copy whose freshness and cleanup are your responsibility.
-
-Close the Python filesystem when the workflow is finished. Do not keep a
-filesystem or open handle alive across a Session shutdown or pass an open
-filesystem into a worker process; reconstruct it in the worker with the same
-Storage Identifier and usable credentials.
+From Python, [Remote files in Python](../../client/data.md) opens a service, reads
+[parts of a large file](../../client/data.md#ranges), and keeps [a cache](../../client/data.md#cache).
 
 <span id="legacy-vostools"></span>
 
-## Legacy vostools
+## vostools { #vostools }
 
-The `vos` package provides the older `vls`, `vcp`, `vsync`, `vmkdir`, `vrm`,
-and `vchmod` commands. Use `canfar data` for new work. Keep vostools for an
-existing script, for one-way directory synchronisation with `vsync`, and for
-setting VOSpace permissions with `vchmod`, which `canfar data` does not do.
+<span id="installation"></span>
+<span id="basic-setup"></span>
+<span id="authentication"></span>
+<span id="authentication-problems"></span>
+
+### Install and log in
+
+vostools are the commands of the package `vos`:
 
 ```bash
 pip install vos
 ```
 
-vostools reads the certificate at `~/.ssl/cadcproxy.pem`, the file that
-`canfar login cadc` writes and keeps valid for 30 days. Without the CANFAR
-client, `cadc-get-cert -u USERNAME` writes the same file, valid for 10 days
-unless you pass `--days-valid`. Every command also accepts `--certfile PATH` or
-`--token TOKEN`; with neither, it tries `~/.netrc` and then anonymous access.
+vostools read the certificate `~/.ssl/cadcproxy.pem`. You get it in one of two ways:
 
-`vos:` and `vault:` both name CADC Vault. Any other scheme names the CADC
-service of that name, so ARC is `arc:`. The long forms are
+- `canfar login cadc` writes the file. It is valid for 30 days.
+- Without the client, `cadc-get-cert -u USERNAME` writes the same file. It is valid for 10 days, unless you pass
+  `--days-valid`.
+
+Every command also accepts `--certfile PATH` or `--token TOKEN`, but `vcat` ignores the token. With neither, and
+without the certificate file, a command tries `~/.netrc` and then works without a login.
+
+vostools write a path in another way than `canfar data`. In the examples, replace `USERNAME` with your CADC
+username and `PROJECT` with the name of your project.
+
+| Storage | vostools | `canfar data` |
+| --- | --- | --- |
+| Vault | `vos:USERNAME/cube.fits` or `vault:USERNAME/cube.fits` | `vault:/USERNAME/cube.fits` |
+| ARC | `arc:projects/PROJECT/cube.fits` | `arc:/projects/PROJECT/cube.fits` |
+
+Any other name before the colon is the CADC service with that name. The long forms are
 `vos://cadc.nrc.ca~vault/PATH` and `vos://cadc.nrc.ca~arc/PATH`.
 
-| Command | What it does |
-| --- | --- |
-| `vls -l vos:USER/` | List one node in detail. `-h` prints human-readable sizes; help is `--help`. |
-| `vcp input.fits vos:USER/data/` | Upload. `vcp vos:USER/data/input.fits ./` downloads. |
-| `vcp "vos:USER/data/*.fits" ./` | Download by pattern; quote it so the shell leaves it alone. |
-| `vsync --recursive ./run-42 arc:projects/PROJECT/run-42` | Synchronise a local directory to VOSpace, one way. `--nstreams N` sets parallel streams (5 by default, at most 30). |
-| `vmkdir -p vos:USER/a/b` | Create a directory and its parents. |
-| `vchmod g+r vos:USER/data "GROUP"` | Let a group read. `g+w` grants write, and `g+rw` takes the read group and then the write group. |
-| `vchmod o+r vos:USER/data` | Make a node public; `o-r` reverses it. `-R` applies a mode recursively. |
+<span id="cli-access"></span>
+<span id="command-line-interface"></span>
+<span id="basic-operations"></span>
+<span id="directory-operations"></span>
+<span id="advanced-operations"></span>
+<span id="file-operations"></span>
+<span id="file-operations_1"></span>
+<span id="file-operations_2"></span>
+<span id="file-operations_3"></span>
+<span id="file-management"></span>
 
-`vcp` always copies recursively and cannot copy between two VOSpace services;
-download and upload instead, or use `canfar data cp`, which can. To give
-several groups the same permission, pass them as one quoted, space-separated
-argument, such as `"GROUP1 GROUP2"`, up to four groups.
+### Commands
 
-## Related guides
+| vostools | What it does | `canfar data` |
+| --- | --- | --- |
+| `vls -l vos:USERNAME/data` | Lists a directory with details. `-h` prints sizes with units. | `ls -lh` |
+| `vcp cube.fits vos:USERNAME/data/` | Uploads. `vcp vos:USERNAME/data/cube.fits ./` downloads. | `cp` |
+| `vcp "vos:USERNAME/data/*.fits" ./` | Downloads by pattern. Quote the pattern, so that the shell leaves it alone. | None. `canfar data` takes no patterns. |
+| `vsync --recursive ./run-42 arc:projects/PROJECT` | Copies the files of `./run-42` that are missing or different at `arc:projects/PROJECT/run-42`. | `cp -R`, run again |
+| `vmkdir -p vos:USERNAME/a/b` | Creates a directory and its parents. | `mkdir -p` |
+| `vmv vos:USERNAME/a vos:USERNAME/b` | Moves or renames a file or a directory inside one service. | `mv`, files only |
+| `vcat vos:USERNAME/notes.txt` | Prints a file. `--head` prints only its headers, if the service can do that for the file type. | `cat`, `head -c` |
+| `vrm vos:USERNAME/data/old.fits` | Deletes a file. | `rm` |
+| `vrm -R vos:USERNAME/old` | Deletes a directory and everything in it. | None |
+| `vrmdir vos:USERNAME/old` | Deletes a directory. ARC refuses one that is not empty. | `rmdir` |
+| `vchmod`, `vln`, `vlock`, `vtag` | Set permissions, links, locks, and properties. See below. | None |
 
-- [Storage overview](index.md)
-- [Filesystem and Python tools](filesystem.md)
-- [Data transfers](transfers.md)
-- [Permissions](../permissions.md)
+Each command prints its options with `--help`.
+
+<span id="bulk-operations"></span>
+<span id="bulk-operations_1"></span>
+<span id="batch-processing"></span>
+<span id="batch-processing-script"></span>
+<span id="automation-workflows"></span>
+<span id="with-batch-jobs"></span>
+<span id="integration-examples"></span>
+<span id="transfer-performance"></span>
+<span id="transfer-progress"></span>
+<span id="progress-monitoring"></span>
+<span id="parallel-transfers"></span>
+<span id="network-and-transfer-issues"></span>
+<span id="monitoring-and-logging"></span>
+<span id="monitoring-and-logging_1"></span>
+<span id="error-handling"></span>
+
+These points differ from `canfar data`:
+
+- **`vcp` always copies directories with their content.** It has no `-R`.
+- **`vcp` copies only between your computer and a service.** To copy from one VOSpace path to another, use
+  `canfar data cp`, which also [copies from one service to another](transfers.md#move).
+- **`vsync` works in one direction, from your computer to the service, and deletes nothing there.** `--nstreams N`
+  sets the number of parallel streams, 5 by default and 30 at most.
+- **`vsync` compares MD5 checksums.** Run it again until it reports no errors. It always skips links, and names with a
+  space, a comma, a quote, `%`, `#` or an accent. It prints an error for each. Copy those files with `canfar data cp`.
+- **`vrm` and `vrmdir` do not ask.** At Vault, `vrmdir` can delete the content of the directory too.
+
+<span id="sharing-and-permissions"></span>
+<span id="sharing-and-collaboration"></span>
+<span id="setting-up-sharing"></span>
+<span id="command-line-sharing"></span>
+<span id="collaboration-workflows"></span>
+<span id="multi-institutional-project"></span>
+<span id="public-urls"></span>
+<span id="permission-management"></span>
+<span id="permission-levels"></span>
+<span id="owner-permissions"></span>
+<span id="group-permissions"></span>
+<span id="public-permissions"></span>
+<span id="permission-errors"></span>
+<span id="lifetime-and-permissions"></span>
+
+### Set permissions with `vchmod` { #vchmod }
+
+Each file and directory names the groups that may read it and the groups that may write it, and it can be public.
+Set these in [Storage Management](../permissions.md#give-access), or from a terminal with `vchmod`:
+
+```bash
+vchmod g+r vos:USERNAME/data "GROUP"
+vchmod g+w vos:USERNAME/data "GROUP"
+vchmod o+r vos:USERNAME/data
+vchmod o-r vos:USERNAME/data
+```
+
+The arguments mean this:
+
+- `g+r` lets the group read, and `g+w` lets it write. Each replaces the groups that were set before, so name every
+  group that keeps its access. `g+rw` takes two names, the group that reads and then the group that writes.
+- `o+r` makes the path public, and `o-r` takes that back.
+- `-R` applies the change to everything below a directory.
+- To name several groups, pass them as one argument in quotes with spaces between them, such as `"GROUP1 GROUP2"`.
+  The limit is three groups.
+
+<span id="metadata-management"></span>
+
+### Links, locks, and properties
+
+```bash
+vln vos:USERNAME/data/cube.fits vos:USERNAME/link-to-cube.fits
+vlock --lock vos:USERNAME/data/cube.fits
+vtag vos:USERNAME/data/cube.fits quality=good
+```
+
+Each command does one thing:
+
+- `vln` makes a link that points to a file, a directory, or a URL. The link uses no storage of its own.
+- `vlock --lock` protects a file or a directory against writes, and `--unlock` removes the lock.
+  `vlock --verbose PATH` prints `True` or `False` for the state.
+- `vtag` sets a property of your own on a file or a directory. `vtag PATH` lists the properties, and
+  `vtag PATH quality --remove` deletes one.
+
+<span id="data-publication"></span>
+<span id="integration-with-archives"></span>
+<span id="troubleshooting"></span>
+<span id="common-issues"></span>
+<span id="debugging-and-diagnostics"></span>
+<span id="troubleshooting_1"></span>
+<span id="common-issues_1"></span>
+<span id="related-storage-docs"></span>
+<span id="related-guides"></span>
+
+## Next steps
+
+- [Publish data with a DOI](../doi.md) makes the data of a paper public, with an identifier that readers can cite.
+- [Download CADC archive data](archives.md) covers the archives, which vostools and `canfar data` do not reach.
+- [Permission denied](../support/index.md#permission-denied) helps when a command is refused.
