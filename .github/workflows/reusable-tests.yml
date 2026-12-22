@@ -74,7 +74,6 @@ jobs:
       if: ${{ inputs.full-suite }}
       run: |
         set -euo pipefail
-        uv pip install cadcutils
         printf '%s\n%s\n' "${CANFAR_USERNAME}" "${CANFAR_PASSWORD}" | uv run --no-sync canfar login cadc
         test -f "${HOME}/.ssl/cadcproxy.pem"
     -
