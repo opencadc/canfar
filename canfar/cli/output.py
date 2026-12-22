@@ -1,4 +1,4 @@
-"""Machine output mode parsing and rendering for the CANFAR CLI."""
+"""Print the results and errors of commands, for people or as JSON and YAML."""
 
 from __future__ import annotations
 
@@ -43,7 +43,7 @@ OUTPUT_CONFLICT_EXIT_CODE = 2
 
 
 class OutputMode(StrEnum):
-    """Supported CLI output modes."""
+    """Format of the output of a command."""
 
     HUMAN = "human"
     JSON = "json"
@@ -51,7 +51,7 @@ class OutputMode(StrEnum):
 
 
 def render_stdout(data: Any, mode: OutputMode) -> str:
-    """Render command data for stdout; human mode renders elsewhere, so as ``""``."""
+    """Return command data as JSON or YAML, or ``""`` when people read the output."""
     if mode is OutputMode.HUMAN:
         return ""
 
@@ -62,7 +62,7 @@ def render_stdout(data: Any, mode: OutputMode) -> str:
 
 
 def render_stderr_error(error: StructuredError, mode: OutputMode) -> str:
-    """Render a structured error for stderr, as plain text in human mode."""
+    """Return an error as JSON or YAML, or as plain text for people."""
     if mode is OutputMode.HUMAN:
         return "\n".join(filter(None, (error.message, error.hint))) + "\n"
 
@@ -75,7 +75,7 @@ def render_stderr_error(error: StructuredError, mode: OutputMode) -> str:
 def explain(error: Exception) -> str:
     """Return the message of an error, for people.
 
-    Each invalid field takes one line, without its value: it may be a secret.
+    Each invalid field takes one line, without its value, which may be a secret.
     """
     if not isinstance(error, ValidationError):
         return str(error)
@@ -90,9 +90,9 @@ def boundary_failure(
     *,
     transport_message: str = "Request to the Science Platform failed.",
 ) -> StructuredError:
-    """Map a Session boundary exception to its structured error payload.
+    """Return the structured error for an exception that ends a command.
 
-    ``transport_message`` summarizes a failed request or an unreadable reply.
+    ``transport_message`` is the text for a failed request or an unreadable reply.
     """
     from canfar.hooks.httpx.auth import AuthenticationError  # noqa: PLC0415
     from canfar.server import ServerSelectorError  # noqa: PLC0415
@@ -153,7 +153,7 @@ def fail(
 
 
 def abort(error: object, hint: str | None = None) -> NoReturn:
-    """Print a failure that has no machine-readable form, then exit."""
+    """Print an error that has no JSON or YAML form, then exit."""
     console = get_console(stderr=True)
     console.print(f"[bold red]{error}[/bold red]")
     if hint:
@@ -162,13 +162,13 @@ def abort(error: object, hint: str | None = None) -> NoReturn:
 
 
 def abort_if_kept(deletions: dict[str, bool]) -> None:
-    """Name the Sessions that could not be deleted, and exit when there are any."""
+    """Name the Sessions that this could not delete, and exit when there are any."""
     if kept := [identity for identity, deleted in deletions.items() if not deleted]:
         abort(f"Failed to delete {len(kept)} session(s): {', '.join(kept)}")
 
 
 def warnings(notes: list[str]) -> None:
-    """List each distinct Session response warning on stderr."""
+    """Print each warning about a Session reply once, on stderr."""
     console = get_console(stderr=True)
     console.print("[yellow]Session Response Warnings:[/yellow]")
     for note in dict.fromkeys(notes):

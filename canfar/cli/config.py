@@ -1,4 +1,4 @@
-"""Configuration Management."""
+"""CLI commands for the configuration."""
 
 from __future__ import annotations
 
@@ -20,7 +20,7 @@ config: typer.Typer = typer.Typer()
 
 
 def _load(mode: output.OutputMode) -> Configuration:
-    """Load the persisted configuration, or report why it cannot be read."""
+    """Read the configuration, or report why that fails and exit."""
     try:
         return Configuration()
     except ConfigResetRequiredError as error:
@@ -55,7 +55,7 @@ def show(output_format: OutputOption = None) -> None:
 
 
 def _format_value(value: object) -> str:
-    """Format a JSON-safe config value for human display."""
+    """Return a setting as text for people."""
     if isinstance(value, (dict, list)):
         return json.dumps(value, indent=2)
     if value is None:

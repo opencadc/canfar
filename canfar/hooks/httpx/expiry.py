@@ -1,4 +1,4 @@
-"""HTTPX2 hook to check for authentication expiry."""
+"""HTTPX2 hooks that reject a request when the saved credential has expired."""
 
 from __future__ import annotations
 
@@ -20,11 +20,11 @@ if TYPE_CHECKING:
 
 
 def _check_expiry(client: HTTPClient, _request: Request) -> None:
-    """Reject a request whose saved Authentication Record is expired.
+    """Reject a request when the saved Authentication Record has expired.
 
     Raises:
-        AuthExpiredError: if the saved Authentication Record is expired or its
-            X.509 certificate cannot be loaded.
+        AuthExpiredError: The record has expired, or this cannot load its X.509
+            certificate.
     """
     if client.uses_runtime_credentials:
         log.debug(

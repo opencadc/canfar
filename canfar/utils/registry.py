@@ -1,4 +1,4 @@
-"""Registry evidence acquisition and discovery-worker preparation."""
+"""Read the records of IVOA registries, and prepare the requests to the Servers."""
 
 from __future__ import annotations
 
@@ -26,17 +26,17 @@ log = logging.getLogger(__name__)
 
 
 class RegistryEvidenceError(RuntimeError):
-    """Raised when strict registry evidence is missing or ambiguous."""
+    """The registry has no record for a Server, or several that fit."""
 
 
 class RegistryEvidence(BaseModel):
-    """Registry resources plus acquisition outcome for one IDP inspection.
+    """The records that the registries of one Identity Provider returned.
 
     Attributes:
-        leaf: Preferred primary VOSpace registry URI leaf.
-        resources: Registry resources extracted from every successful registry.
-        errors: Human-readable failures keyed by registry name.
-        available: Whether at least one registry responded successfully.
+        leaf: Last part of the IVOA URI of its VOSpace Services, such as ``arc``.
+        resources: Records of all registries that answered.
+        errors: One line of text for each registry that failed.
+        available: Whether at least one registry answered.
     """
 
     model_config = ConfigDict(frozen=True)
@@ -48,12 +48,12 @@ class RegistryEvidence(BaseModel):
 
 
 class Workers(BaseModel):
-    """Isolated worker configs with one pre-materialized runtime credential.
+    """One copy of the configuration for each worker, and the credential they share.
 
     Attributes:
-        configs: One isolated Configuration per concurrent worker.
-        token: Materialized bearer token, when the credential provides one.
-        certificate: Materialized X.509 certificate path, when applicable.
+        configs: One ``Configuration`` for each worker.
+        token: Bearer token, if the record has one.
+        certificate: Path of the X.509 certificate, if the record has one.
     """
 
     model_config = ConfigDict(frozen=True)
@@ -69,7 +69,7 @@ async def evidence(
     dev: bool,
     timeout: int,
 ) -> RegistryEvidence:
-    """Acquire and extract registry records through one shared pipeline."""
+    """Read the registries of an Identity Provider, and return their records."""
     idp_info = get_idp(idp)
     sources = registry_sources(idp, include_dev=dev)
     async with discover.client(timeout) as http:
@@ -102,10 +102,11 @@ async def evidence(
 async def reachability(
     timeout: int,
 ) -> AsyncGenerator[Callable[[RegistryResource], Awaitable[RegistryResource]], None]:
-    """Open one HTTP client, and yield a check of Science Platform reachability.
+    """Yield a function that checks whether a Server answers.
 
-    The check sends ``HEAD`` to a record's URL and records the HTTP ``status``,
-    or the ``failure`` (``timeout`` or ``unreachable``) when no response arrives.
+    It sends ``HEAD`` to the address in a record, and stores the HTTP status there.
+    Without a response, it stores ``timeout`` or ``unreachable`` as the ``failure``. All
+    checks share one HTTP client.
     """
     async with discover.client(timeout) as http:
         yield partial(discover.check, http)
@@ -117,10 +118,13 @@ def select_storage(
     *,
     strict: bool,
 ) -> RegistryResource | None:
-    """Pair an endpoint with one unambiguous same-environment VOSpace record.
+    """Return the VOSpace record that belongs to a Server, if only one fits.
+
+    Both records must have the same namespace, and both or neither must be for
+    development. Records from the same registry come first.
 
     Raises:
-        RegistryEvidenceError: If ``strict`` and the pairing is ambiguous.
+        RegistryEvidenceError: ``strict`` is ``True``, and several records fit.
     """
     namespace = endpoint.uri.rpartition("/")[0]
     candidates = [
@@ -156,14 +160,14 @@ async def discover_storage(
     dev: bool,
     timeout: int,
 ) -> RegistryResource | None:
-    """Return fresh registry evidence for a Server's primary VOSpace Service.
+    """Look up the VOSpace record of a Server in the registries.
 
-    ``url`` disambiguates records that share ``uri``; ``name`` only serves
-    diagnostics.
+    ``url`` chooses between records with the same ``uri``. Only error messages use
+    ``name``.
 
     Raises:
-        RegistryEvidenceError: If the URI is missing, the registry is
-            unavailable, or the Server record is missing or ambiguous.
+        RegistryEvidenceError: ``uri`` is ``None``, no registry answered, the Server has
+            no record, or several records fit.
     """
     if uri is None:
         message = "Server URI is required to inspect its VOSpace Service."
@@ -209,9 +213,9 @@ async def workers(
     endpoint: RegistryResource,
     count: int,
 ) -> Workers | None:
-    """Materialize credentials once, then isolate worker configuration state.
+    """Read the credential once, and copy the configuration for each worker.
 
-    Returns None when credentials are absent or unusable.
+    The result is ``None`` when the saved credential does not work.
     """
     from canfar.client import HTTPClient  # noqa: PLC0415
 

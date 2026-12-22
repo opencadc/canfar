@@ -29,7 +29,7 @@ _CDP_TIMEOUT = 30
 
 
 class CertificateError(ValueError):
-    """Raised when an X.509 certificate cannot be used."""
+    """An X.509 certificate is expired, not yet valid, or unreadable."""
 
     def __init__(
         self,
@@ -37,7 +37,7 @@ class CertificateError(ValueError):
         *,
         expired_at: datetime | None = None,
     ) -> None:
-        """Initialize a certificate error with optional structured expiry."""
+        """Store the message, and when the certificate expired."""
         super().__init__(message)
         self.expired_at = expired_at
 
@@ -66,15 +66,16 @@ def gather(
     username: str | None = None,
     cert_path: Path | None = None,
 ) -> dict[str, Any]:
-    """Prompt for CADC credentials and save a new proxy certificate.
+    """Ask for the CADC password, and save a new proxy certificate.
 
-    The CADC credential service issues a certificate valid for 30 days through
-    the IVOA Credential Delegation Protocol (CDP), as ``cadc-get-cert`` does.
-    The username is prompted for when omitted; the path defaults to
-    ``~/.ssl/cadcproxy.pem``. Returns the certificate's ``path`` and ``expiry``.
+    The CADC credential service issues a certificate for 30 days through the Credential
+    Delegation Protocol (CDP) of the IVOA, as ``cadc-get-cert`` does. Without
+    ``username``, this asks for it. ``cert_path`` defaults to ``~/.ssl/cadcproxy.pem``.
+    The result holds the ``path`` and the ``expiry`` of the certificate.
 
     Raises:
-        ValueError: If certificate retrieval fails.
+        ValueError: The password is empty, or this could not fetch or save a
+            certificate.
     """
     if not username:
         username = input("Username: ")
@@ -109,7 +110,7 @@ def gather(
 
 
 def _certificate_url(client: httpx2.Client) -> str:
-    """Resolve the CADC credential service's password-authenticated CDP URL."""
+    """Return the address where the CADC service issues certificates for a password."""
     response = client.get(str(get_idp("cadc").registry_url))
     response.raise_for_status()
     for line in response.text.splitlines():
@@ -137,10 +138,12 @@ def _certificate_url(client: httpx2.Client) -> str:
 
 
 def inspect(path: Path = CERT_PATH) -> dict[str, Any]:
-    """Return the ``path`` and ``expiry`` of a certificate that can be used now.
+    """Return the ``path`` and ``expiry`` of a certificate that you can use now.
 
     Raises:
-        ValueError: If certificate cannot be read or parsed.
+        FileNotFoundError: The file does not exist.
+        PermissionError: You may not read the file.
+        ValueError: The certificate has expired, is not yet valid, or is unreadable.
     """
     return {"path": valid(path), "expiry": expiry(path)}
 
@@ -149,9 +152,9 @@ def valid(path: Path = CERT_PATH) -> str:
     """Return the absolute path of a certificate file that exists and is readable.
 
     Raises:
-        FileNotFoundError: If certificate file does not exist.
-        ValueError: If certificate file is not a file.
-        PermissionError: If certificate file is not readable.
+        FileNotFoundError: The file does not exist.
+        PermissionError: You may not read the file.
+        ValueError: The path is not a file.
     """
     try:
         destination = path.resolve(strict=True)
@@ -174,10 +177,10 @@ def valid(path: Path = CERT_PATH) -> str:
 
 
 def expiry(path: Path = CERT_PATH) -> float:
-    """Return when the certificate expires, in Unix time; 0 for a missing file.
+    """Return when the certificate expires, in seconds since 1970, or 0 without a file.
 
     Raises:
-        ValueError: If certificate is expired, not yet valid, or cannot be parsed.
+        ValueError: The certificate has expired, is not yet valid, or is unreadable.
     """
     try:
         destination = path.resolve(strict=True)
@@ -197,7 +200,7 @@ def expiry(path: Path = CERT_PATH) -> float:
 
 
 def authenticate_credential(credential: X509Credential) -> X509Credential:
-    """Acquire and validate an X.509 Authentication Record."""
+    """Get a new certificate, and store its path and expiry in the record."""
     try:
         data = gather()
         candidate = type(credential)(

@@ -1,4 +1,4 @@
-"""Interactive credential acquisition for CLI login flows."""
+"""Ask the user to log in, for ``canfar login``."""
 
 from __future__ import annotations
 
@@ -30,7 +30,7 @@ async def _interactive_device_flow(
     secret: str,
     client: AsyncOAuth2Client,
 ) -> dict[str, Any]:
-    """Present and complete one interactive OIDC device authorization."""
+    """Show the device challenge, and wait until the user approves it."""
     challenge = await oidc.start_device_authorization(
         device_auth_url,
         identity,
@@ -98,9 +98,9 @@ def authenticate_for_cli(
     timeout: int | None = None,
     force: bool = False,
 ) -> AuthenticationCredential:
-    """Acquire Authentication credentials interactively for CLI login.
+    """Return the record for ``canfar login``, and ask the user when necessary.
 
-    ``force`` obtains a new X.509 certificate instead of reusing a valid one.
+    ``force`` gets a new X.509 certificate even when there is a valid one.
     """
     if idp_info.auth_mode == "x509":
         return _authenticate_x509(idp_info.key, force=force)
@@ -108,7 +108,7 @@ def authenticate_for_cli(
 
 
 def _authenticate_x509(idp: str, *, force: bool = False) -> X509Credential:
-    """Reuse a valid X.509 certificate, or acquire a replacement."""
+    """Return a record with the valid certificate, or get a new certificate."""
     if not force:
         try:
             info = x509.inspect()
@@ -135,7 +135,7 @@ def _authenticate_oidc(
     *,
     timeout: int | None = None,
 ) -> OIDCCredential:
-    """Run interactive OIDC device authorization for an IDP."""
+    """Return a record for a login in the browser."""
     credential = oidc.credential_from_idp(idp_info)
     console = console_utils.get_console()
     console.print("[bold blue]Starting OIDC Device Authentication[/bold blue]")

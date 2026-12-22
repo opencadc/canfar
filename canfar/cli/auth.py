@@ -1,4 +1,4 @@
-"""Authentication management commands for CANFAR CLI."""
+"""CLI commands for Authentication Records."""
 
 from __future__ import annotations
 
@@ -35,7 +35,7 @@ auth = typer.Typer(
 
 
 def _format_expiry(expiry: float | None) -> str:
-    """Return credential expiry as relative time, or ``N/A`` when unknown."""
+    """Return the time until the expiry as text, or ``N/A`` when it is unknown."""
     if expiry is None:
         return "N/A"
     when = datetime.fromtimestamp(expiry, tz=UTC)
@@ -54,7 +54,7 @@ def _prompt_server_selector(servers: list[Server]) -> str:
 
 
 def _render_auth_show_table(summary: Authentication) -> None:
-    """Render the active Authentication summary for human output."""
+    """Print the active Authentication Record as a table."""
     table = Table(title="Active Authentication", show_lines=True, box=box.SIMPLE)
     table.add_column("Field", style="cyan")
     table.add_column("Value", style="magenta")
@@ -67,7 +67,7 @@ def _render_auth_show_table(summary: Authentication) -> None:
 
 
 def _render_auth_list_table(summaries: list[Authentication]) -> None:
-    """Render saved Authentication records for human output."""
+    """Print the saved Authentication Records as a table."""
     table = Table(
         title="Saved Authentication Records",
         show_lines=True,

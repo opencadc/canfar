@@ -1,4 +1,4 @@
-"""Command Line Interface for Science Platform."""
+"""The ``canfar`` command."""
 
 from __future__ import annotations
 
@@ -44,7 +44,7 @@ _MACHINE_OUTPUT = re.compile(r"(?:-o\n?|--output[\n=])(json|yaml)")
 
 
 def _leaf_output_mode(args: list[str]) -> output.OutputMode:
-    """Infer a leaf output option before root setup has completed."""
+    """Return the output mode from the raw arguments, before Typer parses them."""
     for arg, following in pairwise([*args, ""]):
         if arg == "--":
             break
@@ -55,29 +55,28 @@ def _leaf_output_mode(args: list[str]) -> output.OutputMode:
 
 
 class _RootTyperGroup(TyperGroup):
-    """Load root commands on demand and capture child argv for root setup.
+    """Group that imports the module of a command only when you run or complete it.
 
-    A command's module loads for invocation or completion inside that command.
-    Root help and root completion use registered summaries without importing
-    command modules.
+    The help and the completion of ``canfar`` itself show the texts of ``_LazyCommand``.
+    The group also keeps the arguments after the command name for ``callback``.
     """
 
     _listing = False
 
     def parse_args(self, ctx: ClickContext, args: list[str]) -> list[str]:
-        """Record unconsumed child arguments without changing dispatch."""
+        """Keep the arguments of the command for ``callback``."""
         child_args = super().parse_args(ctx, args)
         if ctx.parent is None:
             ctx.meta[_ROOT_CHILD_ARGS_META_KEY] = list(child_args)
         return child_args
 
     def list_commands(self, ctx: ClickContext) -> list[str]:
-        """List registered commands in registration order."""
+        """List the commands in the order of ``_COMMANDS``, and then the plugins."""
         names = [*_COMMANDS, *_plugin_commands(), *super().list_commands(ctx)]
         return list(dict.fromkeys(names))
 
     def get_command(self, ctx: ClickContext, cmd_name: str) -> Command | None:
-        """Return a command, importing its module the first time it is used."""
+        """Return a command, and import its module on first use."""
         lazy = _COMMANDS.get(cmd_name)
         if lazy is None and cmd_name not in self.commands:
             lazy = _plugin_commands().get(cmd_name)
@@ -88,7 +87,7 @@ class _RootTyperGroup(TyperGroup):
         return super().get_command(ctx, cmd_name)
 
     def format_help(self, ctx: ClickContext, formatter: HelpFormatter) -> None:
-        """Render root help from command summaries."""
+        """Write the help without importing the commands."""
         self._listing = True
         try:
             super().format_help(ctx, formatter)
@@ -98,7 +97,7 @@ class _RootTyperGroup(TyperGroup):
     def shell_complete(
         self, ctx: ClickContext, incomplete: str
     ) -> list[CompletionItem]:
-        """Complete root names from summaries without importing commands."""
+        """Complete command names without importing the commands."""
         self._listing = True
         try:
             return super().shell_complete(ctx, incomplete)
@@ -113,18 +112,18 @@ _LEAF_USAGE = {
 
 
 class _LeafUsageCommand(TyperCommand):
-    """Keep root leaf usage text aligned with delimiter-bearing commands."""
+    """Command whose usage line can show its own syntax."""
 
     def get_usage(self, ctx: ClickContext) -> str:
-        """Return the canonical usage line for a leaf with custom syntax."""
+        """Return the usage line in ``_LEAF_USAGE``, or else the one from Typer."""
         return _LEAF_USAGE.get(self.name or "") or super().get_usage(ctx)
 
 
 class _CreateCommand(_LeafUsageCommand):
-    """Validate and describe resource options with the active Server's limits."""
+    """The ``create`` command, with the limits of the active Server in its options."""
 
     def parse_args(self, ctx: ClickContext, args: list[str]) -> list[str]:
-        """Apply saved Server limits before parsing, help included."""
+        """Apply the saved limits before Typer checks the options or prints the help."""
         from canfar.cli.create import apply_server_limits  # noqa: PLC0415
 
         apply_server_limits(self.params)
@@ -133,14 +132,15 @@ class _CreateCommand(_LeafUsageCommand):
 
 @dataclass(frozen=True)
 class _LazyCommand:
-    """A root command whose module is imported only when the command is used.
+    """A command whose module loads only when you use the command.
 
     Attributes:
-        target: A builtin's ``module:attribute`` or a plugin entry point.
-        help: Short help, also shown in root help before the module loads.
-        panel: Root help panel that groups the command.
-        group: Whether ``target`` is a Typer application of subcommands.
-        options: Further ``Typer.command`` or ``Typer.add_typer`` settings.
+        target: ``module:attribute`` of a built-in command, or the entry point of a
+            plugin.
+        help: Short help, which ``canfar --help`` shows without loading the module.
+        panel: Panel of ``canfar --help`` that lists the command.
+        group: Whether ``target`` is a Typer application with subcommands.
+        options: More arguments for ``Typer.command`` or ``Typer.add_typer``.
     """
 
     target: str | EntryPoint
@@ -150,11 +150,11 @@ class _LazyCommand:
     options: dict[str, Any] = field(default_factory=dict)
 
     def summary(self, name: str) -> TyperCommand:
-        """Return a stand-in that lists the command without importing it."""
+        """Return a placeholder for the help, without importing the command."""
         return TyperCommand(name, help=self.help, rich_help_panel=self.panel)
 
     def load(self, name: str) -> Command:
-        """Import the command and build it as a root registration would."""
+        """Import the command, and build it as Typer builds a registered one."""
         if isinstance(self.target, EntryPoint):
             target = self.target.load()
         else:
@@ -282,14 +282,15 @@ _COMMANDS: dict[str, _LazyCommand] = {
         "canfar.cli.feedback:callback", "Find help and share feedback.", "Client Info"
     ),
 }
-"""Root commands in help order, imported only when used."""
+"""Commands of ``canfar``, in the order of its help. Each loads on first use."""
 
 
 def _plugin_commands() -> dict[str, _LazyCommand]:
-    """``canfar.commands`` entry points that do not replace a builtin.
+    """Return the commands that other packages add under ``canfar.commands``.
 
-    Names and help come from distribution metadata. The plugin module is
-    imported for invocation or completion inside that command.
+    Their names and help texts come from the metadata of those packages. The module of a
+    command loads only when you run or complete it. A name that ``canfar`` uses itself
+    has no effect.
     """
     selected: dict[str, _LazyCommand] = {}
     for ep in entry_points(group="canfar.commands"):
@@ -323,7 +324,7 @@ def callback(
         typer.Option("--log-file", help="Write JSON Lines logs to this file."),
     ] = None,
 ) -> None:
-    """Main callback that handles no subcommand case."""
+    """Set up logging, and print the help when there is no command."""
     activate_cli_root(ctx)
     child_args: list[str] = ctx.meta.get(_ROOT_CHILD_ARGS_META_KEY, [])
     setup_mode = _leaf_output_mode(child_args)
@@ -370,11 +371,11 @@ cli: typer.Typer = typer.Typer(
 
 
 def main() -> None:
-    """Main entry point.
+    """Run the ``canfar`` command.
 
     Raises:
-        SystemExit: With status 1 when a command ends on a boundary error, or on
-            invalid client settings, that it did not render itself.
+        SystemExit: With exit code 1, for an error that the command did not report
+            itself, such as an expired credential or an invalid setting.
     """
     try:
         cli()

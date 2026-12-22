@@ -32,11 +32,11 @@ if TYPE_CHECKING:
     from canfar.models.http import ResourceRange
 
 Creatable = Pruneable
-"""Session kinds the CLI creates; desktop-app starts only inside a desktop."""
+"""Kinds of Session that the CLI creates. Only a desktop starts a ``desktop-app``."""
 
 
 def _parse_environment(env: list[str] | None) -> dict[str, Any]:
-    """Parse repeated ``KEY=VALUE`` options for the session request."""
+    """Return the ``KEY=VALUE`` options as a dictionary."""
     environment: dict[str, Any] = {}
     for item in env or []:
         if "=" not in item:
@@ -57,7 +57,7 @@ _MEMORY_HELP = "Amount of RAM in GB."
 
 
 def _active_resources() -> ServerResources:
-    """Return the limits saved for the active Server; unknown ones are ``None``."""
+    """Return the saved limits of the active Server, with ``None`` for unknown ones."""
     try:
         config = Configuration()
     except (ConfigResetRequiredError, ValueError):
@@ -69,12 +69,11 @@ def _active_resources() -> ServerResources:
 
 
 def apply_server_limits(params: list[Parameter]) -> None:
-    """Narrow ``--cpu``, ``--memory``, and ``--gpu`` to the active Server.
+    """Limit ``--cpu``, ``--memory`` and ``--gpu`` to what the active Server offers.
 
-    Runs before ``create`` parses its arguments, so Typer both validates
-    requests against, and shows in help, the ranges of the Server a new
-    Session would use, with its flexible range as the default. Unknown limits
-    keep the client bounds and the generic default.
+    This runs before ``create`` parses its arguments. Typer therefore checks the values
+    against the limits of the Server, and shows them in the help. Without a known limit,
+    the limit of the client stays.
     """
     resources = _active_resources()
     options = {param.name: param for param in params if isinstance(param, TyperOption)}
@@ -86,9 +85,9 @@ def apply_server_limits(params: list[Parameter]) -> None:
 
 
 def _narrow(option: TyperOption, bounds: ResourceRange | None, maximum: int) -> None:
-    """Accept the values both the client and the Server allow in ``option``.
+    """Limit ``option`` to the values that the client and the Server both allow.
 
-    A Server that offers none, such as no GPUs, accepts only ``0``.
+    When the Server offers nothing, such as no GPUs, this allows only ``0``.
     """
     low, high = 1, maximum
     if bounds is not None:
@@ -102,10 +101,10 @@ def _narrow(option: TyperOption, bounds: ResourceRange | None, maximum: int) -> 
 
 
 def _with_default(text: str, bounds: ResourceRange | None) -> str:
-    """Append the flexible burst limit as the default, styled like Typer's.
+    """Add the limit of a flexible Session to the help text, as the default.
 
-    Typer wraps a string ``show_default`` in parentheses, so the default is
-    part of the Rich markup help instead.
+    Typer puts a text in ``show_default`` into parentheses, so the default is part of
+    the help text instead.
     """
     flexible = (
         f"flexible ≤ {bounds.max}"
@@ -124,7 +123,7 @@ async def _create_sessions(request: CreateRequest) -> list[str]:
 def _reject(
     err: Exception, message: str, hint: str, mode: output.OutputMode
 ) -> NoReturn:
-    """Report invalid launch options; people see what ``err`` says."""
+    """Report invalid launch options, and exit. People see the text of ``err``."""
     output.fail(
         StructuredError(
             code=ErrorCode.COMMAND_VALIDATION_FAILED, message=message, hint=hint
@@ -137,7 +136,7 @@ def _reject(
 def _require_registry_credential(
     request: CreateRequest, mode: output.OutputMode
 ) -> None:
-    """Fail a private launch that has no saved or environment credential."""
+    """Stop a private launch without a credential, saved or in the environment."""
     variables = "CANFAR_REGISTRY__USERNAME and CANFAR_REGISTRY__SECRET."
     try:
         registry_headers(Configuration(), request)
@@ -155,7 +154,7 @@ def _render_create_result(
     request: CreateRequest,
     mode: output.OutputMode,
 ) -> None:
-    """Render the result of a Session creation request."""
+    """Print the result of a launch."""
     if session_ids and mode is not output.OutputMode.HUMAN:
         output.to_stdout(session_ids, mode)
         return

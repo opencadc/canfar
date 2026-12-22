@@ -24,7 +24,7 @@ _VSEG_RE = re.compile(r"/(v[0-9]+(?:\.[0-9]+)*)\b")
 
 
 class Capability(TypedDict):
-    """Parsed Sessions capability family entry."""
+    """One version of the Session API at one address."""
 
     baseurl: str
     version: str | None
@@ -32,7 +32,7 @@ class Capability(TypedDict):
 
 
 def _split_version(url: str) -> tuple[str, str | None]:
-    """Split an access URL into its base and its ``vN`` path segment, if any."""
+    """Split an address into its base and its ``vN`` at the end, if it has one."""
     url = re.sub(r"\s+", "", url).rstrip("/")
     match = _VSEG_RE.search(url)
     return (url[: match.start()], match.group(1)) if match else (url, None)
@@ -44,12 +44,12 @@ def _version_key(version: str | None) -> tuple[int, ...]:
 
 
 def capabilities(xml: str) -> list[Capability]:
-    """Parse VOSI sessions capabilities into one entry per base URL and version.
+    """Return each base address and version of the Session API, latest first.
 
-    Only ``accessURL[use="base"]`` counts. Legacy CADC sessions are ``v0``;
-    otherwise a ``/vN`` in the URL wins over the number that ends the platform
-    standard ID. ``token`` and ``tls-with-certificate`` are renamed to ``oidc``
-    and ``x509``, and ``cookie`` is dropped. The latest version comes first.
+    This reads only ``accessURL`` elements with ``use="base"``. An old CADC
+    ``standardID`` means version ``v0``. Otherwise the version comes from ``/vN`` in the
+    address, or else from the number at the end of the ``standardID``. ``token`` becomes
+    ``oidc``, ``tls-with-certificate`` becomes ``x509``, and this leaves out ``cookie``.
     """
     if not xml.strip():
         return []
@@ -95,7 +95,7 @@ def capabilities(xml: str) -> list[Capability]:
 
 
 def is_vospace_service(xml: str) -> bool:
-    """Return whether VOSI XML exposes the OpenCADC VOSpace node binding."""
+    """Return whether the capabilities list the VOSpace nodes endpoint."""
     return any(
         access.get("use") in {None, "base"} and (access.text or "").strip()
         for capability in ElementTree.fromstring(xml).findall(".//{*}capability")

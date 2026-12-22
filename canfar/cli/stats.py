@@ -1,4 +1,4 @@
-"""CLI command to display cluster statistics."""
+"""CLI command to display the load of the platform."""
 
 from __future__ import annotations
 
@@ -14,7 +14,7 @@ from canfar.utils.console import emit_cli_active_server_banner, get_console
 
 
 def _gauge(usage: object, total: object) -> Table:
-    """Return the usage and total of one resource."""
+    """Return a table with the used and the total amount of one resource."""
     table = Table("Metric", "Value", box=box.MINIMAL, show_header=False)
     table.add_row("Usage", str(usage))
     table.add_row("Total", str(total))

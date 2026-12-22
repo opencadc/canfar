@@ -1,4 +1,4 @@
-"""Mount the upstream data command application."""
+"""The ``canfar data`` commands, which come from the ``fss_cli`` package."""
 
 from __future__ import annotations
 
@@ -21,7 +21,7 @@ _OPERANDS = (
     "Name every path IDENTIFIER:/PATH, for example vault:/USER/data.fits; "
     "use local:/PATH for files on this computer, such as local:/tmp/."
 )
-"""Operand syntax that the upstream commands' own help does not explain."""
+"""How to write a path. The help of ``fss_cli`` does not explain it."""
 
 _LOCAL_HINT = (
     "Hint: name files on this computer local:/PATH, for example local:/tmp/. "
@@ -30,7 +30,7 @@ _LOCAL_HINT = (
 
 
 def group() -> TyperGroup:
-    """Build the released upstream application with CANFAR policy and help."""
+    """Return the ``fss_cli`` commands with the storage and the help text of CANFAR."""
     from fss_cli import App  # noqa: PLC0415
 
     from canfar.storage import _sources  # noqa: PLC0415
@@ -57,7 +57,7 @@ def _looks_local(argument: str) -> bool:
 
 
 class _DataGroup(TyperGroup):
-    """Resolve the embedded app lazily so imports perform no configuration I/O."""
+    """Load the ``fss_cli`` commands on first use, so that an import reads no file."""
 
     @staticmethod
     def _delegate(ctx: Context) -> TyperGroup:
@@ -69,20 +69,20 @@ class _DataGroup(TyperGroup):
         return resolved
 
     def list_commands(self, ctx: Context) -> list[str]:
-        """List the unchanged upstream commands."""
+        """List the ``fss_cli`` commands."""
         return self._delegate(ctx).list_commands(ctx)
 
     def get_command(self, ctx: Context, cmd_name: str) -> Command | None:
-        """Resolve an unchanged upstream command."""
+        """Return one ``fss_cli`` command."""
         return self._delegate(ctx).get_command(ctx, cmd_name)
 
     def parse_args(self, ctx: Context, args: list[str]) -> list[str]:
-        """Remember the arguments so a usage error can point at a local path."""
+        """Keep the arguments, so that ``invoke`` can look for a local path."""
         ctx.meta[_DATA_ARGS_META_KEY] = list(args)
         return super().parse_args(ctx, args)
 
     def invoke(self, ctx: Context) -> Any:
-        """Run the command, adding a hint when a bare local path was rejected."""
+        """Run the command, and add a hint when it rejects a bare local path."""
         try:
             return super().invoke(ctx)
         except typer.Exit as exit_:

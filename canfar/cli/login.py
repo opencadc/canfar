@@ -1,4 +1,4 @@
-"""Top-level login command for CANFAR CLI."""
+"""CLI command to log in."""
 
 from __future__ import annotations
 
@@ -40,7 +40,7 @@ _MAX_TIMEOUT = maximum(HTTPClient, "timeout")
 
 
 def _retry_command(idp: str, *, dev: bool, timeout: int) -> str | None:
-    """Return the login command with a doubled timeout, if it can still grow."""
+    """Return the login command with twice the timeout, or ``None`` at the maximum."""
     longer = min(timeout * 2, _MAX_TIMEOUT)
     if longer <= timeout:
         return None
@@ -49,10 +49,10 @@ def _retry_command(idp: str, *, dev: bool, timeout: int) -> str | None:
 
 @contextmanager
 def _live_output(console: Console) -> Generator[None, None, None]:
-    """Fit ``console`` to the terminal and send log records through it.
+    """Fit ``console`` to the terminal, and print log messages through it.
 
-    A live view redraws by moving the cursor up its own lines, so it must not
-    be wider than the terminal.
+    A live view moves the cursor up by its own lines to redraw them. It must therefore
+    not be wider than the terminal.
     """
     width, height = console.size
     if console.is_terminal:
@@ -72,9 +72,9 @@ def _discover_live(
     dev: bool,
     timeout: int,
 ) -> list[Server]:
-    """Discover Servers while a live grid on stderr shows each one's state.
+    """Discover Servers, and show the state of each one in a grid on stderr.
 
-    Server Names label the squares when logging is at INFO or more verbose.
+    The grid shows Server Names when the logging level is ``info`` or ``debug``.
     """
     grid = DiscoveryGrid(
         idp,
@@ -112,7 +112,7 @@ def _login_flow(
     dev: bool = False,
     timeout: int = 10,
 ) -> None:
-    """Authenticate, discover servers, select one, and save the active pair."""
+    """Log in, discover the Servers, let the user select one, and save both."""
     idp_info = get_idp(idp)
     try:
         credential = authenticate_for_cli(idp_info, timeout=timeout, force=force)

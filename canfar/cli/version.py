@@ -1,4 +1,4 @@
-"""Version command for Science Platform CLI."""
+"""CLI command to print version information."""
 
 from __future__ import annotations
 

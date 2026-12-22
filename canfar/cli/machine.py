@@ -1,4 +1,4 @@
-"""Shared option declarations for CLI commands."""
+"""Options that several CLI commands share."""
 
 from __future__ import annotations
 
@@ -21,19 +21,19 @@ OutputOption = Annotated[
         help="Emit machine-readable JSON or YAML on stdout.",
     ),
 ]
-"""Leaf command option for selecting machine output format."""
+"""Option ``--output``, which selects JSON or YAML."""
 
 SessionIds = Annotated[list[str], typer.Argument(help="One or more session IDs.")]
 """Session IDs that a command reads."""
 
 
 def resolve_mode(output_format: str | None) -> output.OutputMode:
-    """Resolve machine output mode from the leaf output option."""
+    """Return the output mode for the value of ``--output``."""
     return output.OutputMode(output_format or output.OutputMode.HUMAN)
 
 
 def begin(output_format: str | None) -> output.OutputMode:
-    """Resolve the output mode, showing the active Server above human output."""
+    """Return the output mode. In human mode, print the active Server too."""
     mode = resolve_mode(output_format)
     if mode is output.OutputMode.HUMAN:
         emit_cli_active_server_banner()
@@ -41,7 +41,7 @@ def begin(output_format: str | None) -> output.OutputMode:
 
 
 def maximum(model: type[BaseModel], field: str) -> int:
-    """Return the largest value ``model`` accepts for ``field``, for option ranges."""
+    """Return the largest value that ``model`` accepts for ``field``."""
     metadata = model.model_fields[field].metadata
     return next(rule.le for rule in metadata if hasattr(rule, "le"))
 
@@ -49,4 +49,4 @@ def maximum(model: type[BaseModel], field: str) -> int:
 WarningsOption = Annotated[
     bool, typer.Option("--debug", help="Show Session response warnings.")
 ]
-"""Option that lists what a Session response omitted or malformed."""
+"""Option that lists the missing and unreadable values of a Session reply."""

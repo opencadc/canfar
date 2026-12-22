@@ -1,4 +1,4 @@
-"""Interactive CLI prompts for CANFAR login and selection flows."""
+"""Questions that CLI commands ask the user."""
 
 from __future__ import annotations
 
@@ -35,7 +35,7 @@ def select_idp(idps: list[IdpInfo]) -> str:
 
 
 def select_server(servers: list[Server]) -> Server:
-    """Return the only Server, or the one the user picks; exit when none exist."""
+    """Return the only Server, or the one that the user picks. Exit without any."""
     servers = [server for server in servers if server.uri is not None]
     if not servers:
         sys.exit(1)

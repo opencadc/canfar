@@ -28,7 +28,7 @@ async def _fetch_sessions(
     kind: Kind | None,
     status: Status | None,
 ) -> list[dict[str, str]]:
-    """Fetch sessions at the external Science Platform boundary."""
+    """Fetch the Sessions from the Science Platform."""
     async with AsyncSession() as session:
         return await session.fetch(kind=kind, status=status)
 
@@ -36,7 +36,7 @@ async def _fetch_sessions(
 def _sanitize_sessions(
     payloads: list[dict[str, str]],
 ) -> tuple[list[FetchResponse], list[str]]:
-    """Validate and sort session payloads while collecting anomalies."""
+    """Return the valid Sessions by start time, and notes about bad values."""
     sessions: list[FetchResponse] = []
     anomalies: list[str] = []
     for payload in payloads:
@@ -53,7 +53,7 @@ def _sanitize_sessions(
 
 
 def _session_table(sessions: list[FetchResponse]) -> Table:
-    """Build the human-readable session table."""
+    """Return the Sessions as a table."""
     table = Table(title="CANFAR Sessions", box=box.SIMPLE)
     table.add_column("SESSION ID", style="cyan")
     table.add_column("NAME", style="magenta")

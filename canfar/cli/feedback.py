@@ -1,4 +1,4 @@
-"""Find the public feedback routes without loading credentials or configuration."""
+"""CLI command for feedback. It reads no credential and no configuration."""
 
 import typer
 

@@ -1,8 +1,7 @@
-"""Module for providing httpx2 event hooks to log error responses.
+"""HTTPX2 hooks that log failed responses as warnings.
 
-When using httpx2 event hooks for 'response' events, the response body is read
-inside the error-handling context so that body-download errors (e.g.
-ReadTimeout during streaming) are warning-logged alongside status errors.
+The hooks also read the response body. They therefore log an error during the
+download, such as ``ReadTimeout``, in the same way as an error status.
 """
 
 import contextlib

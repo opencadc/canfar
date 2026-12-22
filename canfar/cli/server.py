@@ -1,4 +1,4 @@
-"""Science Platform server commands for CANFAR CLI."""
+"""CLI commands for Science Platform Servers."""
 
 from __future__ import annotations
 
@@ -44,14 +44,14 @@ def _range_cell(bounds: ResourceRange | None, unit: str = "") -> str:
 
 
 def _mode(resources: SessionResources) -> str:
-    """Format the CPU and memory bounds of one Resource Allocation Mode."""
+    """Return the CPU and memory limits of one Resource Allocation Mode as text."""
     return (
         f"{_range_cell(resources.cores, 'cores')}\n{_range_cell(resources.ram, 'GB')}"
     )
 
 
 def _resource_cells(item: Server) -> tuple[str, str, str, str]:
-    """Return the flexible, fixed, GPU, and Session limit cells for one Server."""
+    """Return the table cells with the limits of one Server."""
     resources = item.resources
     if resources is None:
         return _UNKNOWN, _UNKNOWN, _UNKNOWN, _UNKNOWN
@@ -65,7 +65,7 @@ def _resource_cells(item: Server) -> tuple[str, str, str, str]:
 
 
 def _render_server_list_table(servers: list[Server]) -> None:
-    """Render known servers for the active IDP in human mode."""
+    """Print the Servers of the active Identity Provider as a table."""
     if not servers:
         get_console(stderr=True).print(
             "[yellow]No compatible servers available for active IDP.[/yellow]"

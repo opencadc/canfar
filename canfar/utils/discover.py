@@ -1,4 +1,4 @@
-"""Discover Canfar Server endpoints from IVOA registries."""
+"""Find Science Platform Servers in IVOA registries."""
 
 from __future__ import annotations
 
@@ -28,10 +28,10 @@ NAMES: dict[str, str] = {
     "ivo://aussrc.org/skaha": "ausSRC",
     "ivo://cadc.nrc.ca/skaha": "canfar",
 }
-"""Server Names for known Science Platform URIs."""
+"""Server Names for known IVOA URIs."""
 
 OMIT = frozenset({("CADC", "ivo://canfar.net/src/skaha")})
-"""(registry name, URI) records that discovery skips."""
+"""Records that discovery skips, as pairs of registry name and URI."""
 
 DEVELOPMENT_MARKERS = (
     "dev",
@@ -43,11 +43,11 @@ DEVELOPMENT_MARKERS = (
     "rc-",
     "preprod",
 )
-"""URI or URL fragments that mark a development record."""
+"""Parts of a URI or URL that mark a development record."""
 
 
 def client(timeout: int) -> AsyncClient:
-    """Return the HTTP client that registry fetches and checks share."""
+    """Return the HTTP client for requests to registries and Servers."""
     return AsyncClient(timeout=Timeout(timeout), http2=True, follow_redirects=True)
 
 
@@ -58,7 +58,7 @@ async def fetch(
     *,
     development: bool = False,
 ) -> IVOARegistry:
-    """Fetch registry contents, or the error when that failed."""
+    """Fetch the content of a registry, or note the error."""
     registry = IVOARegistry(name=name, source=url, development=development, content="")
     try:
         start_time = time.time()
@@ -78,7 +78,10 @@ def extract(
     leaf: str | None,
     dev: bool = False,
 ) -> list[Server]:
-    """Extract Science Platform (``skaha``) and preferred VOSpace (``leaf``) records."""
+    """Return the records of Science Platforms and of VOSpace Services.
+
+    Their URIs end with ``skaha`` and with ``leaf``. ``dev`` adds development records.
+    """
     if not registry.success:
         return []
 
@@ -114,7 +117,7 @@ def extract(
 
 
 async def check(http: AsyncClient, endpoint: Server) -> Server:
-    """Record the endpoint's ``HEAD`` status, or why no response arrived."""
+    """Store the HTTP status of a ``HEAD`` request, or why no response arrived."""
     endpoint.status = None
     try:
         endpoint.status = (await http.head(endpoint.url)).status_code
@@ -126,7 +129,7 @@ async def check(http: AsyncClient, endpoint: Server) -> Server:
 
 
 def _without_terminal_capabilities(url: str) -> str | None:
-    """Remove only a terminal ``/capabilities`` path component."""
+    """Return ``url`` without ``/capabilities`` at its end, or ``None`` without it."""
     parsed = urlsplit(url)
     if not parsed.path.endswith("/capabilities"):
         return None

@@ -1,7 +1,7 @@
-"""OIDC Device Authorization Flow with native asynchronous and synchronous I/O.
+"""Log in with the OIDC Device Authorization Flow, async or sync.
 
-Each network step has an async function and a ``sync_`` twin. Both send the
-same request and hand the reply to one shared function that validates it.
+Each network step has an async function and a ``sync_`` one. Both send the same
+request, and the same function checks the reply.
 """
 
 from __future__ import annotations
@@ -44,7 +44,7 @@ if TYPE_CHECKING:
 log = logging.getLogger(__name__)
 _BASIC_AUTH_METHOD = "client_secret_basic"
 _DEVICE_CODE_GRANT_TYPE = "urn:ietf:params:oauth:grant-type:device_code"
-"""RFC 8628 grant type, kept local so Authlib loads only for token requests."""
+"""Grant type of RFC 8628. A copy, so that Authlib loads only for token requests."""
 _OIDC_SCOPE = "openid profile email offline_access"
 _LOGIN_FAILED = "OIDC device authorization failed"
 _MALFORMED_CLIENT = f"{_LOGIN_FAILED}: malformed client response"
@@ -60,15 +60,15 @@ ChallengePresenter = Callable[[DeviceAuthorization], None]
 
 
 class AuthPendingError(Exception):
-    """Exception raised when authorization is still pending."""
+    """The user has not approved the login yet."""
 
 
 class SlowDownError(Exception):
-    """Exception raised when the client should slow down its requests."""
+    """The Identity Provider wants more time between two requests."""
 
 
 class ReauthenticationRequiredError(ValueError):
-    """The token endpoint rejected the client or refresh credentials."""
+    """The Identity Provider rejected the client or the refresh token."""
 
 
 _RETRYABLE = (AuthPendingError, SlowDownError, TransportError)
@@ -85,7 +85,7 @@ _REJECTIONS = {
 
 
 def credential_from_idp(info: IdpInfo) -> OIDCCredential:
-    """Initialize an OIDC Authentication Record from trusted IDP metadata."""
+    """Return an empty OIDC record for a built-in Identity Provider."""
     if info.oidc_discovery_url is None:
         msg = f"OIDC discovery URL is not configured for IDP '{info.key}'."
         raise RuntimeError(msg)
@@ -102,7 +102,7 @@ def credential_from_idp(info: IdpInfo) -> OIDCCredential:
 
 
 def _discovered(response: Response, expected_issuer: str) -> dict[str, Any]:
-    """Return validated Identity Provider metadata."""
+    """Return the metadata of an Identity Provider after checking it."""
     response.raise_for_status()
     data = response.json()
     if not isinstance(data, dict) or data.get("issuer") != expected_issuer:
@@ -122,7 +122,7 @@ def _discovered(response: Response, expected_issuer: str) -> dict[str, Any]:
 
 
 def _registration_payload() -> dict[str, Any]:
-    """Build the dynamic client registration request."""
+    """Return the request that registers this client."""
     date = time.strftime("%Y-%m-%d %H:%M", time.gmtime())
     return {
         "client_name": f"Science Platform CLI @ {socket.gethostname()} {date}",
@@ -134,7 +134,7 @@ def _registration_payload() -> dict[str, Any]:
 
 
 def _registered(response: Response) -> dict[str, Any]:
-    """Return the client an Identity Provider registered."""
+    """Return the client that the Identity Provider registered."""
     response.raise_for_status()
     data: dict[str, Any] = response.json()
     log.debug("OIDC dynamic client registration succeeded.")
@@ -142,7 +142,7 @@ def _registered(response: Response) -> dict[str, Any]:
 
 
 def _challenged(response: Response) -> DeviceAuthorization:
-    """Parse one device challenge without exposing its secrets."""
+    """Return the device challenge. The error for an invalid one shows no secret."""
     response.raise_for_status()
     try:
         challenge = DeviceAuthorization.model_validate(response.json())
@@ -155,11 +155,10 @@ def _challenged(response: Response) -> DeviceAuthorization:
 
 @contextmanager
 def _map_poll_errors() -> Generator[None, None, None]:
-    """Translate device-poll failures without exposing response bodies.
+    """Turn errors of a token request into ones that do not show the reply.
 
-    A client error whose body is not a JSON object is a malformed token
-    response. A 5xx response is raised before that body is parsed and stays a
-    generic failure.
+    A 4xx reply that is not a JSON object counts as a malformed token reply. A 5xx reply
+    counts as a failed login, because it raises before anything parses it.
     """
     from authlib.integrations.base_client.errors import OAuthError  # noqa: PLC0415
 
@@ -176,14 +175,14 @@ def _map_poll_errors() -> Generator[None, None, None]:
 
 
 def _polled(token: Any) -> dict[str, Any]:
-    """Return one successful device token response."""
+    """Return the tokens, or raise when the reply has none."""
     if not isinstance(token, dict) or "access_token" not in token:
         raise ValueError(_MALFORMED_TOKEN)
     return token
 
 
 def _backoff(interval: int, error: Exception) -> int:
-    """Return the next polling interval after a retryable failure."""
+    """Return the seconds to wait after an error that allows another try."""
     if isinstance(error, SlowDownError):
         return interval + 5
     return interval * 2 if isinstance(error, TransportError) else interval
@@ -191,7 +190,7 @@ def _backoff(interval: int, error: Exception) -> int:
 
 @contextmanager
 def _map_refresh_errors() -> Generator[None, None, None]:
-    """Map Authlib/httpx2 refresh failures to the fixed, secret-safe messages."""
+    """Turn errors of a token refresh into ones with a fixed text and no secret."""
     from authlib.integrations.base_client.errors import OAuthError  # noqa: PLC0415
 
     try:
@@ -207,7 +206,7 @@ def _map_refresh_errors() -> Generator[None, None, None]:
 
 
 def _refreshed(tokens: Any) -> dict[str, Any]:
-    """Return the refreshed token mapping, or raise on a malformed response."""
+    """Return the new tokens, or raise when the reply is malformed."""
     access = tokens.get("access_token") if isinstance(tokens, dict) else None
     if not isinstance(access, str) or not access:
         raise ValueError(_MALFORMED_REFRESH)
@@ -215,14 +214,14 @@ def _refreshed(tokens: Any) -> dict[str, Any]:
 
 
 def _apply_discovery(credential: OIDCCredential, discovery: dict[str, Any]) -> None:
-    """Record the discovered Identity Provider endpoints."""
+    """Copy the discovered addresses into the record."""
     credential.endpoints.device = discovery["device_authorization_endpoint"]
     credential.endpoints.registration = discovery["registration_endpoint"]
     credential.endpoints.token = discovery["token_endpoint"]
 
 
 def _install_client(credential: OIDCCredential, device: Any) -> tuple[str, str]:
-    """Install the registered client and return its identity and secret."""
+    """Copy the registered client into the record, and return its ID and secret."""
     names = ("client_id", "client_secret")
     if not isinstance(device, dict) or not all(
         isinstance(device.get(name), str) for name in names
@@ -244,7 +243,7 @@ def _install_client(credential: OIDCCredential, device: Any) -> tuple[str, str]:
 
 
 def _install_tokens(credential: OIDCCredential, tokens: dict[str, Any]) -> None:
-    """Install validated token data on a credential for both auth paths."""
+    """Check the tokens, and copy them into the record."""
     try:
         token = Token(
             access=tokens["access_token"],
@@ -259,19 +258,19 @@ def _install_tokens(credential: OIDCCredential, tokens: dict[str, Any]) -> None:
 
 
 def _userinfo_headers(credential: OIDCCredential) -> dict[str, str]:
-    """Build the bearer header for the post-login UserInfo request."""
+    """Return the header with the access token for the UserInfo request."""
     access = credential.token.access
     return {"Authorization": f"Bearer {access.get_secret_value() if access else ''}"}
 
 
 def _username(response: Response) -> str | None:
-    """Validate UserInfo and return its optional display identifier."""
+    """Return the username from the UserInfo reply, if it has one."""
     response.raise_for_status()
     return response.json().get("preferred_username")
 
 
 def _refresh(credential: OIDCCredential) -> tuple[str, str, str, str] | None:
-    """Return complete literal refresh inputs when the record is eligible."""
+    """Return what ``refresh`` needs, or ``None`` for a record that it cannot renew."""
     if not credential.refreshable:
         return None
     return (
@@ -285,11 +284,11 @@ def _refresh(credential: OIDCCredential) -> tuple[str, str, str, str] | None:
 def _persist(
     config: Configuration, credential: OIDCCredential, refreshed: dict[str, Any]
 ) -> OIDCCredential:
-    """Validate refreshed OIDC state, and save it as the file's only change.
+    """Check the new tokens, and save them without changing other settings.
 
-    Another program may have saved other settings since ``config`` was read.
-    A refresh token the response omits is kept with its expiry; a rotated one
-    has no known expiry.
+    Another program may have saved other settings since ``config`` was read. If the
+    reply has no refresh token, the old one stays, with its expiry. The expiry of a new
+    refresh token is unknown.
     """
     refreshed, previous = _refreshed(refreshed), credential.token
     returned = refreshed.get("refresh_token")
@@ -324,14 +323,14 @@ def _persist(
 async def discover(
     url: str, client: AsyncClient, *, expected_issuer: str
 ) -> dict[str, Any]:
-    """Return the metadata at ``url``, whose issuer must match exactly."""
+    """Return the metadata at ``url``, which must name ``expected_issuer``."""
     return _discovered(await client.get(url), expected_issuer)
 
 
 def sync_discover(
     url: str, client: SyncClient, *, expected_issuer: str
 ) -> dict[str, Any]:
-    """Return the metadata at ``url``, whose issuer must match exactly."""
+    """Return the metadata at ``url``, which must name ``expected_issuer``."""
     return _discovered(client.get(url), expected_issuer)
 
 
@@ -348,7 +347,7 @@ def sync_register(url: str, client: SyncClient) -> dict[str, Any]:
 async def start_device_authorization(
     url: str, identity: str, secret: str, client: AsyncClient
 ) -> DeviceAuthorization:
-    """Request a device challenge for a caller-owned presentation layer."""
+    """Request a device challenge, which the caller shows to the user."""
     data = {"client_id": identity, "scope": _OIDC_SCOPE}
     return _challenged(await client.post(url, data=data, auth=(identity, secret)))
 
@@ -356,7 +355,7 @@ async def start_device_authorization(
 def sync_start_device_authorization(
     url: str, identity: str, secret: str, client: SyncClient
 ) -> DeviceAuthorization:
-    """Request a device challenge for a caller-owned presentation layer."""
+    """Request a device challenge, which the caller shows to the user."""
     data = {"client_id": identity, "scope": _OIDC_SCOPE}
     return _challenged(client.post(url, data=data, auth=(identity, secret)))
 
@@ -364,15 +363,15 @@ def sync_start_device_authorization(
 async def poll_device_token(
     token_url: str, challenge: DeviceAuthorization, client: AsyncOAuth2Client
 ) -> dict[str, Any]:
-    """Poll for the tokens of an approved device challenge.
+    """Ask for the tokens until the user approves the device challenge.
 
-    Polls at the RFC 8628 interval, slowing down when asked to and backing
-    off exponentially after transport errors.
+    The challenge sets the seconds between two requests. This adds 5 seconds when the
+    Identity Provider asks for it, and doubles them after a network error.
 
     Raises:
-        PermissionError: When the user denies the request.
-        TimeoutError: When the challenge expires.
-        ValueError: When the token endpoint fails or replies out of protocol.
+        PermissionError: The user denied the login.
+        TimeoutError: The challenge expired.
+        ValueError: The token endpoint failed, or its reply is malformed.
     """
     code = challenge.device_code.get_secret_value()
     interval, deadline = challenge.interval, time.monotonic() + challenge.expires_in
@@ -393,9 +392,9 @@ async def poll_device_token(
 def sync_poll_device_token(
     token_url: str, challenge: DeviceAuthorization, client: OAuth2Client
 ) -> dict[str, Any]:
-    """Poll for the tokens of an approved device challenge.
+    """Ask for the tokens until the user approves the device challenge.
 
-    See :func:`poll_device_token` for the pacing and the errors raised.
+    :func:`poll_device_token` describes the timing and the errors.
     """
     code = challenge.device_code.get_secret_value()
     interval, deadline = challenge.interval, time.monotonic() + challenge.expires_in
@@ -422,7 +421,7 @@ async def authflow(
     *,
     on_challenge: ChallengePresenter | None = None,
 ) -> dict[str, Any]:
-    """Run the device flow, calling ``on_challenge`` once a challenge arrives."""
+    """Run the device flow, and call ``on_challenge`` when the challenge arrives."""
     challenge = await start_device_authorization(
         device_auth_url, identity, secret, client
     )
@@ -440,7 +439,7 @@ def sync_authflow(
     *,
     on_challenge: ChallengePresenter | None = None,
 ) -> dict[str, Any]:
-    """Run the device flow, calling ``on_challenge`` once a challenge arrives."""
+    """Run the device flow, and call ``on_challenge`` when the challenge arrives."""
     challenge = sync_start_device_authorization(
         device_auth_url, identity, secret, client
     )
@@ -450,11 +449,12 @@ def sync_authflow(
 
 
 async def refresh(url: str, identity: str, secret: str, token: str) -> dict[str, Any]:
-    """Exchange a refresh token for the complete Authlib token mapping.
+    """Exchange a refresh token for new tokens.
 
     Raises:
-        ReauthenticationRequiredError: If the endpoint rejects the credentials.
-        ValueError: If the request fails or returns no access token.
+        ReauthenticationRequiredError: The Identity Provider rejected the client or the
+            refresh token.
+        ValueError: The request failed, or the reply has no access token.
     """
     from authlib.integrations.httpx_client import AsyncOAuth2Client  # noqa: PLC0415
 
@@ -466,7 +466,7 @@ async def refresh(url: str, identity: str, secret: str, token: str) -> dict[str,
 
 
 def sync_refresh(url: str, identity: str, secret: str, token: str) -> dict[str, Any]:
-    """Exchange a refresh token like :func:`refresh`, with synchronous I/O."""
+    """Exchange a refresh token as :func:`refresh` does, with synchronous requests."""
     from authlib.integrations.httpx_client import OAuth2Client  # noqa: PLC0415
 
     with (
@@ -487,11 +487,11 @@ async def authenticate_credential(
     on_challenge: ChallengePresenter | None = None,
     on_authenticated: Callable[[str | None], None] | None = None,
 ) -> OIDCCredential:
-    """Return the record with tokens from the OIDC Device Authorization Flow.
+    """Fill the record with tokens from the OIDC Device Authorization Flow.
 
-    ``device_flow`` replaces the presentation-free :func:`authflow`, which calls
-    ``on_challenge`` after device authorization. ``on_authenticated`` receives the
-    username. Without a ``timeout`` the HTTP library's defaults apply.
+    The default flow is :func:`authflow`, which calls ``on_challenge`` and shows nothing
+    itself. ``device_flow`` replaces it. ``on_authenticated`` gets the username. Without
+    ``timeout``, the default of the HTTP library applies.
     """
     from authlib.integrations.httpx_client import AsyncOAuth2Client  # noqa: PLC0415
 
@@ -531,7 +531,7 @@ def sync_authenticate_credential(
     expected_issuer: str,
     on_challenge: ChallengePresenter | None = None,
 ) -> OIDCCredential:
-    """Authenticate an OIDC record with native synchronous HTTP operations."""
+    """Fill the record as :func:`authenticate_credential`, with synchronous requests."""
     from authlib.integrations.httpx_client import OAuth2Client  # noqa: PLC0415
 
     endpoints = credential.endpoints

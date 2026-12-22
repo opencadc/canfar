@@ -1,4 +1,4 @@
-"""Container Registry credential commands for CANFAR CLI."""
+"""CLI commands for Container Registry credentials."""
 
 from __future__ import annotations
 

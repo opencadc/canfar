@@ -14,7 +14,7 @@ def fetch_parameters(
     kind: Kind | None = None,
     status: Status | None = None,
 ) -> dict[str, Any]:
-    """Build query parameters for fetching sessions, without omitted filters."""
+    """Return the query of a request for Sessions, without filters that are ``None``."""
     return FetchRequest(kind=kind, status=status).model_dump(  # ty: ignore[unknown-argument]
         exclude_none=True, by_alias=True
     )
@@ -34,11 +34,11 @@ def create_request(  # noqa: PLR0917
     *,
     private: bool = False,
 ) -> CreateRequest:
-    """Return the validated request for ``Session.create`` arguments.
+    """Return the checked request for the arguments of ``Session.create``.
 
     Raises:
-        TypeError: If ``image`` is missing for scalar arguments, or ``private``
-            is passed with a ``CreateRequest``, which carries its own flag.
+        TypeError: ``image`` is missing, or ``private`` comes with a ``CreateRequest``,
+            which has its own.
     """
     if isinstance(name, CreateRequest):
         if private:
@@ -64,7 +64,10 @@ def create_request(  # noqa: PLR0917
 
 
 def create_parameters(specification: CreateRequest) -> list[list[tuple[str, Any]]]:
-    """Build one form-encoded payload per replica, each with its own name suffix."""
+    """Return the form data for each replica.
+
+    With several replicas, each name ends with the number of its replica.
+    """
     data: dict[str, Any] = specification.model_dump(exclude_none=True, by_alias=True)
     environment = data.pop("env", {})
     payloads: list[list[tuple[str, Any]]] = []
