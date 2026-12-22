@@ -18,7 +18,12 @@
 }
 
 .md-tabs__item--active {
-  border-bottom: .1rem solid #f5aa1c;
+  border-bottom: .1rem solid var(--md-accent-fg-color);
+}
+
+/* The theme draws the loading bar in the colour of the page. */
+.md-progress {
+  background: var(--md-accent-fg-color);
 }
 
 /* An empty paragraph that only keeps an old anchor alive takes no room. */
