@@ -34,12 +34,12 @@ from canfar.models.auth import (
     OIDCCredential,
     Token,
 )
+from canfar.models.config import Configuration
 
 if TYPE_CHECKING:
     from authlib.integrations.httpx_client import AsyncOAuth2Client, OAuth2Client
 
     from canfar.idp import IdpInfo
-    from canfar.models.config import Configuration
 
 log = logging.getLogger(__name__)
 _BASIC_AUTH_METHOD = "client_secret_basic"
@@ -285,8 +285,9 @@ def _refresh(credential: OIDCCredential) -> tuple[str, str, str, str] | None:
 def _persist(
     config: Configuration, credential: OIDCCredential, refreshed: dict[str, Any]
 ) -> OIDCCredential:
-    """Validate and atomically persist refreshed OIDC state.
+    """Validate refreshed OIDC state, and save it as the file's only change.
 
+    Another program may have saved other settings since ``config`` was read.
     A refresh token the response omits is kept with its expiry; a rotated one
     has no known expiry.
     """
@@ -313,9 +314,9 @@ def _persist(
     if credential.idp not in config.authentication:
         msg = f"Authentication record for IDP '{credential.idp}' not found."
         raise KeyError(msg)
-    candidate = config.model_copy(deep=True)
-    candidate.editor.set(f"authentication.{updated.idp}", updated)
-    candidate.editor.save()
+    latest = Configuration()
+    latest.editor.set(f"authentication.{updated.idp}", updated)
+    latest.editor.save()
     config.editor.set(f"authentication.{updated.idp}", updated)
     return updated
 

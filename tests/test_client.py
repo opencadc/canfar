@@ -310,6 +310,22 @@ async def test_refresh_is_saved_and_sent(get, serve, reply, token, refresh_expir
     assert record.expiry.refresh == refresh_expiry
 
 
+async def test_refresh_keeps_what_another_program_saved(get, serve):
+    """Only the refreshed login changes in the file, which may be newer by now."""
+    config = oidc_config(server_url=API, access_expiry=1.0)
+    config.editor.save()
+    other = Configuration()
+    other.editor.set("console.width", 99)
+    other.editor.save()
+    serve({TOKEN_URL: REFRESHED, PROBE: 200})
+
+    await get(HTTPClient(config=config))
+
+    saved = Configuration()
+    assert saved.console.width == 99
+    assert saved.authentication["test"] == config.authentication["test"]
+
+
 @pytest.mark.parametrize(
     ("saved", "refreshes", "succeeds"),
     [
