@@ -1,3 +1,7 @@
+---
+title: Platform overview
+---
+
 <div id="platform-documentation"></div>
 
 # CANFAR Science Platform

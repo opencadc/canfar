@@ -1,4 +1,5 @@
 ---
+title: Science Platform
 description: CANFAR, the Canadian Advanced Network for Astronomical Research, is a scalable, cloud-native workspace for astronomy research.
 hide:
   - navigation

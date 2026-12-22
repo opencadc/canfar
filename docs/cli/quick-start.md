@@ -1,4 +1,5 @@
 ---
+title: CLI quickstart
 icon: lucide/timer
 ---
 

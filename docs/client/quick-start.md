@@ -1,4 +1,5 @@
 ---
+title: Python quickstart
 icon: lucide/timer
 ---
 

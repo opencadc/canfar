@@ -1,3 +1,7 @@
+---
+title: Overview API
+---
+
 # Overview API
 
 `Overview` checks whether a Science Platform Server reports itself as

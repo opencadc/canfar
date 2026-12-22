@@ -1,3 +1,7 @@
+---
+title: Community overview
+---
+
 <div id="canfar-community-resources"></div>
 
 # Community workflows

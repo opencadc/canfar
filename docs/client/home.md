@@ -1,4 +1,5 @@
 ---
+title: Python client
 icon: lucide/house
 ---
 

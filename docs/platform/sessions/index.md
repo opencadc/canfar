@@ -1,3 +1,7 @@
+---
+title: Sessions overview
+---
+
 <div id="interactive-sessions"></div>
 
 # Sessions

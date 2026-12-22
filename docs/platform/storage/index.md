@@ -1,3 +1,7 @@
+---
+title: Storage overview
+---
+
 <div id="canfar-storage-systems"></div>
 
 # Storage
