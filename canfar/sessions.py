@@ -300,9 +300,9 @@ class Session(HTTPClient):
             args: Arguments for ``cmd``, as one string.
             env: Environment variables for a ``headless`` Session.
             replicas: Number of Sessions to create, from 1 to 256. ``desktop`` and
-                ``firefly`` allow only one. Each replica finds its number, counted from
-                1, in the environment variable ``REPLICA_ID``, and the total in
-                ``REPLICA_COUNT``.
+                ``firefly`` allow only one. Each replica of a ``headless`` Session
+                finds its number, counted from 1, in the environment variable
+                ``REPLICA_ID``, and the total in ``REPLICA_COUNT``.
             private: Send your credential for the Container Registry of ``image``,
                 which must then name its host. ``canfar registry login`` saves one. If
                 none is saved, this uses ``CANFAR_REGISTRY__USERNAME`` and
@@ -442,10 +442,13 @@ class Session(HTTPClient):
         *,
         errors: Literal["ignore", "raise"] | None = None,
     ) -> dict[str, bool]:
-        """Renew interactive Sessions before they expire.
+        """Renew Sessions before they expire.
 
-        Each Session gets a new lifetime. Its new end is the ``expiryTime`` in the
-        result of [`info`][canfar.sessions.Session.info].
+        The Server moves the end of each Session to one full lifetime from now. A
+        Session with more time left keeps its end, and still reports ``True``. The
+        request fails for a Session that has ended, or that still waits in the queue.
+        The new end is the ``expiryTime`` in the result of
+        [`info`][canfar.sessions.Session.info].
 
         Args:
             ids: One Session ID, or a list of them.
@@ -796,9 +799,9 @@ class AsyncSession(HTTPClient):
             args: Arguments for ``cmd``, as one string.
             env: Environment variables for a ``headless`` Session.
             replicas: Number of Sessions to create, from 1 to 256. ``desktop`` and
-                ``firefly`` allow only one. Each replica finds its number, counted from
-                1, in the environment variable ``REPLICA_ID``, and the total in
-                ``REPLICA_COUNT``.
+                ``firefly`` allow only one. Each replica of a ``headless`` Session
+                finds its number, counted from 1, in the environment variable
+                ``REPLICA_ID``, and the total in ``REPLICA_COUNT``.
             private: Send your credential for the Container Registry of ``image``,
                 which must then name its host. ``canfar registry login`` saves one. If
                 none is saved, this uses ``CANFAR_REGISTRY__USERNAME`` and
@@ -938,10 +941,13 @@ class AsyncSession(HTTPClient):
         *,
         errors: Literal["ignore", "raise"] | None = None,
     ) -> dict[str, bool]:
-        """Renew interactive Sessions before they expire.
+        """Renew Sessions before they expire.
 
-        Each Session gets a new lifetime. Its new end is the ``expiryTime`` in the
-        result of [`info`][canfar.sessions.AsyncSession.info].
+        The Server moves the end of each Session to one full lifetime from now. A
+        Session with more time left keeps its end, and still reports ``True``. The
+        request fails for a Session that has ended, or that still waits in the queue.
+        The new end is the ``expiryTime`` in the result of
+        [`info`][canfar.sessions.AsyncSession.info].
 
         Args:
             ids: One Session ID, or a list of them.
