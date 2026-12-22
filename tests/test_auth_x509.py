@@ -123,6 +123,23 @@ def test_gather_takes_the_username_and_path(service, tmp_path):
     assert requests[-1].headers["Authorization"] == f"Basic {login}"
 
 
+def test_the_key_waits_until_the_file_is_private(service, monkeypatch, tmp_path):
+    """Nothing is saved in a file that others can still read."""
+    service()
+    saved = tmp_path / "test.pem"
+    saved.write_text("old")
+
+    def refuse(*_):
+        raise PermissionError
+
+    monkeypatch.setattr("pathlib.Path.chmod", refuse)
+
+    with pytest.raises(ValueError, match="Failed to obtain X509"):
+        x509.gather(username="testuser", cert_path=saved)
+
+    assert saved.read_text() == "old"
+
+
 @pytest.mark.parametrize(
     ("password", "replies", "message", "sent"),
     [

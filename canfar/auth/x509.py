@@ -103,8 +103,9 @@ def gather(
             )
             response.raise_for_status()
         cert_path.parent.mkdir(parents=True, exist_ok=True)
-        cert_path.write_text(response.text)
+        cert_path.touch(0o600)
         cert_path.chmod(0o600)
+        cert_path.write_text(response.text)
         return inspect(cert_path)
     except Exception as e:
         msg = f"Failed to obtain X509 certificate: {e}"
