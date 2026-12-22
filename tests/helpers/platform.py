@@ -58,6 +58,7 @@ PLATFORM = {
         "cores": {"defaultRequest": 1, "defaultLimit": 16, "options": [1, 2, 16]},
         "memoryGB": {"defaultRequest": 4, "defaultLimit": 32, "options": [1, 2, 192]},
         "gpus": {"options": [1]},
+        "maxInteractiveSessions": 5,
     },
     "availability": (
         '<availability xmlns="http://www.ivoa.net/xml/VOSIAvailability/v1.0">'

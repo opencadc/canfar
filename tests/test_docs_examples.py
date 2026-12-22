@@ -1,4 +1,4 @@
-"""Run the Python examples of the client docs against a mock Science Platform."""
+"""Run the Python examples of the docs against a mock Science Platform."""
 
 from __future__ import annotations
 
@@ -20,17 +20,24 @@ if TYPE_CHECKING:
 
     import httpx2
 
-PAGES = sorted(
+PAGES = [
     path
-    for path in [
-        *DOCS.glob("client/*.md"),
-        *DOCS.glob("demos/*.md"),
-        ROOT / "README.md",
-    ]
-    if path.name != "migration.md"  # It shows removed code on purpose.
-)
+    for path in sorted([*DOCS.rglob("*.md"), ROOT / "README.md"])
+    if "```python" in path.read_text(encoding="utf-8")
+    and not {"agents", "releases"} & {*path.relative_to(ROOT).parts}
+    and path.name != "migration.md"  # It shows removed code on purpose.
+]
 # These need an account, a VOSpace, or files of the reader.
-NOT_RUN = re.compile(r"login\(|filesystem\(|/arc/|authentication\.|server\.|config\.")
+NOT_RUN = re.compile(
+    r"login\(|filesystem\(|authentication\.|server\.|config\.|argparse"
+)
+VARIABLES = {
+    "CANFAR_REGISTRY__USERNAME": "USERNAME",
+    "CANFAR_REGISTRY__SECRET": "SECRET",
+    "MY_TOKEN": "TOKEN",
+    "REPLICA_COUNT": "2",
+    "REPLICA_ID": "1",
+}
 
 
 @pytest.mark.parametrize(
@@ -51,9 +58,8 @@ def test_python_examples_run(
     monkeypatch.setattr(time, "sleep", lambda _: None)
     monkeypatch.setattr(asyncio, "sleep", no_wait)
     monkeypatch.setattr("canfar.sessions.open_new_tab", lambda _: True)
-    monkeypatch.setenv("CANFAR_REGISTRY__USERNAME", "USERNAME")
-    monkeypatch.setenv("CANFAR_REGISTRY__SECRET", "SECRET")
-    monkeypatch.setenv("RUN_DIR", str(tmp_path))
+    for name, value in {**VARIABLES, "RUN_DIR": str(tmp_path)}.items():
+        monkeypatch.setenv(name, value)
     monkeypatch.chdir(tmp_path)
     serve(Platform("SESSION_ID"))
     names: dict[str, Any] = {"__name__": "__main__"}
