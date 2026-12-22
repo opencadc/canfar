@@ -1,4 +1,4 @@
-"""Credentials for a Container Registry, and records of the Server discovery."""
+"""Credentials for a Container Registry, and records of the discovery."""
 
 from __future__ import annotations
 
@@ -32,7 +32,9 @@ class IVOARegistry(BaseModel):
     name: str = Field(description="Name of the registry.")
     content: str = Field(description="The answer, one service in each line.")
     source: str | None = Field(None, description="Web address of the registry.")
-    development: bool = Field(default=False, description="Whether it is a test one.")
+    development: bool = Field(
+        default=False, description="Whether it is a test registry."
+    )
     success: bool = Field(default=True, description="Whether it answered.")
     error: str | None = Field(None, description="Why it did not answer.")
 
@@ -43,8 +45,10 @@ class Server(BaseModel):
     Saved Servers are [`canfar.models.http.Server`][canfar.models.http.Server].
     """
 
-    registry: str = Field(description="Name of the registry.")
-    development: bool = Field(default=False, description="Whether it is a test one.")
+    registry: str = Field(description="Web address of the registry, or its name.")
+    development: bool = Field(
+        default=False, description="Whether it is a test service."
+    )
     uri: str = Field(description="IVOA URI.")
     url: str = Field(description="Web address.")
     status: int | None = Field(None, description="HTTP status, if it answered.")
@@ -68,21 +72,21 @@ class ServerProbe(BaseModel):
     url: str = Field(description="Web address.")
     status: ProbeStatus = Field(
         description=(
-            "`pending` until the Server answers, and `connected` when it did. "
-            "Otherwise it cannot be used: `timeout`, `unreachable` or `error`."
+            "`pending` until the Server answers, and then `connected`. You cannot use "
+            "a Server with the status `timeout`, `unreachable` or `error`."
         )
     )
     detail: str | None = Field(None, description="What went wrong.")
 
 
 def parse_host(value: Any) -> Any:
-    """Reduce a Container Registry host or ``http(s)`` URL to ``host[:port]``.
+    """Return the ``host`` or ``host:port`` of a Container Registry address.
 
-    Values that are neither a string nor a URL are returned unchanged for
-    Pydantic to reject.
+    A value that is neither a text nor a URL comes back unchanged, and Pydantic then
+    rejects it.
 
     Raises:
-        ValueError: If the value has another scheme, a path, or no host.
+        ValueError: The value has another scheme than ``http(s)``, a path, or no host.
     """
     if isinstance(value, AnyUrl):
         value = str(value)
@@ -137,12 +141,12 @@ class RegistryCredential(BaseModel):
 def env_credential() -> RegistryCredential | None:
     """Return ``CANFAR_REGISTRY__USERNAME`` and ``CANFAR_REGISTRY__SECRET``.
 
-    Both must be set, or the result is ``None``. They are not tied to a host
-    and are never written to the configuration file. Names match without case.
+    The result is ``None`` unless both are set. They apply to every registry, and CANFAR
+    never writes them to the configuration file. Their names can be in upper or lower
+    case.
 
     Raises:
-        ValidationError: If a value is empty after stripping or longer than
-            255 characters.
+        ValidationError: A value is longer than 255 characters.
     """
     username, secret = (
         next((v.strip() for k, v in os.environ.items() if k.casefold() == name), "")

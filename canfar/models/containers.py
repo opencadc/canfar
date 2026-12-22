@@ -16,5 +16,8 @@ class Image(BaseModel):
         default_factory=list, description="Kinds of Session that it works for."
     )
     digest: str = Field(
-        ..., description="Checksum of exactly this version. A tag can move to another."
+        ...,
+        description=(
+            "Checksum of this version of the image. A tag can move to another version."
+        ),
     )

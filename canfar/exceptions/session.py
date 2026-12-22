@@ -19,7 +19,7 @@ class RegistryCredentialsRequired(Exception):  # noqa: N818
     """
 
     def __init__(self, host: str) -> None:
-        """Name the registry.
+        """Store the name of the registry.
 
         Args:
             host: The Container Registry, as ``host`` or ``host:port``.
@@ -35,8 +35,8 @@ class RegistryCredentialsRequired(Exception):  # noqa: N818
 class SessionRequestError(Exception):
     """Some requests of a method failed, and its ``errors`` policy is ``"raise"``.
 
-    All requests of the method were sent, so ``results`` holds what worked. After a
-    failed launch, use it to find and delete the replicas that did start.
+    The method sent all its requests, so ``results`` holds what worked. If ``create``
+    raises this, use ``results`` to find and delete the Sessions that did start.
 
     Attributes:
         operation (str): The method, such as ``"create"``. It is ``"destroy"`` for
@@ -66,7 +66,7 @@ class SessionRequestError(Exception):
         results: Any,
         errors: dict[str | int, HTTPError],
     ) -> None:
-        """Keep the results and the failures.
+        """Store the results and the failures.
 
         Args:
             operation: The method that failed.

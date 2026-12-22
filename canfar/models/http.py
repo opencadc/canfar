@@ -35,7 +35,7 @@ class VOSpaceService(BaseModel):
     @field_validator("url")
     @classmethod
     def _reject_capabilities_endpoint(cls, url: AnyHttpUrl) -> AnyHttpUrl:
-        """Require the VOSpace base endpoint rather than its capabilities URL."""
+        """Reject the address of the capabilities, which is not the base address."""
         if (url.path or "").rstrip("/").endswith("/capabilities"):
             msg = "VOSpace Service base URL must not end with /capabilities."
             raise ValueError(msg)
@@ -52,14 +52,14 @@ class ResourceRange(BaseModel):
 
     @model_validator(mode="after")
     def _check_order(self) -> Self:
-        """Reject a range whose minimum exceeds its maximum."""
+        """Reject a range whose minimum is larger than its maximum."""
         if self.min > self.max:
             msg = f"Minimum {self.min} exceeds maximum {self.max}."
             raise ValueError(msg)
         return self
 
     def __str__(self) -> str:
-        """Return ``min-max``, or one value when both bounds match."""
+        """Return ``min-max``, or one number when both are equal."""
         return str(self.min) if self.min == self.max else f"{self.min}-{self.max}"
 
 
@@ -92,29 +92,32 @@ class ServerResources(BaseModel):
         default_factory=SessionResources,
         title="Flexible Resources",
         description=(
-            "For a launch without `cores` and `ram`: the guaranteed share (`min`) "
-            "and the most that it can use (`max`)."
+            "Limits of a Session without `cores` and `ram`. `min` is the guaranteed "
+            "share, and `max` is the most that it can use."
         ),
     )
     fixed: SessionResources = Field(
         default_factory=SessionResources,
         title="Fixed Resources",
         description=(
-            "For a launch with `cores` and `ram`: the smallest (`min`) and the "
-            "largest (`max`) amount that the Server accepts."
+            "Limits of a Session with `cores` and `ram`. `min` and `max` are the "
+            "smallest and the largest amount that the Server accepts."
         ),
     )
     gpus: ResourceRange | None = Field(
         default=None,
         title="GPUs",
-        description="GPUs. Both ends are 0 when the Server has none.",
+        description=(
+            "GPUs that one Session can have. `min` and `max` are 0 when the Server has "
+            "none."
+        ),
     )
     sessions: int | None = Field(
         default=None,
         title="Interactive Session Limit",
         description=(
-            "Interactive Sessions that you can have at a time. `headless` ones do "
-            "not count."
+            "Number of interactive Sessions that you can have at the same time. "
+            "`headless` Sessions do not count."
         ),
         ge=1,
     )
@@ -128,7 +131,7 @@ class ServerResources(BaseModel):
                 returns.
 
         Returns:
-            The limits. Those that are missing or unreadable are ``None``.
+            The limits. A limit that is missing or unreadable is ``None``.
 
         Raises:
             ValueError: ``payload`` has no limit that this client knows.
@@ -175,13 +178,13 @@ _SESSIONS = TypeAdapter(Annotated[int, Field(ge=1)])
 
 
 def _section(payload: Mapping[str, Any], key: str) -> Mapping[str, Any]:
-    """Return one resource section of a context payload, or an empty mapping."""
+    """Return one section of the reply, or an empty mapping."""
     section = payload.get(key)
     return section if isinstance(section, Mapping) else {}
 
 
 def _bounds(low: object, high: object) -> ResourceRange | None:
-    """Return an inclusive range, or None when a bound is missing or invalid."""
+    """Return a range, or ``None`` when an end is missing or invalid."""
     try:
         return ResourceRange.model_validate({"min": low, "max": high})
     except ValidationError:
@@ -193,7 +196,7 @@ def _span(
     *,
     empty: ResourceRange | None = None,
 ) -> ResourceRange | None:
-    """Return the smallest-to-largest range of advertised options."""
+    """Return the range from the smallest to the largest option."""
     try:
         values = _OPTIONS.validate_python(options)
     except ValidationError:
@@ -204,7 +207,7 @@ def _span(
 
 
 def _sessions(value: object) -> int | None:
-    """Return a positive Session count, or None when missing or invalid."""
+    """Return a positive number of Sessions, or ``None``."""
     try:
         return _SESSIONS.validate_python(value)
     except ValidationError:
@@ -278,13 +281,13 @@ class Server(BaseModel):
     resources: ServerResources | None = Field(
         default=None,
         title="Session Resources",
-        description="What a Session can get. `None` when it is not known.",
+        description="What a Session can get. `None` when it is unknown.",
     )
 
     @field_validator("storage", mode="before")
     @classmethod
     def _validate_storage_identifiers(cls, value: Any) -> Any:
-        """Normalize and validate Storage Identifiers before key transforms."""
+        """Strip the Storage Identifiers, and reject invalid or repeated ones."""
         if not isinstance(value, dict):
             return value
 

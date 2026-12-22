@@ -1,9 +1,9 @@
-"""HTTPX2 authentication hooks for automatic OIDC token refresh.
+"""HTTPX2 hooks that renew an expired OIDC token.
 
 ``HTTPClient`` installs these request hooks when it uses a saved OIDC record.
 They refresh an expired access token, save it to the configuration file, and
-send it with this request and the ones that follow. X.509 certificates need an
-interactive login instead, and runtime credentials are never refreshed.
+send it with this request and the ones that follow. An X.509 certificate needs a
+new login instead. The hooks never refresh a token that the caller passed.
 """
 
 from __future__ import annotations
@@ -28,10 +28,14 @@ log = logging.getLogger(__name__)
 
 
 class AuthenticationError(Exception):
-    """The Identity Provider could not be asked to renew a saved token.
+    """The client could not renew a saved token.
 
-    The login itself is still good, so try again later. This is not
-    [`canfar.authentication.AuthenticationError`][canfar.authentication.AuthenticationError].
+    The Identity Provider gave no usable reply, or the client could not write your
+    configuration file. Try again later. You need a new login only when the client
+    raises [`AuthRequiredError`][canfar.exceptions.context.AuthRequiredError].
+
+    This is not the error of the same name in
+    [`canfar.authentication`][canfar.authentication.AuthenticationError].
     """
 
 
@@ -41,9 +45,9 @@ RefreshParameters = tuple[str, str, str, str]
 def _refresh(
     client: HTTPClient,
 ) -> tuple[OIDCCredential | None, RefreshParameters | None]:
-    """Return the saved OIDC record, with its refresh inputs when it needs them.
+    """Return the saved OIDC record, and what a refresh needs if its token has expired.
 
-    Runtime credentials take precedence, so they skip refresh.
+    Both are ``None`` when the client does not use a saved OIDC record.
     """
     credential = (
         None if client.uses_runtime_credentials else client.authentication_record
@@ -72,7 +76,7 @@ def _refresh(
 
 @contextmanager
 def _refresh_errors(credential: OIDCCredential) -> Generator[None, None, None]:
-    """Report a failed refresh without Identity Provider details."""
+    """Turn a failed refresh into an error that does not show the reply."""
     try:
         yield
     except oidc.ReauthenticationRequiredError as err:

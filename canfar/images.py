@@ -1,4 +1,4 @@
-"""CANFAR Image Management."""
+"""List the Container Images of a Science Platform Server."""
 
 from __future__ import annotations
 

@@ -1,4 +1,4 @@
-"""Requests and failure policy shared by the Session clients."""
+"""Requests, logging and error handling that the Session clients share."""
 
 from __future__ import annotations
 
@@ -28,7 +28,7 @@ _Reply = tuple[_Key, Any]  # The parsed reply, or the HTTP error raised instead.
 def _requests(
     ids: str | list[str], method: str = "GET", **params: str
 ) -> list[_Request]:
-    """Describe one request for each Session identifier, in order."""
+    """Return one request for each Session ID, in order."""
     request = {"method": method, "params": params or None}
     return [
         (value, {"url": f"session/{value}", **request})
@@ -37,7 +37,7 @@ def _requests(
 
 
 def _launches(config: Configuration, request: CreateRequest) -> list[_Request]:
-    """Describe one launch for each replica of ``request``."""
+    """Return one HTTP request for each replica in ``request``."""
     headers = registry_headers(config, request)
     payloads = build.create_parameters(request)
     log.debug("Creating %d %s session[s].", len(payloads), request.kind)
@@ -48,7 +48,7 @@ def _launches(config: Configuration, request: CreateRequest) -> list[_Request]:
 def _collect(
     failure: str, replies: Iterable[_Reply]
 ) -> tuple[list[_Reply], dict[_Key, HTTPError]]:
-    """Split replies into results and HTTP failures, logging every failure."""
+    """Split the replies into results and HTTP errors, and log every error."""
     results: list[_Reply] = []
     failures: dict[_Key, HTTPError] = {}
     for key, reply in replies:
@@ -71,21 +71,21 @@ def _finish(
 
 
 def _info(replies: Iterable[_Reply], errors: _Errors) -> list[dict[str, Any]]:
-    """Return the record of every Session that replied."""
+    """Return the record of every Session whose request succeeded."""
     failure = "failed to fetch session info for: %s (%s)"
     results, failures = _collect(failure, replies)
     return _finish("info", errors, [record for _, record in results], failures)
 
 
 def _created(replies: Iterable[_Reply], errors: _Errors, replicas: int) -> list[str]:
-    """Return the Session ID of every replica that launched."""
+    """Return the ID of every Session that the Server created."""
     failure = f"Failed to create session: replica %s/{replicas} (%s)"
     results, failures = _collect(failure, replies)
     return _finish("create", errors, [value for _, value in results], failures)
 
 
 def _show(texts: Iterable[_Reply], header: str, body: str) -> None:
-    """Log each Session's text under its identifier."""
+    """Log the text of each Session below its Session ID."""
     for key, text in texts:
         log.info(header, key)
         log.info(body, text)
@@ -94,7 +94,7 @@ def _show(texts: Iterable[_Reply], header: str, body: str) -> None:
 def _logs(
     replies: Iterable[_Reply], errors: _Errors, verbose: bool
 ) -> dict[str, str] | None:
-    """Return logs by Session ID, or send them to the logger when verbose."""
+    """Return the logs by Session ID, or send them to the logger when verbose."""
     results, failures = _collect("failed to fetch logs for session: %s (%s)", replies)
     logs = dict(results)
     if verbose:
@@ -105,7 +105,7 @@ def _logs(
 def _events(
     replies: Iterable[_Reply], errors: _Errors, verbose: bool, body: str = "%s"
 ) -> list[dict[str, str]] | None:
-    """Return each Session's events, or send them to the logger when verbose."""
+    """Return the events of each Session, or send them to the logger when verbose."""
     results, failures = _collect("Failed to fetch events for session: %s (%s)", replies)
     if verbose:
         _show(results, "Session ID: %s", body)
@@ -116,7 +116,7 @@ def _events(
 def _confirm(
     operation: str, replies: Iterable[_Reply], errors: _Errors
 ) -> dict[str, bool]:
-    """Map each Session ID to whether its request succeeded."""
+    """Return for each Session ID whether its request succeeded."""
     results: dict[_Key, bool] = {}
     failures: dict[_Key, HTTPError] = {}
     for key, reply in replies:
@@ -130,13 +130,13 @@ def _confirm(
 
 
 def registry_headers(config: Configuration, request: CreateRequest) -> dict[str, str]:
-    """Return the headers each ``POST /session`` for ``request`` carries.
+    """Return the registry header of a private launch, or no header.
 
-    A private launch sends the saved credential for its image host, or else
+    The header holds the saved credential for the host of the image, or else
     ``CANFAR_REGISTRY__USERNAME`` and ``CANFAR_REGISTRY__SECRET``.
 
     Raises:
-        RegistryCredentialsRequired: If a private launch has neither.
+        RegistryCredentialsRequired: The launch is private, and there is neither.
     """
     if not request.private:
         return {}
@@ -147,7 +147,7 @@ def registry_headers(config: Configuration, request: CreateRequest) -> dict[str,
 
 
 def _session_name_pattern(selector: str) -> re.Pattern[str]:
-    """Compile a regular expression or an anchored literal Session selector."""
+    """Return the pattern for a regular expression or the start of a name."""
     if any(char in ".^$*+?{}[]()|" for char in selector):
         log.info("destroy_with using regex pattern: %s", selector)
         pattern = selector
@@ -163,12 +163,12 @@ def _session_name_pattern(selector: str) -> re.Pattern[str]:
 
 
 def _matching_session_ids(sessions: list[Any], regex: re.Pattern[str]) -> list[str]:
-    """Return session IDs whose names match the compiled selector."""
+    """Return the IDs of the Sessions whose names match ``regex``."""
     return [session["id"] for session in sessions if regex.search(session["name"])]
 
 
 def connection_url(session: Mapping[str, Any]) -> str | None:
-    """Return the URL only when a Session is ready for a connection."""
+    """Return the ``connectURL`` of a running Session, or ``None``."""
     value = session.get("connectURL")
     if session.get("status") != "Running" or not isinstance(value, str):
         return None

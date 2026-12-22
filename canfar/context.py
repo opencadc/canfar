@@ -1,4 +1,4 @@
-"""Get available resources from the canfar server."""
+"""Read the resources that a Science Platform Server offers."""
 
 from __future__ import annotations
 
@@ -21,11 +21,11 @@ class Context(HTTPClient):
 
         Returns:
             The reply of the Server, unchanged. ``cores`` and ``memoryGB`` hold the
-                guaranteed share (``defaultRequest``) and the limit
-                (``defaultLimit``) of a flexible Session, and the amounts that a
-                fixed one can take (``options``). ``gpus`` holds the GPU counts, and
-                ``maxInteractiveSessions`` how many interactive Sessions you can
-                have. A Server can leave out keys.
+                guaranteed share of a flexible Session as ``defaultRequest``, its limit
+                as ``defaultLimit``, and the amounts for a fixed Session as ``options``.
+                ``gpus`` holds the possible GPU counts, and ``maxInteractiveSessions``
+                is the number of interactive Sessions that you can have. A Server can
+                leave out keys.
                 [`ServerResources.from_context`][canfar.models.http.ServerResources.from_context]
                 turns the reply into ranges.
 

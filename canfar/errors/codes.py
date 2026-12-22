@@ -1,4 +1,4 @@
-"""Phase-1 stable dotted error codes for CANFAR CLI and API contracts."""
+"""Codes that identify the errors of the CANFAR CLI and Python client."""
 
 from __future__ import annotations
 
@@ -6,9 +6,9 @@ from enum import StrEnum
 
 
 class ErrorCode(StrEnum):
-    """Stable dotted-domain error codes for machine-mode automation.
+    """Name of an error, for programs.
 
-    Values are contractual; message and hint text may evolve independently.
+    A code never changes. The message and the hint can.
     """
 
     AUTHENTICATION_REQUIRED = "authentication.required"

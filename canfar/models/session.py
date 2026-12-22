@@ -21,10 +21,10 @@ from canfar.models.types import Kind, Status
 
 
 class CreateRequest(BaseModel):
-    """A launch, checked before it is sent.
+    """The arguments of ``create``, checked before the client sends anything.
 
     [`Session.create`][canfar.sessions.Session.create] takes one instead of its other
-    arguments. ``gpu`` is called ``gpus`` here.
+    arguments. The field for its argument ``gpu`` is ``gpus``.
 
     Raises:
         pydantic.ValidationError: A value is out of range, or not allowed for this
@@ -33,7 +33,7 @@ class CreateRequest(BaseModel):
     Examples:
         >>> from canfar.models.session import CreateRequest
         >>> launch = CreateRequest(
-        ...     name="explore-m31", image="skaha/astroml", kind="notebook"
+        ...     name="explore-m31", image="skaha/astroml:latest", kind="notebook"
         ... )
         >>> launch.image
         'images.canfar.net/skaha/astroml:latest'
@@ -84,7 +84,7 @@ class CreateRequest(BaseModel):
     replicas: int = Field(
         1,
         description=(
-            "Number of Sessions to launch. `desktop` and `firefly` allow only one."
+            "Number of Sessions to create. `desktop` and `firefly` allow only one."
         ),
         ge=1,
         le=256,
@@ -95,7 +95,7 @@ class CreateRequest(BaseModel):
 
     @model_validator(mode="after")
     def _validate_headless(self) -> Self:
-        """Validate that cmd, args and env are only used for headless sessions."""
+        """Reject ``cmd``, ``args`` and ``env`` unless the kind is ``headless``."""
         if (self.cmd or self.args or self.env) and self.kind != "headless":
             msg = "cmd, args, env only allowed for headless sessions."
             raise ValueError(msg)
@@ -104,7 +104,7 @@ class CreateRequest(BaseModel):
     @field_validator("kind", mode="after")
     @classmethod
     def _validate_kind(cls, value: Kind, context: ValidationInfo) -> Kind:
-        """Warn when options that firefly and desktop sessions ignore are set."""
+        """Warn about options that ``firefly`` and ``desktop`` ignore."""
         ignored = ("cmd", "args", "cores", "ram")
         if value in {"firefly", "desktop"} and any(map(context.data.get, ignored)):
             warnings.warn(
@@ -117,7 +117,7 @@ class CreateRequest(BaseModel):
     @field_validator("replicas")
     @classmethod
     def _validate_replicas(cls, value: int, context: ValidationInfo) -> int:
-        """Reject several replicas of a session kind that runs only once."""
+        """Reject several replicas of a ``firefly`` or ``desktop`` Session."""
         kind: str = context.data.get("kind", "")
         if kind in {"firefly", "desktop"} and value > 1:
             msg = f"multiple replicas invalid for {kind} sessions."
@@ -138,7 +138,7 @@ class CreateRequest(BaseModel):
 
 
 def _names_host(segment: str) -> bool:
-    """A first segment is a host when it contains '.' or ':', or it is localhost."""
+    """Return whether the first part of an image name is a host."""
     return "." in segment or ":" in segment or segment == "localhost"
 
 
@@ -228,16 +228,14 @@ class FetchResponse(BaseModel):
         default_factory=list, description="Numeric IDs of the other groups."
     )
     appid: str | None = Field(
-        None, description="ID of the program, for one inside a desktop."
+        None, description="ID of the program, if it runs inside a desktop."
     )
     image: str | None = Field(None, description="Container Image that it runs.")
     type: Kind = Field("headless", description="Kind of Session.")
     status: str = Field(
         "Unknown", description="State of the Session. `Unknown` when it is missing."
     )
-    name: str = Field(
-        "Unknown", description="Name that it was launched with, in lower case."
-    )
+    name: str = Field("Unknown", description="Name of the Session, in lower case.")
     startTime: datetime | None = Field(None, description="When it started, in UTC.")
     expiryTime: datetime | None = Field(
         None, description="When the Server will stop it, in UTC."
@@ -259,8 +257,7 @@ class FetchResponse(BaseModel):
     isFixedResources: bool = Field(
         default=True,
         description=(
-            "`True` when memory was reserved at the launch, `False` for a flexible "
-            "Session."
+            "`True` when the Session has reserved memory, `False` when it is flexible."
         ),
     )
     anomalies: list[str] = Field(
@@ -273,13 +270,13 @@ class FetchResponse(BaseModel):
     @field_validator("type", mode="before")
     @classmethod
     def _validate_type(cls, v: Any) -> str:
-        """Validate type field, fall back to 'headless' if invalid."""
+        """Replace an unknown kind with ``headless``."""
         return v if isinstance(v, str) and v in get_args(Kind) else "headless"
 
     @field_validator("supplementalGroups", mode="before")
     @classmethod
     def _validate_supplemental_groups(cls, v: Any) -> list[int]:
-        """Coerce supplemental groups to list of integers."""
+        """Turn the groups into integers, and drop those that are not numbers."""
         if not isinstance(v, list):
             return []
         result = []
@@ -291,7 +288,7 @@ class FetchResponse(BaseModel):
     @field_validator("startTime", "expiryTime", mode="before")
     @classmethod
     def _validate_datetime(cls, v: Any) -> datetime | None:
-        """Parse datetime fields, return None if invalid."""
+        """Parse a time, or return ``None`` when it is not one."""
         if isinstance(v, datetime):
             return v
         try:
@@ -303,12 +300,12 @@ class FetchResponse(BaseModel):
     @field_validator("id", "name", "status", mode="before")
     @classmethod
     def _validate_string_fields(cls, v: Any) -> str:
-        """Validate string fields, default to 'Unknown' if missing."""
+        """Replace a missing text with ``Unknown``."""
         return "Unknown" if v in (None, "", []) else str(v)
 
     @model_validator(mode="after")
     def _collect_anomalies(self) -> Self:
-        """Collect anomalies for missing or invalid fields."""
+        """Add a note for each value that is missing or unreadable."""
         notes = [
             f"missing {field} in response"
             for field in ("id", "name")

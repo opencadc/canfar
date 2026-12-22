@@ -17,7 +17,7 @@ Kind: TypeAlias = Literal[
 - ``contributed``: a web application that another user made.
 - ``desktop-app``: a program inside a desktop, which only the desktop can start.
 
-All but ``headless`` are interactive: you use them in a browser.
+All but ``headless`` are interactive. You use them in a browser.
 """
 
 Pruneable: TypeAlias = Literal[
@@ -32,11 +32,11 @@ Status: TypeAlias = Literal[
 
 - ``Pending``: it waits for free resources, or gets ready to run.
 - ``Running``: it runs.
-- ``Terminating``: it is being stopped.
+- ``Terminating``: the Server is stopping it.
 - ``Completed``: it ended without an error.
 - ``Failed``: it ended with an error or at its time limit, or it could not start.
 - ``Succeeded`` and ``Error``: names that current Servers no longer report.
 
-A Session that is ``Completed`` or ``Failed`` stays that way until the Server forgets
+A Session that is ``Completed`` or ``Failed`` stays that way until the Server deletes
 it.
 """

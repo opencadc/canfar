@@ -86,7 +86,7 @@ default_servers: dict[str, Server] = {
 
 
 def _check_key(label: str, key: str) -> None:
-    """Reject a mapping key that environment variables or dotted paths cannot name."""
+    """Reject a key that environment variables or dotted paths cannot name."""
     pattern = "^[A-Za-z][A-Za-z0-9_-]*$"
     if not re.match(pattern, key):
         msg = f"Invalid {label} '{key}': must match {pattern}"
@@ -94,7 +94,7 @@ def _check_key(label: str, key: str) -> None:
 
 
 class ConsoleConfig(BaseModel):
-    """How the command line prints. Other names are kept, but not used."""
+    """How the command line prints. Other settings in this section have no effect."""
 
     model_config = ConfigDict(extra="allow", str_strip_whitespace=True)
 
@@ -112,17 +112,18 @@ class ConsoleConfig(BaseModel):
 
 
 class Configuration(BaseSettings):
-    """Saved logins, Servers and settings.
+    """Saved Authentication Records, Servers and settings.
 
     ``Configuration()`` reads the configuration file, and uses the defaults of a new
-    installation for what is missing. Environment variables win over the file:
-    ``CANFAR_CONSOLE__WIDTH`` sets ``console.width``. Arguments win over both.
+    installation for what is missing. An environment variable replaces a value of the
+    file. For example, ``CANFAR_CONSOLE__WIDTH`` replaces ``console.width``. An argument
+    replaces both.
 
-    Nothing is written until you call ``save()`` of ``editor``.
+    To save a change, call ``save()`` of ``editor``.
 
     Raises:
-        pydantic.ValidationError: A value is not allowed, or ``active`` names a login
-            or Server that is not saved.
+        pydantic.ValidationError: A value is not allowed, or ``active`` names an
+            Authentication Record or Server that does not exist.
         canfar.config.migration.ConfigResetRequiredError: The file is damaged, or comes
             from another version of CANFAR.
 
@@ -151,13 +152,17 @@ class Configuration(BaseSettings):
     # Pydantic deep-copies these mutable defaults for each instance.
     active: ActiveConfig = Field(
         default=default_active,
-        description="The login and the Server that new clients use. "
-        "A new installation uses `cadc` and `canfar`.",
+        description=(
+            "The Authentication Record and the Server that new clients use. A new "
+            "installation uses `cadc` and `canfar`."
+        ),
     )
     authentication: dict[str, AuthenticationCredential] = Field(
         default=default_authentication,
-        description="Saved logins, by Identity Provider. A new installation expects "
-        "the certificate for `cadc` in `~/.ssl/cadcproxy.pem`.",
+        description=(
+            "Saved Authentication Records, by Identity Provider. A new installation "
+            "expects the certificate for `cadc` in `~/.ssl/cadcproxy.pem`."
+        ),
     )
     servers: dict[str, Server] = Field(
         default=default_servers,
@@ -182,7 +187,7 @@ class Configuration(BaseSettings):
         dotenv_settings: PydanticBaseSettingsSource,  # noqa: ARG003
         file_secret_settings: PydanticBaseSettingsSource,
     ) -> tuple[PydanticBaseSettingsSource, ...]:
-        """Load the YAML file below init arguments and environment variables."""
+        """Use arguments before environment variables, and both before the file."""
         return (
             init_settings,
             _CanfarEnvSettingsSource(settings_cls),
@@ -198,7 +203,7 @@ class Configuration(BaseSettings):
             data: The configuration, as in the file.
 
         Returns:
-            The configuration. It is not saved.
+            The configuration. This does not save it.
 
         Raises:
             pydantic.ValidationError: A value is not allowed.
@@ -232,7 +237,7 @@ class Configuration(BaseSettings):
 
     @model_validator(mode="after")
     def _normalize_and_validate_servers(self) -> Configuration:
-        """Inject Server Names and validate Server and Storage Identifier keys."""
+        """Set each Server Name to its key, and reject repeated Storage Identifiers."""
         updated: dict[str, Server] = {}
         server_by_identifier: dict[str, str] = {}
         for name, server in self.servers.items():
@@ -253,7 +258,7 @@ class Configuration(BaseSettings):
     @model_validator(mode="before")
     @classmethod
     def _seed_credential_idps(cls, data: Any) -> Any:
-        """Seed required credential ``idp`` fields from dict keys before parsing."""
+        """Fill in a missing ``idp`` from the key, because each record needs one."""
         if isinstance(data, dict):
             authentication = data.get("authentication")
             if isinstance(authentication, dict):
@@ -264,7 +269,7 @@ class Configuration(BaseSettings):
 
     @model_validator(mode="after")
     def _inject_credential_idps(self) -> Configuration:
-        """Inject dict keys into each credential and validate IDP keys."""
+        """Set the ``idp`` of each record to its key, and check the key."""
         updated: dict[str, AuthenticationCredential] = {}
         for idp, credential in self.authentication.items():
             _check_key("IDP key", idp)
@@ -274,7 +279,7 @@ class Configuration(BaseSettings):
 
     @model_validator(mode="after")
     def _validate_active_references(self) -> Configuration:
-        """Validate active authentication and server exist in saved lists."""
+        """Check that every selected record and Server exists."""
         auth_idps = set(self.authentication)
         if self.active.authentication not in auth_idps:
             msg = (
@@ -307,7 +312,7 @@ class Configuration(BaseSettings):
 
     @property
     def editor(self) -> _ConfigurationEditor:
-        """Changes single settings, and saves them."""
+        """Editor that changes single settings and saves them."""
         return _ConfigurationEditor(self)
 
 
@@ -315,10 +320,11 @@ __all__ = ["CONFIG_PATH", "Configuration", "ConsoleConfig"]
 
 
 class _CanfarEnvSettingsSource(EnvSettingsSource):
-    """Ignore legacy ``CANFAR_ACTIVE`` and env values for ``registries``.
+    """Environment variables without ``CANFAR_REGISTRIES`` and an old ``CANFAR_ACTIVE``.
 
-    ``CANFAR_REGISTRY__*`` is read at launch by ``env_credential``. It is not a
-    settings field, so a save cannot copy it into the file.
+    Old releases used ``CANFAR_ACTIVE`` for a plain name. ``env_credential`` reads
+    ``CANFAR_REGISTRY__*`` at launch. It is not a settings field, so a save cannot copy
+    it into the file.
     """
 
     def get_field_value(
@@ -339,10 +345,10 @@ class _CanfarEnvSettingsSource(EnvSettingsSource):
 
 
 class _CheckedYamlConfigSettingsSource(YamlConfigSettingsSource):
-    """YAML settings source that upgrades an older written schema once.
+    """The configuration file, upgraded if an older version of CANFAR wrote it.
 
-    Only this source sees the file without environment or init overrides, so
-    an upgraded file is written here rather than in a model validator.
+    Only this class sees the file without environment variables and arguments. It
+    therefore writes the upgraded file, and a model validator does not.
     """
 
     def __init__(self, settings_cls: type[BaseSettings], *, yaml_file: Path) -> None:
@@ -350,7 +356,7 @@ class _CheckedYamlConfigSettingsSource(YamlConfigSettingsSource):
         super().__init__(settings_cls, yaml_file=yaml_file)
 
     def _read_file(self, file_path: Path | Traversable) -> dict[str, Any]:
-        """Read the file at the current schema version, rewriting an older one."""
+        """Read the file, and upgrade it on disk when its schema version is older."""
         try:
             data = super()._read_file(file_path)
         except yaml.YAMLError as err:

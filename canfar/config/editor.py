@@ -1,4 +1,4 @@
-"""Dotted-path editing helpers for configuration objects."""
+"""Read, change and save settings by their dotted path."""
 
 from __future__ import annotations
 
@@ -31,7 +31,7 @@ def _parse_dotted_path(path: str) -> list[str]:
 
 
 def get_value(config: Configuration, path: str) -> Any:
-    """Get a nested configuration value via dotted path."""
+    """Return the setting at a dotted path."""
     value: Any = config.model_dump(mode="json", exclude_none=False)
     for segment in _parse_dotted_path(path):
         if not isinstance(value, dict):
@@ -42,12 +42,12 @@ def get_value(config: Configuration, path: str) -> Any:
 
 
 def _validated_copy(config: Configuration, **updates: Any) -> Configuration:
-    """Validate a source-isolated copy of a complete Configuration."""
+    """Return a checked copy with ``updates``. This reads no file and no environment."""
     return config.from_document({**config.model_dump(mode="python"), **updates})
 
 
 def _updated_data(config: Configuration, path: str, value: Any) -> dict[str, Any]:
-    """Return serialized top-level data with one dotted-path value updated."""
+    """Return the configuration as a dictionary, with one setting changed."""
     *parents, leaf = _parse_dotted_path(path)
     data = config.model_dump(mode="python")
     cursor: Any = data
@@ -63,7 +63,7 @@ def _updated_data(config: Configuration, path: str, value: Any) -> dict[str, Any
 
 
 def _restore_secrets(config: Configuration, data: dict[str, Any]) -> None:
-    """Replace masked ``SecretStr`` placeholders with values for YAML persistence."""
+    """Replace the asterisks in ``data`` with the secrets, which the file needs."""
     for host, registry in config.registries.items():
         data["registries"][host]["secret"] = registry.secret.get_secret_value()
     for idp, credential in config.authentication.items():
@@ -80,7 +80,7 @@ def _restore_secrets(config: Configuration, data: dict[str, Any]) -> None:
 
 
 def _save_config(config: Configuration) -> None:
-    """Atomically save a validated Configuration to YAML."""
+    """Write the configuration to a temporary file, and move it over the old one."""
     # Resolved at call time so tests can isolate the configuration path.
     from canfar.models.config import CONFIG_PATH  # noqa: PLC0415
 
@@ -114,7 +114,7 @@ def _save_config(config: Configuration) -> None:
 
 @dataclass(slots=True)
 class ConfigurationEditor:
-    """Reads and changes single settings of a configuration, and saves them.
+    """Editor that reads and changes single settings, and saves them.
 
     You get one as ``Configuration().editor``. Name a setting by its path, with dots
     between the parts.
@@ -131,7 +131,7 @@ class ConfigurationEditor:
     _config: Configuration
 
     def _set_top_level(self, **updates: Any) -> Configuration:
-        """Validate and install one complete top-level configuration update."""
+        """Check the updates together, and then change this configuration."""
         updated = _validated_copy(self._config, **updates)
         self._config.__dict__ = updated.__dict__.copy()
         self._config.__pydantic_fields_set__ = updated.__pydantic_fields_set__.copy()
@@ -144,7 +144,8 @@ class ConfigurationEditor:
             key: Path of the setting, such as ``"active.server"``.
 
         Returns:
-            The value, or a dictionary when ``key`` names a group. Secrets are masked.
+            The value, or a dictionary when ``key`` names a group. Asterisks replace
+                secrets.
 
         Raises:
             KeyError: There is no such setting.
@@ -170,11 +171,11 @@ class ConfigurationEditor:
         return self._set_top_level(**_updated_data(self._config, key, value))
 
     def save(self) -> None:
-        """Write this configuration to the file, all of it or nothing.
+        """Write this configuration to the file.
 
-        Settings from environment variables are written too.
+        This also saves settings that come from environment variables.
 
         Raises:
-            OSError: The file cannot be written. The old one is unchanged.
+            OSError: Writing the file failed. The old file stays as it was.
         """
         _save_config(self._config)

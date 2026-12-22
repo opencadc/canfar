@@ -68,9 +68,9 @@ def chunk(
 ) -> Iterator[T]:
     """Yield one block of neighbouring items, a different one for each replica.
 
-    All blocks have the same size, and the last replica also gets what is left over.
-    With fewer items than replicas, the first replicas get one item each and the
-    others get none. The whole iterable is read into memory first.
+    All blocks have the same size, and the last replica also gets the rest. With fewer
+    items than replicas, the first replicas get one item each and the others get none.
+    This reads the whole iterable into memory first.
 
     Args:
         iterable: The items to share. Every replica must see them in the same order.

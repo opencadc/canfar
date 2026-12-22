@@ -1,4 +1,4 @@
-"""CANFAR Overview."""
+"""Check whether a Science Platform Server is available."""
 
 from __future__ import annotations
 
@@ -20,7 +20,7 @@ class Overview(HTTPClient):
     """
 
     def _get_base_url(self) -> URL:
-        """Return the Server's address without its API version."""
+        """Return the address of the Server without its API version."""
         return URL(re.sub(r"/v[\d.]+/?$", "", str(super()._get_base_url())))
 
     def availability(self) -> bool:

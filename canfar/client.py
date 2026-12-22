@@ -1,4 +1,4 @@
-"""HTTP Client Composition for CANFAR Science Platform."""
+"""The HTTP client that all CANFAR clients share."""
 
 from __future__ import annotations
 
@@ -50,12 +50,12 @@ log = logging.getLogger(__name__)
 
 
 def _has_runtime_token(token: SecretStr | None) -> bool:
-    """Return whether a runtime token contains a non-empty value."""
+    """Return whether ``token`` holds a non-empty text."""
     return token is not None and bool(token.get_secret_value())
 
 
 class _UnclosableTransport(BaseTransport):
-    """Wrap a caller-owned synchronous transport so client close is a no-op."""
+    """Transport of the caller, which stays open when a sync client closes."""
 
     def __init__(self, transport: BaseTransport) -> None:
         self._transport = transport
@@ -64,11 +64,11 @@ class _UnclosableTransport(BaseTransport):
         return self._transport.handle_request(request)
 
     def close(self) -> None:
-        """Preserve caller ownership; do not close the underlying transport."""
+        """Do nothing, because the caller owns the transport."""
 
 
 class _UnclosableAsyncTransport(AsyncBaseTransport):
-    """Wrap a caller-owned asynchronous transport so client aclose is a no-op."""
+    """Transport of the caller, which stays open when an async client closes."""
 
     def __init__(self, transport: AsyncBaseTransport) -> None:
         self._transport = transport
@@ -77,11 +77,11 @@ class _UnclosableAsyncTransport(AsyncBaseTransport):
         return await self._transport.handle_async_request(request)
 
     async def aclose(self) -> None:
-        """Preserve caller ownership; do not close the underlying transport."""
+        """Do nothing, because the caller owns the transport."""
 
 
 class HTTPClient(BaseSettings):
-    """Connection to one Science Platform Server, shared by all CANFAR clients.
+    """Base of all CANFAR clients, with the connection to one Science Platform Server.
 
     ``Session``, ``AsyncSession``, ``Images``, ``Context`` and ``Overview``
     inherit everything below. Use ``HTTPClient`` itself for an address of the
@@ -89,8 +89,8 @@ class HTTPClient(BaseSettings):
 
     Each field in the table is a keyword argument. It can also come from an
     environment variable, which is ``CANFAR_`` and the name in capitals, such as
-    ``CANFAR_TIMEOUT``. The argument wins. A name that is not in the table is
-    ignored without an error.
+    ``CANFAR_TIMEOUT``. If you set both, the client uses the argument. It ignores
+    a name that is not in the table, without an error.
 
     The client uses the first credential that it finds:
 
@@ -99,9 +99,9 @@ class HTTPClient(BaseSettings):
     3. The saved Authentication Record that ``authentication_idp`` names.
     4. The active Authentication Record, which ``canfar auth show`` prints.
 
-    Connections open with the first request. A ``with`` block closes those of
-    ``client``, and ``async with`` those of ``asynclient``. Closing a client does
-    not end any Session.
+    The client connects with the first request. A ``with`` block closes the
+    connections of ``client``, and ``async with`` closes those of ``asynclient``.
+    Closing a client does not end any Session.
 
     Examples:
         >>> from canfar.client import HTTPClient
@@ -124,9 +124,9 @@ class HTTPClient(BaseSettings):
         None,
         title="Runtime Authentication Token",
         description=(
-            "Bearer token to use instead of a saved Authentication Record. "
-            "It needs `url`, and wins over `certificate`. An empty text counts as "
-            "no token, so the saved record is used."
+            "Bearer token to use instead of a saved Authentication Record. It needs "
+            "`url`. If you also set `certificate`, the client uses the token. An empty "
+            "text counts as no token, so the client uses the saved record."
         ),
         examples=["your-bearer-token-here"],
         exclude=True,
@@ -135,8 +135,8 @@ class HTTPClient(BaseSettings):
         None,
         title="Runtime X.509 Certificate",
         description=(
-            "PEM file with an X.509 certificate and its key, to use instead of a "
-            "saved Authentication Record. It needs `url`."
+            "PEM file with an X.509 certificate and its key, to use instead of a saved "
+            "Authentication Record. It needs `url`."
         ),
         examples=[Path.home() / ".ssl" / "cadcproxy.pem"],
     )
@@ -153,10 +153,10 @@ class HTTPClient(BaseSettings):
         default=None,
         title="Transient Authentication IDP",
         description=(
-            "Identity Provider whose saved Authentication Record this client "
-            "uses, such as `cadc`. `None` uses the active one. If nothing is saved "
-            "for this name, requests carry no credential, and the Server refuses most "
-            "of them (HTTP status 401)."
+            "Identity Provider whose saved Authentication Record this client uses, "
+            "such as `cadc`. `None` uses the active one. If it has no record, the "
+            "client sends no credential, and the Server refuses most requests with "
+            "HTTP status 401."
         ),
         exclude=True,
     )
@@ -164,9 +164,9 @@ class HTTPClient(BaseSettings):
         30,
         title="HTTP Timeout",
         description=(
-            "Seconds that a request waits for the Server to connect, take or send "
-            "data. It is not a limit for the whole request. Async requests wait "
-            "for a free connection as long as it takes."
+            "Seconds that a request waits while the Server connects, takes data or "
+            "sends data. The whole request can take longer. An async request waits for "
+            "a free connection without a limit."
         ),
         gt=0,
         le=300,
@@ -175,8 +175,8 @@ class HTTPClient(BaseSettings):
         32,
         title="HTTP Concurrency",
         description=(
-            "Most connections that `asynclient` opens at the same time. `client` "
-            "ignores it, and so does your own `transport`."
+            "Largest number of connections that `asynclient` opens at the same time. "
+            "`client` ignores it, and so does your own `transport`."
         ),
         ge=1,
         le=128,
@@ -223,15 +223,15 @@ class HTTPClient(BaseSettings):
 
         Raises:
             pydantic.ValidationError: A value is out of range, ``token`` or
-                ``certificate`` comes without ``url``, or ``certificate`` is not
-                a certificate. Or a value in your configuration file is wrong.
+                ``certificate`` comes without ``url``, ``certificate`` is not a
+                certificate, or a value in your configuration file is wrong.
             FileNotFoundError: The ``certificate`` file does not exist.
             PermissionError: You may not read ``certificate``, or your configuration
                 file.
             canfar.config.migration.ConfigResetRequiredError: Your configuration file
                 is damaged, or comes from another version of CANFAR.
-            ValueError: ``transport`` comes without ``token``, and the credential
-                is an X.509 certificate, whether you pass it or it is saved.
+            ValueError: The client would use an X.509 certificate, which does not work
+                with ``transport``. Pass a ``token`` instead.
         """
         # A constructor argument, not a field, so no settings source can supply it.
         super().__init__(**values)
@@ -253,13 +253,14 @@ class HTTPClient(BaseSettings):
         """The ``httpx2.Client`` for synchronous requests, opened on first use.
 
         It adds the address of the Server, your credential and ``timeout``, so
-        pass relative addresses such as ``"session"``. A login that has expired
-        raises a [login error][login-errors] with the first request.
+        pass relative addresses such as ``"session"``. If the saved credential has
+        expired and the client cannot renew it, the first request raises a
+        [login error][login-errors].
 
         Raises:
             canfar.server.ServerSelectorError: No Server is selected.
             canfar.exceptions.context.AuthRequiredError: The saved certificate does
-                not exist, or the saved token can no longer be renewed.
+                not exist, or the client can no longer renew the saved token.
             canfar.exceptions.context.AuthContextError: The saved certificate is
                 damaged, or you may not read it.
             TypeError: ``transport`` is not an ``httpx2.BaseTransport``.
@@ -274,13 +275,14 @@ class HTTPClient(BaseSettings):
         """The ``httpx2.AsyncClient`` for ``await``, opened on first use.
 
         It adds the address of the Server, your credential and ``timeout``, so
-        pass relative addresses such as ``"session"``. A login that has expired
-        raises a [login error][login-errors] with the first request.
+        pass relative addresses such as ``"session"``. If the saved credential has
+        expired and the client cannot renew it, the first request raises a
+        [login error][login-errors].
 
         Raises:
             canfar.server.ServerSelectorError: No Server is selected.
             canfar.exceptions.context.AuthRequiredError: The saved certificate does
-                not exist, or the saved token can no longer be renewed.
+                not exist, or the client can no longer renew the saved token.
             canfar.exceptions.context.AuthContextError: The saved certificate is
                 damaged, or you may not read it.
             TypeError: ``transport`` is not an ``httpx2.AsyncBaseTransport``.
@@ -299,8 +301,8 @@ class HTTPClient(BaseSettings):
     def authentication_record(self) -> AuthenticationCredential | None:
         """The saved Authentication Record that this client selects, or ``None``.
 
-        It is ``None`` when nothing is saved for the Identity Provider, or when
-        its certificate has no path. ``token`` and ``certificate`` do not change it.
+        It is ``None`` when the Identity Provider has no record, or when the record
+        names no certificate file. ``token`` and ``certificate`` do not change it.
         """
         idp = self.authentication_idp
         if idp is None:
@@ -312,7 +314,7 @@ class HTTPClient(BaseSettings):
 
     @model_validator(mode="after")
     def _validate(self) -> Self:
-        """Settle which runtime credential is used, and check that it can be."""
+        """Check the settings, and drop ``certificate`` when there is a token."""
         if _has_runtime_token(self.token) and self.certificate is not None:
             log.warning("Both runtime token and certificate values provided.")
             log.warning("Runtime token takes precedence over certificate.")
@@ -330,14 +332,14 @@ class HTTPClient(BaseSettings):
         return self
 
     def _uses_x509(self) -> bool:
-        """Return whether requests would authenticate with a client certificate."""
+        """Return whether requests would use an X.509 certificate."""
         return self.certificate is not None or (
             not _has_runtime_token(self.token)
             and isinstance(self.authentication_record, X509Credential)
         )
 
     def _client_options(self, *, asynchronous: bool) -> dict[str, Any]:
-        """Return the keyword arguments for a sync or async HTTPX2 client."""
+        """Return the keyword arguments for the sync or async HTTPX2 client."""
         credential = self._resolved_authentication_record()
         options: dict[str, Any] = {
             # Queued bulk requests wait for a connection without timing out locally.
@@ -365,7 +367,7 @@ class HTTPClient(BaseSettings):
         return options
 
     def _resolved_authentication_record(self) -> AuthenticationCredential | None:
-        """Resolve saved Authentication Record once for client construction."""
+        """Return the saved record in use. Raise for a token that it cannot renew."""
         if self.uses_runtime_credentials:
             return None
         credential = self.authentication_record
@@ -381,7 +383,11 @@ class HTTPClient(BaseSettings):
         return credential
 
     async def _refresh_oidc(self) -> OIDCCredential | None:
-        """Resolve and refresh the canonical saved OIDC record under one lock."""
+        """Return the saved OIDC record, and refresh it if its token has expired.
+
+        Only one request at a time runs this, so concurrent requests share one
+        refresh.
+        """
         async with self._refresh_lock:
             credential, parameters = auth._refresh(self)  # noqa: SLF001
             if credential is None or parameters is None:
@@ -405,12 +411,12 @@ class HTTPClient(BaseSettings):
     ) -> Self:
         """Create a client for one Identity Provider and one Server.
 
-        A credential that is ``None`` is left out rather than passed on, so that
-        ``CANFAR_TOKEN`` and ``CANFAR_CERTIFICATE`` still apply.
+        If you do not pass ``token`` and ``certificate``, the client still reads
+        ``CANFAR_TOKEN`` and ``CANFAR_CERTIFICATE``.
 
         Args:
             config: Saved Authentication Records and Servers.
-            authentication_idp: Identity Provider whose saved record is used.
+            authentication_idp: Identity Provider whose saved record the client uses.
             url: Address of the Server with its API version.
             token: Bearer token to use instead of the saved record.
             certificate: PEM file to use instead of the saved record.
@@ -432,7 +438,7 @@ class HTTPClient(BaseSettings):
         )
 
     async def _materialize_credentials(self) -> RuntimeCredential:
-        """Return one literal token or validated certificate path."""
+        """Return a token or a certificate path that is ready to use."""
         if _has_runtime_token(self.token):
             assert self.token is not None
             return RuntimeCredential(token=self.token.get_secret_value())
@@ -451,7 +457,7 @@ class HTTPClient(BaseSettings):
         return RuntimeCredential(token=credential.token.access.get_secret_value())
 
     def _get_base_url(self) -> URL:
-        """Return the runtime URL, or else the active Server's versioned URL."""
+        """Return ``url``, or else the address and version of the active Server."""
         if self.url:
             return URL(str(self.url))
         name = self.config.active.server
@@ -471,7 +477,7 @@ class HTTPClient(BaseSettings):
     def _unclosable_transport(
         self, asynchronous: bool
     ) -> BaseTransport | AsyncBaseTransport:
-        """Wrap the caller's transport after checking that it fits the client."""
+        """Wrap ``transport`` after checking that it fits the client."""
         if asynchronous and isinstance(self.transport, AsyncBaseTransport):
             return _UnclosableAsyncTransport(self.transport)
         if not asynchronous and isinstance(self.transport, BaseTransport):
@@ -485,7 +491,7 @@ class HTTPClient(BaseSettings):
         raise TypeError(msg)
 
     def _saved_ssl_context(self, credential: X509Credential) -> ssl.SSLContext:
-        """Load a saved certificate, naming its IDP when it cannot be used."""
+        """Load a saved certificate, or raise an error that names its IDP."""
         assert credential.path is not None
         try:
             x509.valid(credential.path)
@@ -500,7 +506,7 @@ class HTTPClient(BaseSettings):
     def _event_hooks(
         self, asynchronous: bool, credential: AuthenticationCredential | None
     ) -> dict[str, list[Any]]:
-        """Build native HTTPX2 hooks from the shared transport policy."""
+        """Return the hooks for token refresh, expiry, logging and HTTP errors."""
         request: list[Any] = []
         if isinstance(credential, OIDCCredential):
             request.append(auth.arefresh(self) if asynchronous else auth.refresh(self))
@@ -513,7 +519,7 @@ class HTTPClient(BaseSettings):
         return {"request": request, "response": response}
 
     def _get_ssl_context(self, source: Path) -> ssl.SSLContext:
-        """Return a TLS 1.2+ context presenting the certificate at ``source``."""
+        """Return a context for TLS 1.2 or later with the certificate at ``source``."""
         ctx = ssl.create_default_context(ssl.Purpose.SERVER_AUTH)
         ctx.minimum_version = ssl.TLSVersion.TLSv1_2
         ctx.load_cert_chain(certfile=source.as_posix())
@@ -522,7 +528,7 @@ class HTTPClient(BaseSettings):
     def _http_headers(
         self, credential: AuthenticationCredential | None
     ) -> dict[str, str]:
-        """Return the client headers for the credential that is in effect."""
+        """Return the headers of every request, with the credential in use."""
         headers: dict[str, str] = {
             "Content-Type": "application/x-www-form-urlencoded",
             "Accept": "application/json",
@@ -546,7 +552,7 @@ class HTTPClient(BaseSettings):
         return headers
 
     def __enter__(self) -> Self:
-        """Sync context manager entry."""
+        """Return this client."""
         return self
 
     def __exit__(
@@ -555,17 +561,17 @@ class HTTPClient(BaseSettings):
         exc_val: BaseException | None,
         exc_tb: TracebackType | None,
     ) -> None:
-        """Sync context manager exit."""
+        """Close ``client``."""
         self._close()
 
     def _close(self) -> None:
-        """Close sync client."""
+        """Close ``client`` if it is open."""
         client, self._client = self._client, None
         if client is not None:
             client.close()
 
     async def __aenter__(self) -> Self:
-        """Async context manager entry."""
+        """Return this client."""
         return self
 
     async def __aexit__(
@@ -574,11 +580,11 @@ class HTTPClient(BaseSettings):
         exc_val: BaseException | None,
         exc_tb: TracebackType | None,
     ) -> None:
-        """Async context manager exit."""
+        """Close ``asynclient``."""
         await self._aclose()
 
     async def _aclose(self) -> None:
-        """Close async client."""
+        """Close ``asynclient`` if it is open."""
         client, self._asynclient = self._asynclient, None
         if client is not None:
             await client.aclose()

@@ -1,8 +1,8 @@
 """Find Science Platform Servers, and choose the one that new clients use.
 
 A Server belongs to one Identity Provider. It has a Server Name, such as ``canfar``,
-and an IVOA URI, such as ``ivo://cadc.nrc.ca/skaha``: its name in the registry of the
-International Virtual Observatory Alliance (IVOA). For everyday use,
+and an IVOA URI, such as ``ivo://cadc.nrc.ca/skaha``. The URI is its name in the
+registry of the International Virtual Observatory Alliance (IVOA). For everyday use,
 [`list_servers`][canfar.server.list_servers] and [`use`][canfar.server.use] are enough.
 
 [`discover`][canfar.server.discover], [`activate`][canfar.server.activate] and
@@ -76,9 +76,9 @@ class ServerActivation(BaseModel):
     server: Server = Field(description="The Server that is active now.")
     reason: Literal["active", "remembered", "single", "selected"] = Field(
         description=(
-            "`active`: it was active already. `remembered`: you used it last with "
-            "this Identity Provider. `single`: there is no other. `selected`: you "
-            "named it."
+            "Why this Server is active. `active` means that it was active before, and "
+            "`remembered` that you used it last with this Identity Provider. `single` "
+            "means that there is no other one, and `selected` that you named it."
         )
     )
 
@@ -91,12 +91,13 @@ def activate(
     dev: bool = False,
     timeout: int = 2,
 ) -> ServerActivation:
-    """Make a login and one of its Servers active together, and save that.
+    """Make an Identity Provider and one of its Servers active, and save that.
 
-    Without ``selector``, this takes the active Server if it belongs to ``idp``, or
-    else the one you last used with ``idp``, or else the only one there is. The Server
-    is asked for its version and limits before anything is saved, except when it was
-    active already.
+    Without ``selector``, this takes the active Server if it belongs to ``idp``, or else
+    the one that you last used with ``idp``, or else the only one.
+
+    This asks the Server for its version and limits before it saves anything. It does
+    not ask when it keeps the active Server because ``selector`` is ``None``.
 
     Args:
         idp: Identity Provider, ``"cadc"`` or ``"srcnet"``.
@@ -107,7 +108,7 @@ def activate(
         timeout: Seconds that each request may wait for the Server.
 
     Returns:
-        The Server that is active now, and why it was chosen.
+        The Server that is active now, and the reason for this choice.
 
     Raises:
         canfar.server.ServerSelectionRequiredError: ``selector`` is ``None``, and
@@ -174,7 +175,7 @@ def activate_authentication(
     *,
     config: Configuration | None = None,
 ) -> None:
-    """Make a saved login active, with the Server that you last used with it.
+    """Make an Authentication Record and its last used Server active.
 
     [`canfar.authentication.use`][canfar.authentication.use] does the same, but raises
     an ``AuthenticationError`` that tells what to do.
@@ -185,7 +186,7 @@ def activate_authentication(
             file.
 
     Raises:
-        KeyError: No login is saved for ``idp``.
+        KeyError: There is no Authentication Record for ``idp``.
     """
     target_config = config or Configuration()
     if idp not in target_config.authentication:
@@ -228,8 +229,8 @@ def list_servers(
         One [`Server`][canfar.models.http.Server] for each, or an empty list.
 
     Raises:
-        canfar.server.ServerDiscoveryError: No Servers are saved, and none could be
-            discovered.
+        canfar.server.ServerDiscoveryError: No Servers are saved, and the discovery
+            failed or found none.
 
     Examples:
         >>> from canfar import server
@@ -246,9 +247,9 @@ def list_servers(
 def use(selector: str, *, dev: bool = False, timeout: int = 2) -> None:
     """Make one Server of the active Identity Provider the active one.
 
-    The Server is asked for its version and limits, and saved with them. If it is not
-    known yet, one discovery looks for it. When this raises, the selection stays as
-    it was.
+    This asks the Server for its version and limits, and saves them. If no saved Server
+    matches, it runs one discovery first. When it raises an error, the selection stays
+    as it was.
 
     Args:
         selector: Server Name, such as ``"canfar"``, or IVOA URI.
@@ -257,7 +258,7 @@ def use(selector: str, *, dev: bool = False, timeout: int = 2) -> None:
 
     Raises:
         canfar.server.ServerSelectorError: No Server matches ``selector``.
-        canfar.server.ServerDiscoveryError: No known Server matches, and the
+        canfar.server.ServerDiscoveryError: No saved Server matches, and the
             discovery failed.
         canfar.server.ServerFetchError: The Server did not answer as expected.
 
@@ -271,12 +272,12 @@ def use(selector: str, *, dev: bool = False, timeout: int = 2) -> None:
 
 
 def _servers_for_idp(config: Configuration, idp: str) -> list[Server]:
-    """Return saved servers belonging to ``idp``."""
+    """Return the saved Servers of ``idp``."""
     return [server for server in config.servers.values() if server.idp == idp]
 
 
 def _active_server_for_idp(config: Configuration, idp: str) -> Server | None:
-    """Return the active server when it belongs to ``idp``."""
+    """Return the active Server if it belongs to ``idp``."""
     server = config.servers.get(config.active.server or "")
     return server if server is not None and server.idp == idp else None
 
@@ -286,7 +287,7 @@ def _remembered_server_for_idp(
     idp: str,
     servers: list[Server],
 ) -> Server | None:
-    """Return the server last selected for ``idp`` when ``servers`` still lists it."""
+    """Return the Server last used with ``idp`` if ``servers`` still lists it."""
     name = _server_selection_history(config).get(idp)
     remembered = config.servers.get(name or "")
     if remembered is None or remembered.idp != idp:
@@ -295,7 +296,7 @@ def _remembered_server_for_idp(
 
 
 def _server_selection_history(config: Configuration) -> dict[str, str]:
-    """Return remembered Server Selections seeded by the active pair."""
+    """Return the Server Name last used with each Identity Provider."""
     selections = dict(config.active.servers)
     active_idp = config.active.authentication
     active_server = _active_server_for_idp(config, active_idp)
@@ -309,7 +310,7 @@ def _store_active_selection(
     idp: str,
     server: Server,
 ) -> None:
-    """Store a Server Selection and its history through the editor boundary."""
+    """Make ``server`` active for ``idp``, and remember it. This saves no file."""
     if server.name is None:
         msg = "Server name is required for active selection."
         raise ValueError(msg)
@@ -336,7 +337,7 @@ def _resolve_selector(
     selector: str,
     idp: str,
 ) -> Server | None:
-    """Return the saved server for ``idp`` with this name, or else this IVOA URI."""
+    """Return the saved Server of ``idp`` with this name, or else this IVOA URI."""
     servers = _servers_for_idp(config, idp)
     by_name = [server for server in servers if server.name == selector]
     by_uri = [

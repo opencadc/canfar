@@ -5,17 +5,17 @@ what to do about them. `canfar` commands show the same problems as text.
 
 ## Login errors
 
-A client reads your saved login for its first request, or when you first use its
-[`client`][canfar.client.HTTPClient.client] or
-[`asynclient`][canfar.client.HTTPClient.asynclient]. When it cannot use the login, it
+When you log in, CANFAR saves an Authentication Record. A client reads it for its first
+request, or when you first use its [`client`][canfar.client.HTTPClient.client] or
+[`asynclient`][canfar.client.HTTPClient.asynclient]. When it cannot use the record, it
 sends nothing and raises one of these errors:
 
 | Error | What it means | What to do |
 | --- | --- | --- |
-| [`AuthRequiredError`][canfar.exceptions.context.AuthRequiredError] | The saved certificate does not exist, as on a new installation. Or the saved token can no longer be renewed. | Log in. |
+| [`AuthRequiredError`][canfar.exceptions.context.AuthRequiredError] | The saved certificate does not exist, as on a new installation. Or the client can no longer renew the saved token. | Log in. |
 | [`AuthExpiredError`][canfar.exceptions.context.AuthExpiredError] | The saved certificate has expired. | Log in again. |
 | [`AuthContextError`][canfar.exceptions.context.AuthContextError] | The certificate file is damaged, or you may not read it. | Log in again, or correct the file. |
-| [`canfar.hooks.httpx.auth.AuthenticationError`][] | The Identity Provider did not answer when the token had to be renewed. | Try again later. |
+| [`canfar.hooks.httpx.auth.AuthenticationError`][] | The client could not renew the saved token, for example because the Identity Provider did not answer. | Try again later. |
 | [`ServerSelectorError`][canfar.server.ServerSelectorError] | No Server is selected. | Select one with [`canfar.server.use`][]. |
 
 To log in, run `canfar login cadc` or `canfar login srcnet` in a terminal, or call
@@ -65,7 +65,7 @@ These are the usual statuses:
 | 400 | The Server does not offer what you ask for, such as this image or this much memory. Or you have too many Sessions. |
 | 401 | It does not accept your token or certificate, or got none. |
 | 403 | Your account may not use it. |
-| 404 | It does not know this Session, or has forgotten it. Only `logs` returns an empty text instead, and `destroy` reports `True`. |
+| 404 | It does not know this Session, or has deleted it. Only `logs` returns an empty text instead, and `destroy` reports `True`. |
 | 500 and above | It has a problem itself. Try again later. |
 
 A reply that is not JSON, such as the maintenance page of a proxy, raises

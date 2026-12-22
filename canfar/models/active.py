@@ -1,4 +1,4 @@
-"""The login and the Server that are selected now."""
+"""The Authentication Record and the Server that are active."""
 
 from __future__ import annotations
 
@@ -6,16 +6,18 @@ from pydantic import BaseModel, ConfigDict, Field
 
 
 class ActiveConfig(BaseModel):
-    """The login and the Server that new clients use."""
+    """The Authentication Record and the Server that new clients use."""
 
     model_config = ConfigDict(str_strip_whitespace=True)
 
     authentication: str = Field(
-        description="Identity Provider of the active login, such as `cadc`.",
+        description=(
+            "Identity Provider of the active Authentication Record, such as `cadc`."
+        ),
     )
     server: str | None = Field(
         default=None,
-        description="Server Name of the active Server. `None` when none is selected.",
+        description="Server Name of the active Server. `None` when none is active.",
     )
     servers: dict[str, str] = Field(
         default_factory=dict,

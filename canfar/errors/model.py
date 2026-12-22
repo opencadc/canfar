@@ -1,4 +1,4 @@
-"""Structured error model for machine-readable CLI failures."""
+"""Details of an error, for programs."""
 
 from __future__ import annotations
 
@@ -19,8 +19,8 @@ class StructuredError(BaseModel):
 
 
 class LoggingEnvironmentError(StructuredError):
-    """Structured failure for an invalid CANFAR logging environment value."""
+    """A logging environment variable has an invalid value."""
 
-    env_var: str = Field(description="Invalid environment variable name.")
-    provided_value: str = Field(description="Rejected environment value.")
-    expected: list[str] = Field(description="Accepted logging-level values.")
+    env_var: str = Field(description="Name of the environment variable.")
+    provided_value: str = Field(description="Value that it has.")
+    expected: list[str] = Field(description="Values that it accepts.")

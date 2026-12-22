@@ -1,4 +1,4 @@
-"""Private registry, transport, and VOSI implementation for Server discovery."""
+"""Find the Servers of an Identity Provider, and ask each of them for its details."""
 
 from __future__ import annotations
 
@@ -40,15 +40,15 @@ _REQUEST_ERRORS = (
     ParseError,
     DefusedXmlException,
 )
-"""Expected failures of one inspection request; anything else is a defect."""
+"""Errors that a request to a Server can raise. Any other error is a bug."""
 
 
 class ServerDiscoveryError(RuntimeError):
-    """No Server was found for an Identity Provider.
+    """The discovery found no Server for an Identity Provider.
 
     Attributes:
-        code (str): ``"server.none_available"`` when no Server answered, or
-            ``"server.discovery_failed"`` when the registry could not be read.
+        code (str): ``"server.none_available"`` when there is no Server that
+            answers, or ``"server.discovery_failed"`` when no registry answered.
     """
 
     def __init__(
@@ -62,7 +62,7 @@ class ServerDiscoveryError(RuntimeError):
 
 
 class ServerFetchError(RuntimeError):
-    """A Server could not be reached, or did not describe itself as expected.
+    """A Server did not answer, or its answer was not as expected.
 
     Attributes:
         code (str): Always ``"transport.failure"``.
@@ -75,11 +75,11 @@ def _merge_storage(
     known: dict[str, VOSpaceService],
     found: dict[str, VOSpaceService],
 ) -> dict[str, VOSpaceService]:
-    """Merge discovered VOSpace Services into known ones, keyed by IVOA URI.
+    """Add the found VOSpace Services to the known ones.
 
-    Discovery names a new Service after its Server Name, so an existing Service
-    configured under its registry leaf (``arc``) is refreshed in place instead
-    of being duplicated under the Server Name on every rediscovery.
+    Discovery names a Service after its Server. A known Service with the same IVOA URI
+    keeps its own name, such as ``arc``, so that discovery does not add it a second
+    time.
     """
     merged = dict(known)
     names = {str(service.uri): name for name, service in known.items()}
@@ -96,10 +96,9 @@ async def _discover_for_idp(
     timeout: int = 2,
     on_probe: Callable[[ServerProbe], None] | None = None,
 ) -> list[Server]:
-    """Discover active servers for a single Identity Provider.
+    """Return the Servers of one Identity Provider that answer.
 
-    Every endpoint is checked and inspected on its own, so one slow endpoint
-    does not hold back the others.
+    This checks all Servers at the same time, so a slow one does not delay the others.
     """
 
     def report(probe: ServerProbe) -> None:
@@ -174,7 +173,7 @@ def _probe(
     status: ProbeStatus,
     detail: str | None = None,
 ) -> ServerProbe:
-    """Describe one endpoint's discovery outcome, naming it like its Server."""
+    """Return the probe of one endpoint, with the name that its Server gets."""
     try:
         name = endpoint.name or _host_slug(AnyUrl(endpoint.uri)) or endpoint.uri
     except ValidationError:
@@ -185,7 +184,7 @@ def _probe(
 
 
 def _failed_probe(endpoint: RegistryResource) -> ServerProbe:
-    """Describe an endpoint whose reachability check did not return HTTP 200."""
+    """Return the probe of an endpoint that did not answer with HTTP status 200."""
     if endpoint.status is not None:
         return _probe(endpoint, "error", f"HTTP {endpoint.status} from {endpoint.url}")
     if endpoint.failure == "timeout":
@@ -194,21 +193,21 @@ def _failed_probe(endpoint: RegistryResource) -> ServerProbe:
 
 
 def _probe_status(error: BaseException | None) -> ProbeStatus:
-    """Classify why a Server's session capabilities could not be read."""
+    """Return the probe status for an error in reading the capabilities."""
     if isinstance(error, TimeoutException):
         return "timeout"
     return "unreachable" if isinstance(error, TransportError) else "error"
 
 
 def _host_slug(uri: AnyUrl) -> str | None:
-    """Return a Server Name slug derived from a URI host (dots -> hyphens)."""
+    """Return a Server Name made from the host of ``uri``, with hyphens for dots."""
     return uri.host.replace(".", "-") if uri.host is not None else None
 
 
 def _storage_resource(
     server: Server, idp: str, *, dev: bool, timeout: int
 ) -> RegistryResource | None:
-    """Return the saved primary VOSpace Service, or else fresh registry evidence."""
+    """Return the saved storage of the Server, or else its record in the registry."""
     service = server.storage.get(server.name) if server.name is not None else None
     if service is not None:
         return RegistryResource(
@@ -230,7 +229,7 @@ def _storage_resource(
 
 
 def _registry_resource_to_server(endpoint: RegistryResource, idp: str) -> Server:
-    """Convert registry endpoint identity without performing capability I/O."""
+    """Return a Server with what its registry record says, without a request."""
     uri = AnyUrl(endpoint.uri)
     return Server(
         idp=idp,
@@ -250,11 +249,11 @@ def _discovered_to_server(
     timeout: int = 2,
     storage_resource: RegistryResource | None = None,
 ) -> tuple[Server, ServerProbe]:
-    """Inspect one reachable registry endpoint, and return its Server and outcome.
+    """Ask one Server for its details, and return it with its final probe.
 
-    Storage and resource failures keep the Server usable. A session
-    capabilities failure keeps registry metadata only and classifies the
-    endpoint as timed out, unreachable, or in error.
+    When the request for the storage or the limits fails, you can still use the Server.
+    When the request for the capabilities fails, the Server has no version and no
+    Authentication Modes, and the probe tells why.
     """
     access: dict[str, Any] = {
         "config": config or Configuration(),
@@ -289,19 +288,19 @@ def enrich(
 ) -> Server:
     """Ask one Server for its version and its ways to log in.
 
-    Nothing is saved. [`use`][canfar.server.use] and
-    [`activate`][canfar.server.activate] call this for you.
+    This saves nothing. [`use`][canfar.server.use] and
+    [`activate`][canfar.server.activate] call it for you.
 
     Args:
         server: The Server to ask. It needs a ``url``.
-        config: Saved logins to use for the request. ``None`` reads your
+        config: Saved Authentication Records for the request. ``None`` reads your
             configuration file.
-        authentication_idp: Identity Provider whose login is used. ``None`` uses the
-            one of the Server, or else the active one.
-        token: Bearer token to use instead of a saved login.
-        certificate: PEM file to use instead of a saved login.
-        strict: ``False`` returns what is known already when the Server cannot be
-            asked or does not answer as expected.
+        authentication_idp: Identity Provider whose record the request uses. ``None``
+            uses the one of the Server, or else the active one.
+        token: Bearer token to use instead of a saved record.
+        certificate: PEM file to use instead of a saved record.
+        strict: ``False`` raises no error when the Server does not answer as
+            expected. The result then keeps what ``server`` already holds.
         timeout: Seconds that each request may wait for the Server.
         storage_resource: Registry record of the Server's VOSpace Service, to check
             and add as well. Without it, ``storage`` stays as it is.
@@ -311,8 +310,7 @@ def enrich(
 
     Raises:
         canfar.server.ServerFetchError: ``server`` has no ``url``. Or ``strict`` is
-            ``True``, and the Server cannot be reached or does not answer as
-            expected.
+            ``True``, and the Server does not answer as expected.
     """
     base_config = config or Configuration()
     access: dict[str, Any] = {
@@ -348,7 +346,7 @@ def enrich(
 
 
 def _with_capabilities(server: Server, url: AnyHttpUrl, **access: Any) -> Server:
-    """Return ``server`` with the version and auth modes that ``url`` advertises."""
+    """Return ``server`` with the version and Authentication Modes from ``url``."""
     try:
         capabilities = vosi.capabilities(_fetch_capabilities(url, **access))
     except _REQUEST_ERRORS as exc:
@@ -381,7 +379,7 @@ def _enrich_storage(
     strict: bool,
     **access: Any,
 ) -> Server:
-    """Validate and attach one retained primary VOSpace registry resource."""
+    """Check that the registry record is a VOSpace Service, and add it."""
     error: Exception
     if storage_resource is None:
         leaf = get_idp(access["authentication_idp"]).leaf
@@ -420,7 +418,7 @@ def _enrich_storage(
 
 
 def _fetch_capabilities(url: AnyHttpUrl, **access: Any) -> str:
-    """Fetch one VOSI capabilities document through the existing HTTP seam."""
+    """Fetch the capabilities document of one service."""
     from canfar.client import HTTPClient  # noqa: PLC0415
 
     with HTTPClient.build(url=url, raise_http_errors=False, **access) as client:
@@ -438,7 +436,7 @@ def _validate_server(
     dev: bool = False,
     timeout: int = 2,
 ) -> Server:
-    """Fetch and validate a server before persisting it as active."""
+    """Ask a Server for its details before it becomes the active one."""
     idp = idp or server.idp or config.active.authentication
     access: dict[str, Any] = {
         "config": config,
@@ -452,10 +450,10 @@ def _validate_server(
 
 
 def _fetch_resources(server: Server, **access: Any) -> Server:
-    """Return a Server with resources read from its context endpoint.
+    """Return ``server`` with the Session limits from its context endpoint.
 
-    A failing or unrecognizable context endpoint keeps the Server's current
-    resources, which stay ``None`` until a usable payload has been read.
+    When the request fails or the reply has no known limit, the Server keeps the limits
+    that it has.
     """
     from canfar.context import Context  # noqa: PLC0415
 
@@ -480,9 +478,9 @@ def discover(
 ) -> list[Server]:
     """Look for the Servers of an Identity Provider, and add them to the saved ones.
 
-    The registry of the Identity Provider lists the Servers. Each of them is asked for
-    its version, its ways to log in and its Session limits. Saved Servers are updated,
-    and never removed.
+    The registry of the Identity Provider lists the Servers. This asks each of them for
+    its version, its ways to log in and its Session limits. It updates saved Servers,
+    and never removes one.
 
     Args:
         idp: Identity Provider, ``"cadc"`` or ``"srcnet"``.
@@ -490,16 +488,16 @@ def discover(
         dev: Look for development Servers too.
         timeout: Seconds that each request may wait for a registry or Server.
         save: Write the configuration file afterwards.
-        on_probe: Function that is called with a
-            [`ServerProbe`][canfar.models.registry.ServerProbe] when a Server is
-            listed, and again when its answer is known.
+        on_probe: Function to call with a
+            [`ServerProbe`][canfar.models.registry.ServerProbe] when the registry lists
+            a Server, and again when the answer of the Server is known.
 
     Returns:
-        The Servers that were found or updated, sorted by name.
+        The new and updated Servers, sorted by name.
 
     Raises:
-        canfar.server.ServerDiscoveryError: The registry cannot be reached, or no
-            Server answered.
+        canfar.server.ServerDiscoveryError: No registry answered, or none of the
+            Servers did.
         KeyError: ``idp`` is not a known Identity Provider.
 
     Examples:

@@ -1,4 +1,4 @@
-"""Saved logins, and the parts that they consist of."""
+"""Authentication Records, and the values that they hold."""
 
 from __future__ import annotations
 
@@ -17,12 +17,12 @@ log = logging.getLogger(__name__)
 
 
 def _secret_present(value: SecretStr | None) -> bool:
-    """Return whether a secret field holds a non-empty value."""
+    """Return whether ``value`` holds a non-empty text."""
     return value is not None and bool(value.get_secret_value())
 
 
 class Authentication(BaseModel):
-    """Summary of a saved login, without its token or certificate."""
+    """Summary of an Authentication Record, without its token or certificate."""
 
     model_config = ConfigDict(extra="forbid")
 
@@ -34,24 +34,32 @@ class Authentication(BaseModel):
     expiry: float | None = Field(
         default=None,
         description=(
-            "When the certificate or the access token expires, in seconds since "
-            "1970. `None` when it is not known. Access tokens are renewed for you."
+            "When the certificate or the access token expires, in seconds since 1970. "
+            "`None` when it is unknown. The client renews access tokens for you."
         ),
     )
-    active: bool = Field(description="Whether new clients use this login.")
+    active: bool = Field(description="Whether new clients use this record.")
     server: str | None = Field(
         default=None,
-        description="Server Name of the active Server, if this login is active.",
+        description="Server Name of the active Server, if this record is active.",
     )
 
 
 class Endpoint(BaseModel):
     """Addresses of an Identity Provider that uses OpenID Connect (OIDC)."""
 
-    discovery: str | None = Field(None, description="Lists the other addresses.")
-    device: str | None = Field(None, description="Starts a login in the browser.")
-    registration: str | None = Field(None, description="Registers this client.")
-    token: str | None = Field(None, description="Issues and renews tokens.")
+    discovery: str | None = Field(
+        None, description="Address that lists the other addresses."
+    )
+    device: str | None = Field(
+        None, description="Address that starts a login in the browser."
+    )
+    registration: str | None = Field(
+        None, description="Address that registers this client."
+    )
+    token: str | None = Field(
+        None, description="Address that issues and renews tokens."
+    )
 
 
 class Client(BaseModel):
@@ -65,7 +73,7 @@ class Client(BaseModel):
         strict=True,
         description=(
             "When the secret expires, in seconds since 1970. `0` means never, and "
-            "`None` that it is not known."
+            "`None` means that it is unknown."
         ),
     )
 
@@ -77,10 +85,14 @@ class Client(BaseModel):
 
 
 class Token(BaseModel):
-    """Tokens of a login in the browser."""
+    """The tokens of a login in the browser."""
 
-    access: SecretStr | None = Field(None, description="Token sent with requests.")
-    refresh: SecretStr | None = Field(None, description="Token that gets a new one.")
+    access: SecretStr | None = Field(
+        None, description="Token that the client sends with requests."
+    )
+    refresh: SecretStr | None = Field(
+        None, description="Token that gets a new access token."
+    )
     token_type: str | None = Field(None, description="Type, such as `Bearer`.")
     scope: str | None = Field(None, description="What the token gives access to.")
 
@@ -100,13 +112,15 @@ class DeviceAuthorization(BaseModel):
         None, description="Address that contains the code already."
     )
     user_code: SecretStr = Field(description="Code that you enter.")
-    expires_in: int = Field(description="Seconds that you have for it.")
-    interval: int = Field(5, description="Seconds between two checks.")
-    device_code: SecretStr = Field(description="Secret that gets the token.")
+    expires_in: int = Field(description="Seconds until the code expires.")
+    interval: int = Field(
+        5, description="Seconds between two checks for your approval."
+    )
+    device_code: SecretStr = Field(description="Secret that gets the tokens.")
 
 
 class RuntimeCredential(BaseModel):
-    """A credential that is ready for a request. Exactly one field is set."""
+    """A credential that is ready for a request. Only one of the fields is set."""
 
     model_config = ConfigDict(frozen=True)
 
@@ -115,7 +129,7 @@ class RuntimeCredential(BaseModel):
 
 
 class X509Credential(BaseModel):
-    """A login that uses an X.509 certificate."""
+    """Authentication Record with an X.509 certificate."""
 
     idp: str = Field(description="Identity Provider, such as `cadc`.")
     mode: Literal["x509"] = Field("x509", description="Always `x509`.")
@@ -128,8 +142,8 @@ class X509Credential(BaseModel):
         0.0,
         title="x509 Expiry Time",
         description=(
-            "When the certificate expires, in seconds since 1970. `0` means that it "
-            "was not read yet."
+            "When the certificate expires, in seconds since 1970. `0` means that "
+            "nothing has read the file yet."
         ),
     )
 
@@ -145,7 +159,7 @@ class X509Credential(BaseModel):
 
 
 class OIDCCredential(BaseModel):
-    """A login that you approved in the browser."""
+    """Authentication Record of a login in the browser."""
 
     idp: str = Field(description="Identity Provider, such as `srcnet`.")
     mode: Literal["oidc"] = Field("oidc", description="Always `oidc`.")
@@ -153,7 +167,8 @@ class OIDCCredential(BaseModel):
         default_factory=Endpoint, description="Addresses of the Identity Provider."
     )
     client: Client = Field(
-        default_factory=Client, description="This client, as it was registered."
+        default_factory=Client,
+        description="This client, as the Identity Provider registered it.",
     )
     token: Token = Field(default_factory=Token, description="The tokens.")
     expiry: Expiry = Field(
@@ -162,7 +177,7 @@ class OIDCCredential(BaseModel):
 
     @property
     def valid(self) -> bool:
-        """Whether everything that renews the access token is saved."""
+        """Whether the record holds everything that renews the access token."""
         if not (
             self.endpoints.discovery
             and self.endpoints.token
@@ -176,7 +191,7 @@ class OIDCCredential(BaseModel):
 
     @property
     def expired(self) -> bool:
-        """Whether the access token has expired, or its expiry is not known."""
+        """Whether the access token has expired, or its expiry is unknown."""
         if self.expiry.access is None:
             log.warning("OIDC access token expiry is not set.")
             return True
@@ -184,12 +199,12 @@ class OIDCCredential(BaseModel):
 
     @property
     def access_usable(self) -> bool:
-        """Whether the access token can be used as it is."""
+        """Whether the access token works without a refresh."""
         return _secret_present(self.token.access) and not self.expired
 
     @property
     def refreshable(self) -> bool:
-        """Whether the access token can still be renewed."""
+        """Whether the client can still renew the access token."""
         refresh_expiry = self.expiry.refresh
         return (
             self.valid
@@ -201,7 +216,7 @@ class OIDCCredential(BaseModel):
 AuthenticationCredential = Annotated[
     OIDCCredential | X509Credential, Field(discriminator="mode")
 ]
-"""A saved login of either kind. ``mode`` tells which."""
+"""An Authentication Record of either kind. ``mode`` tells which."""
 
 __all__ = [
     "AuthMode",

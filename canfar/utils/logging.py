@@ -1,4 +1,4 @@
-"""CANFAR logging: stdlib logging with Rich stderr and optional JSONL file sink."""
+"""Logging to stderr with Rich, and to a JSON Lines file if you want one."""
 
 from __future__ import annotations
 
@@ -36,7 +36,7 @@ LOG_LEVEL_ENV_VAR = "CANFAR_LOGLEVEL"
 
 
 class LoggingLevel(StrEnum):
-    """Logging levels accepted by the CLI and CANFAR environment policy."""
+    """Levels that ``--log-level`` and ``CANFAR_LOGLEVEL`` accept."""
 
     CRITICAL = "critical"
     ERROR = "error"
@@ -55,7 +55,7 @@ VERBOSITY_LEVELS = (
 
 
 class InvalidLoggingEnvironmentError(ValueError):
-    """A known CANFAR logging environment variable has an invalid value."""
+    """``CANFAR_LOGLEVEL`` is not a logging level."""
 
     def __init__(
         self,
@@ -82,7 +82,7 @@ class InvalidLoggingEnvironmentError(ValueError):
 
 
 class InvalidLogFilePathError(ValueError):
-    """The requested file sink target is not a file path."""
+    """The log file is ``-`` or a folder."""
 
     def __init__(self) -> None:
         self.error = StructuredError(
@@ -95,7 +95,7 @@ class InvalidLogFilePathError(ValueError):
 
 
 def _resolve_log_file_path(log_file: Path) -> Path:
-    """Resolve and validate one explicitly requested file sink path."""
+    """Return the absolute path of the log file, or raise when it cannot be one."""
     path = log_file.absolute()
     # Unlike Path.is_dir(), an unreadable parent counts as "not a directory".
     if str(log_file) == "-" or os.path.isdir(path):  # noqa: PTH112
@@ -106,7 +106,7 @@ def _resolve_log_file_path(log_file: Path) -> Path:
 def _warn_file_sink_unavailable(
     warning_writer: Callable[[StructuredError], None] | None = None,
 ) -> None:
-    """Emit the stable sink warning without routing back through logging."""
+    """Warn that logging to the file failed, without using a logger."""
     error = StructuredError(
         code=ErrorCode.LOGGING_FILE_SINK_UNAVAILABLE,
         message="File logging is unavailable.",
@@ -146,7 +146,7 @@ class _JSONLinesFormatter(logging.Formatter):
 
 
 class _ResilientRotatingFileHandler(logging.handlers.RotatingFileHandler):
-    """Disable this sink after its first runtime failure."""
+    """Rotating log file that turns itself off after the first failed write."""
 
     _disabled = False
     warning_writer: Callable[[StructuredError], None] | None = None
@@ -169,7 +169,7 @@ def _resolve_log_level(
     loglevel: int | str | LoggingLevel | None,
     verbosity: int,
 ) -> LoggingLevel:
-    """Resolve CLI, environment, and packaged logging-level precedence."""
+    """Return the level from the arguments, or else the environment or the default."""
     if loglevel is not None:
         if isinstance(loglevel, int):
             loglevel = logging.getLevelName(loglevel)
@@ -196,7 +196,7 @@ _rich_handler: RichHandler | None = None
 
 
 def _loggers() -> list[logging.Logger]:
-    """Return the CANFAR logger and the storage library loggers it routes."""
+    """Return the logger of CANFAR and those of the storage libraries."""
     return [logging.getLogger(name) for name in (LOGGER_NAME, *LIBRARY_LOGGER_NAMES)]
 
 
@@ -225,10 +225,9 @@ def _file_handler(
 
 @contextmanager
 def logs_through(console: Console) -> Generator[None, None, None]:
-    """Write CANFAR's stderr log records through ``console`` for a while.
+    """Print log messages through ``console`` until the block ends.
 
-    A Rich live display on ``console`` stays intact only when everything else
-    written to stderr goes through that same console.
+    Otherwise a message would break a live display on the same terminal.
     """
     handler = _rich_handler
     if handler is None:
@@ -256,12 +255,12 @@ def configure_logging(
         loglevel: Least severe level to print: ``"debug"``, ``"info"``, ``"warning"``,
             ``"error"`` or ``"critical"``, or its number in ``logging``. ``None`` uses
             ``verbosity``, then ``CANFAR_LOGLEVEL``, then ``"critical"``.
-        verbosity: Level as a number of ``-v`` options: 1 is ``"info"``, and 2 or more
-            are ``"debug"``. 0 is no choice.
+        verbosity: Level as the number of ``-v`` options. 1 is ``"info"``, and 2 or more
+            are ``"debug"``. 0 makes no choice.
         log_file: File that gets the same messages, one JSON object on each line. At 10
-            MiB a new one starts, and the last 10 are kept.
-        warning_writer: Function to call, instead of printing a warning, when the file
-            cannot be written.
+            MiB a new file starts. This keeps the last 10 files.
+        warning_writer: Function to call, instead of printing a warning, when writing
+            the file fails.
 
     Returns:
         The level that is now in use.
@@ -308,7 +307,8 @@ def get_logger(name: str | None = None) -> logging.Logger:
     """Return the logger ``canfar``, or one below it.
 
     Args:
-        name: Name of the logger. ``canfar.`` is put in front when it is missing.
+        name: Name of the logger. If it does not start with ``canfar``, this adds
+            ``canfar.`` in front.
     """
     if name is None:
         name = LOGGER_NAME
