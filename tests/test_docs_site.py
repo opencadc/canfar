@@ -38,6 +38,12 @@ PAGES = [
     if not _matches(page, [*PROJECT["exclude_docs"].split(), "client/agents.md"])
 ]
 TEXT = {page: (ROOT / "docs" / page).read_text(encoding="utf-8") for page in PAGES}
+WRITTEN = [page for page in PAGES if not _matches(page, ["releases/*", "changelog.md"])]
+
+# Each box has one meaning, and tabs with the same label switch together.
+BOXES = {"danger", "warning", "note", "tip", "success", "info", "quote"}
+TABS = {"Portal", "CLI", "Python", "Async Python", "macOS", "Linux", "Windows"}
+AGENTS = {"Claude Code", "Codex", "Cursor", "GitHub Copilot"}
 
 
 def test_navigation_names_every_page_once() -> None:
@@ -62,3 +68,10 @@ def test_no_empty_paragraph_above_a_title() -> None:
     """The first paragraph of a page is its description in search results."""
     above = {page: f"\n{text}".partition("\n# ")[0] for page, text in TEXT.items()}
     assert [page for page in PAGES if "\n<span id=" in above[page]] == []
+
+
+def test_boxes_and_tabs_have_the_agreed_names() -> None:
+    """See the documentation section of the contributing page."""
+    text = "\n".join(TEXT[page] for page in WRITTEN)
+    assert set(re.findall(r"^ *(?:!!!|\?\?\?\+?) *(\w+)", text, re.MULTILINE)) <= BOXES
+    assert set(re.findall(r'^ *===[!+]? "(.*)"', text, re.MULTILINE)) <= TABS | AGENTS

@@ -2,6 +2,12 @@
 
 from __future__ import annotations
 
+from itertools import count
+from typing import TYPE_CHECKING, Any
+
+if TYPE_CHECKING:
+    import httpx2
+
 API = "https://example.test/skaha/v1"
 REGISTRY_URL = "https://cadc-west-01.canfar.net/reg/resource-caps"
 SRC_REGISTRY_URL = "https://spsrc27.iaa.csic.es/reg/resource-caps"
@@ -46,6 +52,20 @@ DEVICE_LOGIN = {
 }
 """Replies for one approved SRCNet login, in the order of the requests."""
 
+PLATFORM = {
+    "image": [{"id": "images.canfar.net/skaha/astroml:latest", "digest": "1"}],
+    "context": {
+        "cores": {"defaultRequest": 1, "defaultLimit": 16, "options": [1, 2, 16]},
+        "memoryGB": {"defaultRequest": 4, "defaultLimit": 32, "options": [1, 2, 192]},
+        "gpus": {"options": [1]},
+    },
+    "availability": (
+        '<availability xmlns="http://www.ivoa.net/xml/VOSIAvailability/v1.0">'
+        "<available>true</available></availability>"
+    ),
+}
+"""Replies of a Science Platform that do not depend on its Sessions."""
+
 
 def capabilities(url: str, *modes: str, version: str = "v1") -> str:
     """Return a VOSI document for one session API and its security methods."""
@@ -82,3 +102,66 @@ def platform(registry: str, *hosts: str) -> dict[str, object]:
             f"{storage}/capabilities": VOSPACE,
         }
     return {registry: "\n".join(records), **replies}
+
+
+class Platform:
+    """A Science Platform that keeps Sessions in memory, as an HTTP handler.
+
+    A new Session is ``Pending`` when it is first read. After that it is ``Running``,
+    or ``Completed`` if it is headless.
+    """
+
+    def __init__(self, *running: str) -> None:
+        """Start with one running notebook for each ID."""
+        self.sessions: dict[str, dict[str, Any]] = {}
+        self.numbers = count(1)
+        for each in running:
+            self._launch(each, name=each, kind="notebook")["status"] = "Running"
+
+    def _launch(self, each: str, *, name: str, kind: str) -> dict[str, Any]:
+        self.sessions[each] = {
+            "id": each,
+            "userid": "astronomer",
+            "runAsUID": "1",
+            "runAsGID": "1",
+            "supplementalGroups": [1],
+            "image": "images.canfar.net/skaha/astroml:latest",
+            "type": kind,
+            "status": "Pending",
+            "name": name,
+            "startTime": "2026-12-21T17:04Z",
+            "expiryTime": "2026-12-25T17:04Z",
+            "connectURL": f"https://example.test/{name}",
+        }
+        return self.sessions[each]
+
+    def __call__(self, request: httpx2.Request) -> Any:
+        """Reply to one request."""
+        address = str(request.url.copy_with(query=None))
+        name = address.rstrip("/").rpartition("/")[2]
+        query = dict(request.url.params)
+        if name in PLATFORM:
+            return PLATFORM[name]
+        if name == "session" and request.method == "POST":
+            new = f"session{next(self.numbers)}"
+            return self._launch(new, name=query["name"], kind=query["type"])["id"]
+        if name == "session":
+            wanted = {key: query[key] for key in ("type", "status") if key in query}
+            return [s for s in self.sessions.values() if wanted.items() <= s.items()]
+        return (
+            self._session(request.method, name, query) if name in self.sessions else 404
+        )
+
+    def _session(self, method: str, each: str, query: dict[str, str]) -> Any:
+        """Reply to a request for one Session."""
+        if method == "DELETE":
+            del self.sessions[each]
+            return 200
+        if method == "POST" or "view" in query:
+            return "text"
+        session = self.sessions[each]
+        shown = dict(session)
+        if session["status"] == "Pending":
+            ended = session["type"] == "headless"
+            session["status"] = "Completed" if ended else "Running"
+        return shown
