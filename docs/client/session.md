@@ -6,8 +6,8 @@ Science Platform Server. It inherits the HTTP and credential behavior of
 
 ## Return shapes and failure behavior
 
-The current interface has these return shapes. Check the
-[installation and version guidance](get-started.md) before using branch examples:
+Read the version of this page that
+[matches your installed client](get-started.md#install). The methods return:
 
 | Method | Result |
 | --- | --- |
@@ -46,19 +46,31 @@ with Session() as session:
         image="skaha/astroml:latest",
         kind="notebook",
     )
-    if ids:
-        session.connect(ids)
-        print(session.fetch(kind="notebook", status="Running"))
-        print(session.info(ids))
-        print(session.logs(ids))
-        print(session.events(ids))
-        print(session.destroy(ids))
+    print(ids)  # ["ikvp1jtp"]
+```
+
+A new Session is `Pending` until the Server has room for it and has loaded the
+image. Look again after a while, and open it in your browser once it is `Running`:
+
+```python
+with Session() as session:
+    for record in session.info("ikvp1jtp"):
+        print(record["status"])
+    session.connect("ikvp1jtp")
+```
+
+If it stays `Pending`, `session.events("ikvp1jtp")` tells why. Delete it when you
+no longer need it. Unsaved work and files in `/scratch` are lost:
+
+```python
+with Session() as session:
+    print(session.destroy("ikvp1jtp"))  # {"ikvp1jtp": True}
 ```
 
 When `kind="headless"`, pass `cmd`, `args`, and `env` for the command. `cores`
-and `ram` request fixed resources; omitting them uses the server's flexible
-allocation policy. `replicas` requests multiple Sessions and the return value
-contains the successful IDs only.
+and `ram` request fixed resources; what you leave out follows the Server's
+flexible allocation policy. `replicas` requests multiple Sessions and the return
+value contains the successful IDs only.
 
 ```python
 from canfar.sessions import Session
@@ -113,7 +125,8 @@ session.destroy_with(
 Its signature is
 `destroy_with(prefix, *, kind="headless", status="Completed", errors=None)`.
 A prefix matches the start of the name. A value with any of `.^$*+?{}[]()|` is a
-regular expression instead.
+regular expression instead. Write it in lower case, because the Server stores all
+names that way: a Session that you call `Fit-M31` becomes `fit-m31`.
 
 !!! warning "Check what matches first"
 
@@ -143,9 +156,9 @@ Every request still runs first. The exception carries `results` (what the call
 would have returned) and `errors`, the `httpx2.HTTPError` for each failed
 Session ID, or for each 1-based replica number from `create()`.
 `CANFAR_ERRORS=raise` sets the client default; a per-call `errors="ignore"`
-overrides it. Authentication and validation errors raise either way, and so
-does any other failure that is not an `httpx2.HTTPError`, such as a reply that
-is not JSON.
+overrides it. [Login errors](exceptions.md#login-errors) and invalid arguments
+raise either way. So does a reply to `info()` that is not JSON, and the other
+records of that call are lost.
 
 ```python
 from canfar.exceptions.session import SessionRequestError

@@ -22,7 +22,7 @@ class AuthContextError(_AuthStateError):
 
 
 class AuthRequiredError(AuthContextError):
-    """There is no saved certificate or token, or the token can no longer be renewed.
+    """The saved certificate is missing, or the saved token can no longer be renewed.
 
     ``except AuthContextError`` catches this error too.
 

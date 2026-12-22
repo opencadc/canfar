@@ -179,6 +179,9 @@ def filesystem(
     active. ``arc`` and ``vault`` therefore always need one for ``cadc``. The storage
     itself is not contacted until you read or write.
 
+    Paths start at the top of the storage. A file that your Sessions find at
+    ``/arc/home/astronomer/fit.py`` is ``/home/astronomer/fit.py`` in ``arc``.
+
     Args:
         identifier: Storage Identifier, such as ``"arc"``, or ``"local"``.
         token: Bearer token to use instead of the saved login. It wins over

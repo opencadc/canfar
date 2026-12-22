@@ -42,18 +42,17 @@ async def main() -> None:
             image="skaha/astroml:latest",
             kind="notebook",
         )
-        if ids:
-            await session.connect(ids)
-            print(await session.fetch(kind="notebook", status="Running"))
-            print(await session.info(ids))
-            print(await session.logs(ids))
-            print(await session.events(ids))
-            print(await session.destroy(ids))
+        print(ids)  # ["ikvp1jtp"]
 ```
 
+The Session is `Pending` at first. Once it is `Running`, open it with
+`await session.connect(ids)`, and delete it with `await session.destroy(ids)` when
+you no longer need it. [The synchronous page](session.md#create-and-manage-a-session)
+shows these steps.
+
 For a headless Session, add `cmd`, `args`, and `env`. `cores` and `ram` request
-fixed resources; omitting them uses the Science Platform Server's flexible
-allocation policy.
+fixed resources; what you leave out follows the Server's flexible allocation
+policy.
 
 ## Select Sessions for cleanup
 

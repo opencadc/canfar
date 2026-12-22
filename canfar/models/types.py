@@ -36,4 +36,7 @@ Status: TypeAlias = Literal[
 - ``Completed``: it ended without an error.
 - ``Failed``: it ended with an error or at its time limit, or it could not start.
 - ``Succeeded`` and ``Error``: names that current Servers no longer report.
+
+A Session that is ``Completed`` or ``Failed`` stays that way until the Server forgets
+it.
 """

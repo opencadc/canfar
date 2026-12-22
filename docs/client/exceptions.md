@@ -5,12 +5,14 @@ what to do about them. `canfar` commands show the same problems as text.
 
 ## Login errors
 
-The first request of a client reads your saved login. When it cannot use it, it sends
-nothing and raises one of these errors:
+A client reads your saved login for its first request, or when you first use its
+[`client`][canfar.client.HTTPClient.client] or
+[`asynclient`][canfar.client.HTTPClient.asynclient]. When it cannot use the login, it
+sends nothing and raises one of these errors:
 
 | Error | What it means | What to do |
 | --- | --- | --- |
-| [`AuthRequiredError`][canfar.exceptions.context.AuthRequiredError] | There is no saved certificate or token, or the token can no longer be renewed. | Log in. |
+| [`AuthRequiredError`][canfar.exceptions.context.AuthRequiredError] | The saved certificate does not exist, as on a new installation. Or the saved token can no longer be renewed. | Log in. |
 | [`AuthExpiredError`][canfar.exceptions.context.AuthExpiredError] | The saved certificate has expired. | Log in again. |
 | [`AuthContextError`][canfar.exceptions.context.AuthContextError] | The certificate file is damaged, or you may not read it. | Log in again, or correct the file. |
 | [`canfar.hooks.httpx.auth.AuthenticationError`][] | The Identity Provider did not answer when the token had to be renewed. | Try again later. |
@@ -53,15 +55,30 @@ the library that sends the requests. All of them are subclasses of `httpx2.HTTPE
 | Error | What it means |
 | --- | --- |
 | `httpx2.HTTPStatusError` | The Server refused the request. `error.response.status_code` holds the status, and `error.response.text` the reason. |
-| `httpx2.TimeoutException` | The Server did not answer within `timeout` seconds. The request may have worked all the same. |
+| `httpx2.TimeoutException` | The Server did not answer within `timeout` seconds. The request may have worked all the same. After a launch, look for the name of the Session with [`fetch`][canfar.sessions.Session.fetch]. |
 | `httpx2.TransportError` | The connection failed. A `TimeoutException` is one of these too. |
 
-A reply that is not JSON, such as the maintenance page of a proxy, raises
-`json.JSONDecodeError`, which is a `ValueError`.
+These are the usual statuses:
 
-The methods of `Session` and `AsyncSession` that send several requests do not raise these
-errors. They leave out what failed, or raise a
-[`SessionRequestError`][canfar.exceptions.session.SessionRequestError] that holds them.
+| Status | What it means |
+| --- | --- |
+| 400 | The Server does not offer what you ask for, such as this image or this much memory. Or you have too many Sessions. |
+| 401 | It does not accept your token or certificate, or got none. |
+| 403 | Your account may not use it. |
+| 404 | It does not know this Session, or has forgotten it. Only `logs` returns an empty text instead, and `destroy` reports `True`. |
+| 500 and above | It has a problem itself. Try again later. |
+
+A reply that is not JSON, such as the maintenance page of a proxy, raises
+`json.JSONDecodeError`, which is a `ValueError`. `create`, `logs`, `events`, `destroy`
+and `renew` do not read JSON, so they cannot notice such a page when it comes with a
+status of success.
+
+Methods of `Session` and `AsyncSession` that take `errors` do not raise an
+`httpx2.HTTPError` for a single Session or replica. They leave it out, or raise a
+[`SessionRequestError`][canfar.exceptions.session.SessionRequestError] that holds the
+errors. With the default, a token that the Server does not accept therefore looks like an
+empty result: `create` returns `[]`. Of these methods, only `destroy_with` raises an
+`httpx2.HTTPError` itself, when it cannot list your Sessions.
 
 ::: canfar.exceptions.session
     options:

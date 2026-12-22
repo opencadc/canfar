@@ -64,7 +64,7 @@ for token in user_tokens:
 transport.close()
 ```
 
-A transport works with bearer tokens only. Combining it with a runtime
+A transport works with bearer tokens only. Without a `token`, a runtime
 certificate or a saved X.509 Authentication Record raises `ValueError`, because
 `httpx2` would otherwise drop the client certificate. No environment variable
 sets the transport.
@@ -72,7 +72,7 @@ sets the transport.
 When no explicit `url` is supplied, the active Server Selection in
 `Configuration` supplies the Science Platform Server. Without a runtime
 credential, `authentication_idp` selects a saved Authentication Record for this
-client; otherwise the active Authentication Record is used.
+client. Without that setting, the active Authentication Record is used.
 
 <span id="authentication-modes"></span>
 <span id="authentication-expiry"></span>
@@ -80,9 +80,10 @@ client; otherwise the active Authentication Record is used.
 ## Credential precedence and lifecycle
 
 Runtime credentials take precedence over saved Authentication Records. A
-non-empty runtime `token` wins over a saved X.509 or OIDC record; a runtime
-`certificate` likewise wins. An empty runtime token is treated as absent: a supplied runtime certificate
-still takes precedence, otherwise the client uses the selected saved record. Runtime credentials are not persisted.
+non-empty runtime `token` wins over a saved X.509 or OpenID Connect (OIDC)
+record; a runtime `certificate` likewise wins. An empty runtime token is treated
+as absent: a supplied runtime certificate still takes precedence, otherwise the
+client uses the selected saved record. Runtime credentials are not persisted.
 
 Without runtime credentials, the client resolves the selected saved record when
 its sync or async HTTPX2 client is first created. An expired OIDC record is
@@ -143,6 +144,10 @@ from canfar import configure_logging
 
 configure_logging("debug")
 ```
+
+This prints the messages of CANFAR on standard error. The levels are `"debug"`,
+`"info"`, `"warning"`, `"error"` and `"critical"`. Without an argument, only critical
+messages appear. If you never call it, Python prints warnings and errors.
 
 <span id="configuration"></span>
 

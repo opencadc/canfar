@@ -124,7 +124,8 @@ class HTTPClient(BaseSettings):
         title="Runtime Authentication Token",
         description=(
             "Bearer token to use instead of a saved Authentication Record. "
-            "It needs `url`, and wins over `certificate`."
+            "It needs `url`, and wins over `certificate`. An empty text counts as "
+            "no token, so the saved record is used."
         ),
         examples=["your-bearer-token-here"],
         exclude=True,
@@ -152,8 +153,9 @@ class HTTPClient(BaseSettings):
         title="Transient Authentication IDP",
         description=(
             "Identity Provider whose saved Authentication Record this client "
-            "uses, such as `cadc`. `None` uses the active one. Without a record "
-            "for this name, requests carry no credential."
+            "uses, such as `cadc`. `None` uses the active one. If nothing is saved "
+            "for this name, requests carry no credential, and the Server refuses most "
+            "of them (HTTP status 401)."
         ),
         exclude=True,
     )
@@ -227,8 +229,8 @@ class HTTPClient(BaseSettings):
                 file.
             canfar.config.migration.ConfigResetRequiredError: Your configuration file
                 is damaged, or comes from another version of CANFAR.
-            ValueError: ``transport`` comes with an X.509 certificate, whether
-                you pass it or it is saved.
+            ValueError: ``transport`` comes without ``token``, and the credential
+                is an X.509 certificate, whether you pass it or it is saved.
         """
         # A constructor argument, not a field, so no settings source can supply it.
         super().__init__(**values)
@@ -250,14 +252,15 @@ class HTTPClient(BaseSettings):
         """The ``httpx2.Client`` for synchronous requests, opened on first use.
 
         It adds the address of the Server, your credential and ``timeout``, so
-        pass relative addresses such as ``"session"``.
+        pass relative addresses such as ``"session"``. A login that has expired
+        raises a [login error][login-errors] with the first request.
 
         Raises:
             canfar.server.ServerSelectorError: No Server is selected.
-            canfar.exceptions.context.AuthRequiredError: There is no saved
-                credential, or it can no longer be refreshed.
-            canfar.exceptions.context.AuthContextError: The saved certificate
-                cannot be used.
+            canfar.exceptions.context.AuthRequiredError: The saved certificate does
+                not exist, or the saved token can no longer be renewed.
+            canfar.exceptions.context.AuthContextError: The saved certificate is
+                damaged, or you may not read it.
             TypeError: ``transport`` is not an ``httpx2.BaseTransport``.
         """
         if not self._client:
@@ -270,14 +273,15 @@ class HTTPClient(BaseSettings):
         """The ``httpx2.AsyncClient`` for ``await``, opened on first use.
 
         It adds the address of the Server, your credential and ``timeout``, so
-        pass relative addresses such as ``"session"``.
+        pass relative addresses such as ``"session"``. A login that has expired
+        raises a [login error][login-errors] with the first request.
 
         Raises:
             canfar.server.ServerSelectorError: No Server is selected.
-            canfar.exceptions.context.AuthRequiredError: There is no saved
-                credential, or it can no longer be refreshed.
-            canfar.exceptions.context.AuthContextError: The saved certificate
-                cannot be used.
+            canfar.exceptions.context.AuthRequiredError: The saved certificate does
+                not exist, or the saved token can no longer be renewed.
+            canfar.exceptions.context.AuthContextError: The saved certificate is
+                damaged, or you may not read it.
             TypeError: ``transport`` is not an ``httpx2.AsyncBaseTransport``.
         """
         if not self._asynclient:

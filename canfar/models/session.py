@@ -41,7 +41,8 @@ class CreateRequest(BaseModel):
 
     name: str = Field(
         ...,
-        description="Name of the Session, made of letters, digits and hyphens.",
+        description="Name of the Session, made of letters, digits and hyphens. The "
+        "Server stores it in lower case.",
         examples=["canfar-test"],
     )
     private: bool = Field(
@@ -186,15 +187,35 @@ class FetchResponse(BaseModel):
 
     [`Session.fetch`][canfar.sessions.Session.fetch] and
     [`Session.info`][canfar.sessions.Session.info] return dictionaries with these keys.
-    The Server can leave out keys, or send others. This model fills the gaps, turns
-    times into ``datetime``, and keeps the other keys.
+    All values are text, except ``supplementalGroups`` and ``isFixedResources``. The
+    Server can leave out keys, or send others. This model fills the gaps, turns times
+    into ``datetime``, and keeps the other keys.
 
     Examples:
         >>> from canfar.models.session import FetchResponse
-        >>> record = {"id": "ikvp1jtp", "startTime": "2026-12-21T17:04:00Z"}
+        >>> record = {
+        ...     "id": "ikvp1jtp",
+        ...     "userid": "astronomer",
+        ...     "runAsUID": "10024",
+        ...     "runAsGID": "10024",
+        ...     "supplementalGroups": [34241],
+        ...     "image": "images.canfar.net/skaha/astroml:latest",
+        ...     "type": "headless",
+        ...     "status": "Running",
+        ...     "name": "fit-m31",
+        ...     "startTime": "2026-12-21T17:04:31Z",
+        ...     "expiryTime": "2027-01-04T17:04:31Z",
+        ...     "connectURL": "",
+        ...     "requestedRAM": "8.59",
+        ...     "requestedCPUCores": "2",
+        ...     "requestedGPUCores": "0",
+        ...     "ramInUse": "0.42",
+        ...     "cpuCoresInUse": "0.125",
+        ...     "isFixedResources": True,
+        ... }
         >>> session = FetchResponse.model_validate(record)
-        >>> print(session.startTime.hour, session.status)
-        17 Unknown
+        >>> print(session.expiryTime - session.startTime)
+        14 days, 0:00:00
     """
 
     model_config = ConfigDict(extra="allow")
@@ -211,25 +232,35 @@ class FetchResponse(BaseModel):
     )
     image: str | None = Field(None, description="Container Image that it runs.")
     type: Kind = Field("headless", description="Kind of Session.")
-    status: str = Field("Unknown", description="State of the Session.")
-    name: str = Field("Unknown", description="Name that it was launched with.")
+    status: str = Field(
+        "Unknown", description="State of the Session. `Unknown` when it is missing."
+    )
+    name: str = Field(
+        "Unknown", description="Name that it was launched with, in lower case."
+    )
     startTime: datetime | None = Field(None, description="When it started, in UTC.")
     expiryTime: datetime | None = Field(
         None, description="When the Server will stop it, in UTC."
     )
     connectURL: str | None = Field(None, description="Address to open in a browser.")
-    requestedRAM: str | None = Field(None, description="Reserved memory in GB.")
+    requestedRAM: str | None = Field(
+        None,
+        description="Reserved memory in GB of `10**9` bytes, so `ram=8` becomes "
+        "`8.59`.",
+    )
     requestedCPUCores: str | None = Field(None, description="Reserved CPU cores.")
     requestedGPUCores: str | None = Field(None, description="Reserved GPUs.")
-    ramInUse: str | None = Field(None, description="Memory in use, in GB.")
+    ramInUse: str | None = Field(
+        None, description="Memory in use, in GB of `10**9` bytes."
+    )
     gpuRAMInUse: str | None = Field(None, description="GPU memory in use.")
     cpuCoresInUse: str | None = Field(None, description="CPU cores in use.")
     gpuUtilization: str | None = Field(None, description="GPU load.")
     isFixedResources: bool = Field(
         default=True,
         description=(
-            "`True` when CPU and memory were reserved at the launch, `False` for a "
-            "flexible Session."
+            "`True` when memory was reserved at the launch, `False` for a flexible "
+            "Session."
         ),
     )
     anomalies: list[str] = Field(

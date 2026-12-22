@@ -64,16 +64,18 @@ class Session(HTTPClient):
     send them all even when some fail. The setting decides what happens to a request
     that fails in the network or that the Server refuses:
 
-    - ``"ignore"``, the default, logs it and leaves it out of the result, or reports
-      ``False`` for it.
+    - ``"ignore"``, the default, leaves it out of the result, or reports ``False``
+      for it. It also logs an error, which Python prints by default.
     - ``"raise"`` raises
       [`SessionRequestError`][canfar.exceptions.session.SessionRequestError] after the
       last request. The exception holds the results of the other requests.
 
-    Invalid arguments and [login errors][login-errors] raise under both.
+    Invalid arguments and [login errors][login-errors] raise under both. A token or
+    certificate that the Server does not accept is a refused request (HTTP status 401).
 
     Examples:
-        Run a command, wait for its end, read its output and clean up:
+        Run a command, wait for its end, read its output and clean up. When a request
+        fails, this stops with an error and leaves the Session as it is:
 
         >>> import time
         >>> from canfar.sessions import Session
@@ -95,8 +97,8 @@ class Session(HTTPClient):
     errors: Literal["ignore", "raise"] = Field(
         "ignore",
         title="Error Policy",
-        description="'ignore' returns partial results and logs failures; 'raise' "
-        "raises SessionRequestError after every request has run.",
+        description='Policy for failed requests. `"ignore"` logs them and returns '
+        'the other results. `"raise"` raises `SessionRequestError` after the last one.',
     )
 
     def _send(
@@ -173,7 +175,9 @@ class Session(HTTPClient):
         """Get the current details of one or more Sessions.
 
         The Server forgets a finished Session after a while, by default one hour for
-        ``headless`` and one day for the other kinds.
+        ``headless`` and one day for the other kinds. Read its
+        [`logs`][canfar.sessions.Session.logs] before that. Afterwards they are
+        gone, and this request fails with HTTP status 404.
 
         Args:
             ids: One Session ID, or a list of them.
@@ -190,6 +194,8 @@ class Session(HTTPClient):
         Raises:
             canfar.exceptions.session.SessionRequestError: ``errors`` is ``"raise"``
                 and a request failed. ``results`` holds the other records.
+            json.JSONDecodeError: A reply is not JSON, such as the maintenance page of a
+                proxy. ``errors`` does not apply here, and the other records are lost.
 
         Examples:
             >>> from canfar.sessions import Session
@@ -210,6 +216,9 @@ class Session(HTTPClient):
         errors: Literal["ignore", "raise"] | None = None,
     ) -> dict[str, str] | None:
         """Read what one or more Sessions have printed so far.
+
+        This is their standard output and standard error together. The text is empty
+        before a Session runs, and after the Server has forgotten it.
 
         Args:
             ids: One Session ID, or a list of them.
@@ -263,19 +272,22 @@ class Session(HTTPClient):
         Leave out ``cores`` and ``ram`` for a flexible Session: it starts with a small
         guaranteed share, and uses free capacity up to a limit of the Server. Give both
         for a fixed Session: it starts when that much is free, keeps it, and gets no
-        more. [`Context.resources`][canfar.context.Context.resources] lists the amounts
-        that the Server offers.
+        more. With only one of them, the other stays flexible.
+        [`Context.resources`][canfar.context.Context.resources] lists the amounts that
+        the Server offers.
 
         Args:
-            name: Name of the Session, made of letters, digits and hyphens. Replicas get
-                their number added, such as ``fit-m31-1`` and ``fit-m31-2``. Or a
+            name: Name of the Session, made of letters, digits and hyphens. The Server
+                stores it in lower case. Replicas get their number added, such as
+                ``fit-m31-1`` and ``fit-m31-2``. Or a
                 [`CreateRequest`][canfar.models.session.CreateRequest], which replaces
                 all other arguments except ``errors``.
             image: Container Image, such as ``skaha/astroml:latest``. Without a host it
                 comes from ``images.canfar.net``, and without a tag it is ``latest``.
                 Leave it out only when ``name`` is a ``CreateRequest``.
             cores: CPU cores to reserve, from 1 to 256.
-            ram: Memory to reserve in GB, from 1 to 512.
+            ram: Memory to reserve in GB, from 1 to 512. The Server counts ``2**30``
+                bytes as 1 GB.
             kind: [Kind][canfar.models.types.Kind] of Session. ``"headless"`` runs a
                 command and ends. The other kinds are interactive.
             gpu: GPUs to reserve, from 1 to 28. ``None`` reserves none.
@@ -402,7 +414,8 @@ class Session(HTTPClient):
 
         Returns:
             ``True`` for each Session that the Server deleted and ``False`` for each
-                request that failed, by Session ID.
+                request that failed, by Session ID. A Session that the Server does not
+                know counts as deleted.
 
         Raises:
             canfar.exceptions.session.SessionRequestError: ``errors`` is ``"raise"``
@@ -467,7 +480,8 @@ class Session(HTTPClient):
         Args:
             prefix: Start of the name. An empty text matches every name. A text with
                 any of ``.^$*+?{}[]()|`` is a regular expression instead. It may match
-                anywhere in the name, unless it starts with ``^``.
+                anywhere in the name, unless it starts with ``^``. Use lower case, as
+                the Server does for all names.
             kind: Delete only this [kind][canfar.models.types.Kind] of Session.
             status: Delete only Sessions with this
                 [status][canfar.models.types.Status].
@@ -531,19 +545,21 @@ class AsyncSession(HTTPClient):
     send them all even when some fail. The setting decides what happens to a request
     that fails in the network or that the Server refuses:
 
-    - ``"ignore"``, the default, logs it and leaves it out of the result, or reports
-      ``False`` for it.
+    - ``"ignore"``, the default, leaves it out of the result, or reports ``False``
+      for it. It also logs an error, which Python prints by default.
     - ``"raise"`` raises
       [`SessionRequestError`][canfar.exceptions.session.SessionRequestError] after the
       last request. The exception holds the results of the other requests.
 
-    Invalid arguments and [login errors][login-errors] raise under both.
+    Invalid arguments and [login errors][login-errors] raise under both. A token or
+    certificate that the Server does not accept is a refused request (HTTP status 401).
 
     The examples run as they are in a notebook or in ``python -m asyncio``. In a script,
     put them into an ``async def`` function and start it with ``asyncio.run()``.
 
     Examples:
-        Run a command, wait for its end, read its output and clean up:
+        Run a command, wait for its end, read its output and clean up. When a request
+        fails, this stops with an error and leaves the Session as it is:
 
         >>> import asyncio
         >>> from canfar.sessions import AsyncSession
@@ -565,8 +581,8 @@ class AsyncSession(HTTPClient):
     errors: Literal["ignore", "raise"] = Field(
         "ignore",
         title="Error Policy",
-        description="'ignore' returns partial results and logs failures; 'raise' "
-        "raises SessionRequestError after every request has run.",
+        description='Policy for failed requests. `"ignore"` logs them and returns '
+        'the other results. `"raise"` raises `SessionRequestError` after the last one.',
     )
 
     async def _send(
@@ -648,7 +664,9 @@ class AsyncSession(HTTPClient):
         """Get the current details of one or more Sessions.
 
         The Server forgets a finished Session after a while, by default one hour for
-        ``headless`` and one day for the other kinds.
+        ``headless`` and one day for the other kinds. Read its
+        [`logs`][canfar.sessions.AsyncSession.logs] before that. Afterwards they are
+        gone, and this request fails with HTTP status 404.
 
         Args:
             ids: One Session ID, or a list of them.
@@ -665,6 +683,8 @@ class AsyncSession(HTTPClient):
         Raises:
             canfar.exceptions.session.SessionRequestError: ``errors`` is ``"raise"``
                 and a request failed. ``results`` holds the other records.
+            json.JSONDecodeError: A reply is not JSON, such as the maintenance page of a
+                proxy. ``errors`` does not apply here, and the other records are lost.
 
         Examples:
             >>> from canfar.sessions import AsyncSession
@@ -685,6 +705,9 @@ class AsyncSession(HTTPClient):
         errors: Literal["ignore", "raise"] | None = None,
     ) -> dict[str, str] | None:
         """Read what one or more Sessions have printed so far.
+
+        This is their standard output and standard error together. The text is empty
+        before a Session runs, and after the Server has forgotten it.
 
         Args:
             ids: One Session ID, or a list of them.
@@ -738,19 +761,22 @@ class AsyncSession(HTTPClient):
         Leave out ``cores`` and ``ram`` for a flexible Session: it starts with a small
         guaranteed share, and uses free capacity up to a limit of the Server. Give both
         for a fixed Session: it starts when that much is free, keeps it, and gets no
-        more. [`Context.resources`][canfar.context.Context.resources] lists the amounts
-        that the Server offers.
+        more. With only one of them, the other stays flexible.
+        [`Context.resources`][canfar.context.Context.resources] lists the amounts that
+        the Server offers.
 
         Args:
-            name: Name of the Session, made of letters, digits and hyphens. Replicas get
-                their number added, such as ``fit-m31-1`` and ``fit-m31-2``. Or a
+            name: Name of the Session, made of letters, digits and hyphens. The Server
+                stores it in lower case. Replicas get their number added, such as
+                ``fit-m31-1`` and ``fit-m31-2``. Or a
                 [`CreateRequest`][canfar.models.session.CreateRequest], which replaces
                 all other arguments except ``errors``.
             image: Container Image, such as ``skaha/astroml:latest``. Without a host it
                 comes from ``images.canfar.net``, and without a tag it is ``latest``.
                 Leave it out only when ``name`` is a ``CreateRequest``.
             cores: CPU cores to reserve, from 1 to 256.
-            ram: Memory to reserve in GB, from 1 to 512.
+            ram: Memory to reserve in GB, from 1 to 512. The Server counts ``2**30``
+                bytes as 1 GB.
             kind: [Kind][canfar.models.types.Kind] of Session. ``"headless"`` runs a
                 command and ends. The other kinds are interactive.
             gpu: GPUs to reserve, from 1 to 28. ``None`` reserves none.
@@ -877,7 +903,8 @@ class AsyncSession(HTTPClient):
 
         Returns:
             ``True`` for each Session that the Server deleted and ``False`` for each
-                request that failed, by Session ID.
+                request that failed, by Session ID. A Session that the Server does not
+                know counts as deleted.
 
         Raises:
             canfar.exceptions.session.SessionRequestError: ``errors`` is ``"raise"``
@@ -942,7 +969,8 @@ class AsyncSession(HTTPClient):
         Args:
             prefix: Start of the name. An empty text matches every name. A text with
                 any of ``.^$*+?{}[]()|`` is a regular expression instead. It may match
-                anywhere in the name, unless it starts with ``^``.
+                anywhere in the name, unless it starts with ``^``. Use lower case, as
+                the Server does for all names.
             kind: Delete only this [kind][canfar.models.types.Kind] of Session.
             status: Delete only Sessions with this
                 [status][canfar.models.types.Status].
