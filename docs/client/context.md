@@ -17,8 +17,11 @@ The response is a `dict[str, Any]` whose keys and values are supplied by the
 server; common keys include `cores`, `memoryGB`, `gpus`, and
 `maxInteractiveSessions`. Resource limits are server metadata, not a second
 Configuration model: Server discovery reads this payload with
-`ServerResources.from_context()` and saves the result as each Server's
-`resources`.
+[`ServerResources.from_context()`][canfar.models.http.ServerResources.from_context]
+and saves the result as each Server's `resources`.
+
+<span id="canfar.models.http.ServerResources"></span>
+<span id="canfar.models.http.ServerResources.from_context"></span>
 
 ```python
 from canfar.context import Context
@@ -35,5 +38,3 @@ A value the Server does not advertise is `None`. `from_context()` raises
 platform versions.
 
 ::: canfar.context.Context
-
-::: canfar.models.http.ServerResources

@@ -1,4 +1,4 @@
-"""CANFAR client configuration models."""
+"""The configuration file, ``~/.canfar/config.yaml``."""
 
 from __future__ import annotations
 
@@ -94,32 +94,43 @@ def _check_key(label: str, key: str) -> None:
 
 
 class ConsoleConfig(BaseModel):
-    """Configuration for the CLI Console output.
-
-    Args:
-        BaseModel (pydantic.BaseModel): Base model for Pydantic configuration.
-    """
+    """How the command line prints. Other names are kept, but not used."""
 
     model_config = ConfigDict(extra="allow", str_strip_whitespace=True)
 
     width: int = Field(
         default=120,
         title="Console Width",
-        description="Width of the console output.",
+        description="Width of the output in characters.",
         ge=1,
     )
     banner: bool = Field(
         default=True,
         title="Console Banner",
-        description="Show the active Server Selection in human CLI output.",
+        description="Name the active Server above the output.",
     )
 
 
 class Configuration(BaseSettings):
-    """Unified configuration settings for CANFAR client and authentication.
+    """Saved logins, Servers and settings.
 
-    Current configuration separates authentication credentials from science
-    platform servers. Active selection references an IDP key and Server Name.
+    ``Configuration()`` reads the configuration file, and uses the defaults of a new
+    installation for what is missing. Environment variables win over the file:
+    ``CANFAR_CONSOLE__WIDTH`` sets ``console.width``. Arguments win over both.
+
+    Nothing is written until you call ``save()`` of ``editor``.
+
+    Raises:
+        pydantic.ValidationError: A value is not allowed, or ``active`` names a login
+            or Server that is not saved.
+        canfar.config.migration.ConfigResetRequiredError: The file is damaged, or comes
+            from another version of CANFAR.
+
+    Examples:
+        >>> from canfar.models.config import Configuration
+        >>> config = Configuration()
+        >>> print(config.active.authentication, config.active.server)
+        cadc canfar
     """
 
     model_config = SettingsConfigDict(
@@ -135,28 +146,31 @@ class Configuration(BaseSettings):
 
     version: Literal[3] = Field(
         default=3,
-        description="Configuration schema version.",
+        description="Version of the file format.",
     )
     # Pydantic deep-copies these mutable defaults for each instance.
     active: ActiveConfig = Field(
         default=default_active,
-        description="Active authentication and server selection.",
+        description="The login and the Server that new clients use. "
+        "A new installation uses `cadc` and `canfar`.",
     )
     authentication: dict[str, AuthenticationCredential] = Field(
         default=default_authentication,
-        description="Saved authentication credentials keyed by IDP.",
+        description="Saved logins, by Identity Provider. A new installation expects "
+        "the certificate for `cadc` in `~/.ssl/cadcproxy.pem`.",
     )
     servers: dict[str, Server] = Field(
         default=default_servers,
-        description="Known science platform servers keyed by Server Name.",
+        description="Saved Servers, by Server Name. "
+        "A new installation has `canfar`, with the storage `arc` and `vault`.",
     )
     registries: dict[RegistryHost, RegistryCredential] = Field(
         default_factory=dict,
-        description="Saved Container Registry credentials keyed by host.",
+        description="Credentials for private Container Images, by registry host.",
     )
     console: ConsoleConfig = Field(
         default_factory=ConsoleConfig,
-        description="Kwargs forwarded to rich.console.Console.",
+        description="How the command line prints.",
     )
 
     @classmethod
@@ -178,16 +192,31 @@ class Configuration(BaseSettings):
 
     @classmethod
     def from_document(cls, data: dict[str, Any]) -> Configuration:
-        """Validate a complete document alone, without environment or file settings."""
+        """Check a complete configuration without reading the file or environment.
+
+        Args:
+            data: The configuration, as in the file.
+
+        Returns:
+            The configuration. It is not saved.
+
+        Raises:
+            pydantic.ValidationError: A value is not allowed.
+        """
         config = cls.model_construct()
         cls.__pydantic_validator__.validate_python(data, self_instance=config)
         return config
 
     def registry_credential(self, host: str) -> RegistryCredential | None:
-        """Return the credential for the Container Registry ``host[:port]``, if any.
+        """Find the credential for private images of a Container Registry.
 
-        A saved ``registries`` entry wins. Otherwise
-        ``CANFAR_REGISTRY__USERNAME`` and ``CANFAR_REGISTRY__SECRET`` apply.
+        Args:
+            host: The registry, as ``host`` or ``host:port``.
+
+        Returns:
+            The saved credential for this host, or else the one in
+                ``CANFAR_REGISTRY__USERNAME`` and ``CANFAR_REGISTRY__SECRET``, or
+                ``None``.
         """
         if saved := self.registries.get(host):
             return saved
@@ -278,7 +307,7 @@ class Configuration(BaseSettings):
 
     @property
     def editor(self) -> _ConfigurationEditor:
-        """Return the bound editing and persistence boundary."""
+        """Changes single settings, and saves them."""
         return _ConfigurationEditor(self)
 
 

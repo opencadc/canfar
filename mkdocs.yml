@@ -77,6 +77,7 @@ plugins:
           options:
             extensions:
               - griffe_pydantic
+            annotations_path: source
             docstring_options:
               ignore_init_summary: true
             filters: ["!^_"]
@@ -88,6 +89,7 @@ plugins:
               - pydantic_settings
             separate_signature: true
             show_root_heading: true
+            show_root_toc_entry: false
             show_signature_annotations: true
             show_source: false
             show_symbol_type_heading: true
@@ -258,6 +260,15 @@ nav:
               - Overview: client/overview.md
               - HTTPClient: client/client.md
               - Helpers: client/helpers.md
+          - Models:
+              - Sessions: client/models/session.md
+              - Kinds and States: client/models/types.md
+              - Container Images: client/models/containers.md
+              - Servers: client/models/http.md
+              - Logins: client/models/auth.md
+              - Selection: client/models/active.md
+              - Configuration: client/models/config.md
+              - Registries: client/models/registry.md
       - CLI:
           - 5-Minute Tutorial: cli/quick-start.md
           - Data Commands: cli/data.md

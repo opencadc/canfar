@@ -7,7 +7,7 @@ from typing import Literal
 from pydantic import AnyHttpUrl, BaseModel, ConfigDict, Field
 
 AuthMode = Literal["x509", "oidc"]
-"""Supported authentication modes for built-in Identity Providers."""
+"""Way to log in: with a certificate, or in the browser."""
 
 
 class IdpInfo(BaseModel):

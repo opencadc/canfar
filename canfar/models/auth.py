@@ -1,4 +1,4 @@
-"""CANFAR Authentication Configuration Module."""
+"""Saved logins, and the parts that they consist of."""
 
 from __future__ import annotations
 
@@ -22,121 +22,120 @@ def _secret_present(value: SecretStr | None) -> bool:
 
 
 class Authentication(BaseModel):
-    """CANFAR Authentication record."""
+    """Summary of a saved login, without its token or certificate."""
 
     model_config = ConfigDict(extra="forbid")
 
-    idp: str = Field(description="Canonical Identity Provider key.")
-    name: str = Field(description="Human-readable IDP name.")
-    mode: AuthMode = Field(description="Authentication mode.")
+    idp: str = Field(description="Identity Provider, such as `cadc`.")
+    name: str = Field(description="Full name of the Identity Provider.")
+    mode: AuthMode = Field(
+        description="`x509` for a certificate, `oidc` for a login in the browser."
+    )
     expiry: float | None = Field(
         default=None,
-        description="Credential expiry as Unix timestamp when applicable.",
+        description=(
+            "When the certificate or the access token expires, in seconds since "
+            "1970. `None` when it is not known. Access tokens are renewed for you."
+        ),
     )
-    active: bool = Field(description="Whether this record is active.")
+    active: bool = Field(description="Whether new clients use this login.")
     server: str | None = Field(
         default=None,
-        description="Selected server URI reference when available.",
+        description="Server Name of the active Server, if this login is active.",
     )
 
 
 class Endpoint(BaseModel):
-    """OIDC URL configuration."""
+    """Addresses of an Identity Provider that uses OpenID Connect (OIDC)."""
 
-    discovery: str | None = Field(None, description="OIDC discovery URL")
-    device: str | None = Field(None, description="OIDC device authorization URL")
-    registration: str | None = Field(None, description="OIDC client registration URL")
-    token: str | None = Field(None, description="OIDC token endpoint URL")
+    discovery: str | None = Field(None, description="Lists the other addresses.")
+    device: str | None = Field(None, description="Starts a login in the browser.")
+    registration: str | None = Field(None, description="Registers this client.")
+    token: str | None = Field(None, description="Issues and renews tokens.")
 
 
 class Client(BaseModel):
-    """OIDC client configuration."""
+    """This client, as the Identity Provider registered it."""
 
-    identity: str | None = Field(None, description="OIDC client ID")
-    secret: SecretStr | None = Field(None, description="OIDC client secret")
+    identity: str | None = Field(None, description="Client ID.")
+    secret: SecretStr | None = Field(None, description="Client secret.")
     secret_expires_at: int | None = Field(
         default=None,
         ge=0,
         strict=True,
-        description="Secret expiry timestamp; zero means no expiry, None unknown.",
+        description=(
+            "When the secret expires, in seconds since 1970. `0` means never, and "
+            "`None` that it is not known."
+        ),
     )
 
     @property
     def secret_expired(self) -> bool:
-        """Return whether the client secret has a known elapsed deadline."""
+        """Whether the secret is known to have expired."""
         expiry = self.secret_expires_at
         return expiry is not None and expiry != 0 and expiry <= time.time()
 
 
 class Token(BaseModel):
-    """OIDC token configuration."""
+    """Tokens of a login in the browser."""
 
-    access: SecretStr | None = Field(None, description="Access token")
-    refresh: SecretStr | None = Field(None, description="Refresh token")
-    token_type: str | None = Field(None, description="OAuth token type")
-    scope: str | None = Field(None, description="OAuth scope string")
+    access: SecretStr | None = Field(None, description="Token sent with requests.")
+    refresh: SecretStr | None = Field(None, description="Token that gets a new one.")
+    token_type: str | None = Field(None, description="Type, such as `Bearer`.")
+    scope: str | None = Field(None, description="What the token gives access to.")
 
 
 class Expiry(BaseModel):
-    """OIDC token expiry times."""
+    """When the tokens expire, in seconds since 1970."""
 
-    access: float | None = Field(None, description="Access token expiry in ctime")
-    refresh: float | None = Field(None, description="Refresh token expiry in ctime")
+    access: float | None = Field(None, description="Expiry of the access token.")
+    refresh: float | None = Field(None, description="Expiry of the refresh token.")
 
 
 class DeviceAuthorization(BaseModel):
-    """OIDC device authorization challenge returned for user approval."""
+    """A login that waits for your approval in the browser."""
 
-    verification_uri: str = Field(
-        description="Provider URL where the user enters their code."
-    )
+    verification_uri: str = Field(description="Address where you enter the code.")
     verification_uri_complete: str | None = Field(
-        None,
-        description="Optional provider URL containing the user verification code.",
+        None, description="Address that contains the code already."
     )
-    user_code: SecretStr = Field(description="Short-lived code displayed to the user.")
-    expires_in: int = Field(description="Challenge lifetime in seconds.")
-    interval: int = Field(5, description="Initial token polling interval in seconds.")
-    device_code: SecretStr = Field(
-        description="Secret device code sent to the token endpoint."
-    )
+    user_code: SecretStr = Field(description="Code that you enter.")
+    expires_in: int = Field(description="Seconds that you have for it.")
+    interval: int = Field(5, description="Seconds between two checks.")
+    device_code: SecretStr = Field(description="Secret that gets the token.")
 
 
 class RuntimeCredential(BaseModel):
-    """One materialized credential, ready to authenticate a request.
-
-    Exactly one field is set: an Authentication Record resolves to either a
-    bearer token or a validated X.509 certificate path, never both.
-
-    Attributes:
-        token: Bearer token value, when the record provides one.
-        certificate: Validated X.509 certificate path, when the record is X.509.
-    """
+    """A credential that is ready for a request. Exactly one field is set."""
 
     model_config = ConfigDict(frozen=True)
 
-    token: str | None = None
-    certificate: str | None = None
+    token: str | None = Field(None, description="Bearer token, not masked.")
+    certificate: str | None = Field(None, description="Path of a valid certificate.")
 
 
 class X509Credential(BaseModel):
-    """X.509 authentication credential decoupled from server selection."""
+    """A login that uses an X.509 certificate."""
 
-    idp: str = Field(description="Canonical identity provider key.")
-    mode: Literal["x509"] = "x509"
+    idp: str = Field(description="Identity Provider, such as `cadc`.")
+    mode: Literal["x509"] = Field("x509", description="Always `x509`.")
     path: Path | None = Field(
-        None, title="x509 Certificate", description="Pathlike to PEM certificate"
+        None,
+        title="x509 Certificate",
+        description="PEM file with the certificate and its key.",
     )
     expiry: float = Field(
-        0.0, title="x509 Expiry Time", description="ctime of cert expiration"
+        0.0,
+        title="x509 Expiry Time",
+        description=(
+            "When the certificate expires, in seconds since 1970. `0` means that it "
+            "was not read yet."
+        ),
     )
 
     @property
     def expired(self) -> bool:
-        """Return whether this X.509 Authentication Record is expired.
-
-        An unknown (zero) expiry is read from the certificate and kept.
-        """
+        """Whether the certificate has expired. This may read the file."""
         if self.path is None:
             return True
         if math.isclose(self.expiry, 0.0, abs_tol=1e-9):
@@ -146,20 +145,24 @@ class X509Credential(BaseModel):
 
 
 class OIDCCredential(BaseModel):
-    """OIDC authentication credential decoupled from server selection."""
+    """A login that you approved in the browser."""
 
-    idp: str = Field(description="Canonical identity provider key.")
-    mode: Literal["oidc"] = "oidc"
-    endpoints: Endpoint = Field(default_factory=Endpoint, description="OIDC Endpoints.")
-    client: Client = Field(
-        default_factory=Client, description="OIDC Client Credentials."
+    idp: str = Field(description="Identity Provider, such as `srcnet`.")
+    mode: Literal["oidc"] = Field("oidc", description="Always `oidc`.")
+    endpoints: Endpoint = Field(
+        default_factory=Endpoint, description="Addresses of the Identity Provider."
     )
-    token: Token = Field(default_factory=Token, description="OIDC Tokens")
-    expiry: Expiry = Field(default_factory=Expiry, description="OIDC Token Expiry.")
+    client: Client = Field(
+        default_factory=Client, description="This client, as it was registered."
+    )
+    token: Token = Field(default_factory=Token, description="The tokens.")
+    expiry: Expiry = Field(
+        default_factory=Expiry, description="When the tokens expire."
+    )
 
     @property
     def valid(self) -> bool:
-        """Return whether this Authentication Record can refresh OIDC tokens."""
+        """Whether everything that renews the access token is saved."""
         if not (
             self.endpoints.discovery
             and self.endpoints.token
@@ -173,7 +176,7 @@ class OIDCCredential(BaseModel):
 
     @property
     def expired(self) -> bool:
-        """Return whether this OIDC Authentication Record's access token expired."""
+        """Whether the access token has expired, or its expiry is not known."""
         if self.expiry.access is None:
             log.warning("OIDC access token expiry is not set.")
             return True
@@ -181,12 +184,12 @@ class OIDCCredential(BaseModel):
 
     @property
     def access_usable(self) -> bool:
-        """Return whether a nonempty access token has a future expiry."""
+        """Whether the access token can be used as it is."""
         return _secret_present(self.token.access) and not self.expired
 
     @property
     def refreshable(self) -> bool:
-        """Return whether this record has usable, unexpired refresh credentials."""
+        """Whether the access token can still be renewed."""
         refresh_expiry = self.expiry.refresh
         return (
             self.valid
@@ -198,7 +201,7 @@ class OIDCCredential(BaseModel):
 AuthenticationCredential = Annotated[
     OIDCCredential | X509Credential, Field(discriminator="mode")
 ]
-"""Discriminated union of v1 authentication credentials without embedded server."""
+"""A saved login of either kind. ``mode`` tells which."""
 
 __all__ = [
     "AuthMode",

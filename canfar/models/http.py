@@ -1,4 +1,4 @@
-"""Client HTTP Models."""
+"""Science Platform Servers, their storage and their limits."""
 
 from __future__ import annotations
 
@@ -18,16 +18,16 @@ from pydantic import (
 )
 
 LOCAL = "local"
-"""Reserved Storage Identifier for the machine where the code runs."""
+"""Storage Identifier of the computer that runs the program."""
 
 
 class VOSpaceService(BaseModel):
-    """VOSpace Service discovered through an IVOA registry."""
+    """A storage of a Server, which ``canfar.storage`` can open."""
 
     model_config = ConfigDict(extra="forbid")
 
-    uri: AnyUrl
-    url: AnyHttpUrl
+    uri: AnyUrl = Field(description="IVOA name, such as `ivo://cadc.nrc.ca/arc`.")
+    url: AnyHttpUrl = Field(description="Web address.")
 
     @field_validator("url")
     @classmethod
@@ -40,7 +40,7 @@ class VOSpaceService(BaseModel):
 
 
 class ResourceRange(BaseModel):
-    """Inclusive range of whole-number Session resource values."""
+    """The smallest and the largest amount."""
 
     model_config = ConfigDict(extra="forbid")
 
@@ -61,28 +61,26 @@ class ResourceRange(BaseModel):
 
 
 class SessionResources(BaseModel):
-    """CPU and memory bounds for one Resource Allocation Mode."""
+    """CPU and memory limits for one Session."""
 
     model_config = ConfigDict(extra="forbid")
 
     cores: ResourceRange | None = Field(
         default=None,
         title="CPU Cores",
-        description="CPU core bounds; None when the Server does not advertise them.",
+        description="CPU cores. `None` when the Server does not tell.",
     )
     ram: ResourceRange | None = Field(
         default=None,
         title="RAM (GB)",
-        description=(
-            "Memory bounds in GB; None when the Server does not advertise them."
-        ),
+        description="Memory in GB. `None` when the Server does not tell.",
     )
 
 
 class ServerResources(BaseModel):
-    """Session resource limits advertised by a Science Platform Server.
+    """What a Session can get on a Server.
 
-    ``None`` marks a value the Server does not advertise.
+    ``None`` means that the Server does not tell.
     """
 
     model_config = ConfigDict(extra="forbid")
@@ -91,49 +89,46 @@ class ServerResources(BaseModel):
         default_factory=SessionResources,
         title="Flexible Resources",
         description=(
-            "Sessions without explicit CPU or memory: the guaranteed request (min) "
-            "and the burst limit (max)."
+            "For a launch without `cores` and `ram`: the guaranteed share (`min`) "
+            "and the most that it can use (`max`)."
         ),
     )
     fixed: SessionResources = Field(
         default_factory=SessionResources,
         title="Fixed Resources",
         description=(
-            "Sessions with explicit CPU or memory: the smallest (min) and largest "
-            "(max) values the Server accepts."
+            "For a launch with `cores` and `ram`: the smallest (`min`) and the "
+            "largest (`max`) amount that the Server accepts."
         ),
     )
     gpus: ResourceRange | None = Field(
         default=None,
         title="GPUs",
-        description="GPU counts a Session can request; 0 to 0 when none are offered.",
+        description="GPUs. Both ends are 0 when the Server has none.",
     )
     sessions: int | None = Field(
         default=None,
         title="Interactive Session Limit",
         description=(
-            "Maximum Pending or Running interactive Sessions per user; headless "
-            "Sessions do not count."
+            "Interactive Sessions that you can have at a time. `headless` ones do "
+            "not count."
         ),
         ge=1,
     )
 
     @classmethod
     def from_context(cls, payload: Mapping[str, Any]) -> Self:
-        """Read limits from a Science Platform Server context payload.
-
-        Values the payload omits or malforms stay ``None``, so older platform
-        versions produce partial resources.
+        """Read the limits from the reply of a Server.
 
         Args:
-            payload: JSON object from the Server's context endpoint, as returned
-                by ``canfar.context.Context().resources()``.
+            payload: What [`Context.resources`][canfar.context.Context.resources]
+                returns.
 
         Returns:
-            Limits for each Resource Allocation Mode, GPUs, and Sessions.
+            The limits. Those that are missing or unreadable are ``None``.
 
         Raises:
-            ValueError: If the payload advertises no recognizable limit.
+            ValueError: ``payload`` has no limit that this client knows.
 
         Examples:
             >>> from canfar.models.http import ServerResources
@@ -214,7 +209,7 @@ def _sessions(value: object) -> int | None:
 
 
 class Server(BaseModel):
-    """Science Platform Server Details."""
+    """A Science Platform Server, as the configuration file saves it."""
 
     model_config = ConfigDict(
         title="CANFAR Client Server Configuration",
@@ -227,7 +222,7 @@ class Server(BaseModel):
     name: str | None = Field(
         default=None,
         title="Server Name",
-        description="Common name for the science platform server.",
+        description="Server Name, such as `canfar`.",
         examples=["SRCnet-Sweden", "SRCnet-UK-CAM"],
         min_length=1,
         max_length=256,
@@ -236,13 +231,13 @@ class Server(BaseModel):
     uri: AnyUrl | None = Field(
         default=None,
         title="Server URI identifier",
-        description="IVOA static uri identifier for the server.",
+        description="IVOA name. It stays the same when the address changes.",
         examples=["ivo://swesrc.chalmers.se/skaha", "ivo://canfar.cam.uksrc.org/skaha"],
     )
     url: AnyHttpUrl | None = Field(
         default=None,
         title="Server URL",
-        description="URL where the server is currently accessible from.",
+        description="Web address, without the API version.",
         examples=[
             "https://services.swesrc.chalmers.se/skaha",
             "https://canfar.cam.uksrc.org/skaha",
@@ -251,7 +246,7 @@ class Server(BaseModel):
     version: str | None = Field(
         default=None,
         title="API Version",
-        description="Server API Version.",
+        description="API version, such as `v1`.",
         pattern=r"^v\d+(?:\.\d+)*$",
         examples=["v0", "v1", "v2"],
         min_length=2,
@@ -260,28 +255,25 @@ class Server(BaseModel):
     auths: list[Annotated[str, Field(max_length=256)]] | None = Field(
         default=None,
         title="Supported Auth Modes",
-        description="Authentication modes supported by the Server",
+        description="Ways to log in that the Server accepts.",
         examples=["oidc", "token", "x509"],
     )
     idp: str | None = Field(
         default=None,
         title="Identity Provider Key",
-        description="Canonical IDP key this server belongs to.",
+        description="Identity Provider that the Server belongs to.",
         min_length=1,
         max_length=64,
     )
     storage: dict[str, VOSpaceService] = Field(
         default_factory=dict,
         title="VOSpace Services",
-        description="VOSpace Services keyed by globally unique Storage Identifier.",
+        description="Storage of the Server, by Storage Identifier.",
     )
     resources: ServerResources | None = Field(
         default=None,
         title="Session Resources",
-        description=(
-            "Session resource limits read from the Server's context endpoint; "
-            "None when unknown."
-        ),
+        description="What a Session can get. `None` when it is not known.",
     )
 
     @field_validator("storage", mode="before")

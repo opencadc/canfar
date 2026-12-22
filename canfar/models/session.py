@@ -1,8 +1,4 @@
-"""Session-related models for Canfar API.
-
-This module contains Pydantic models related to session management,
-including specifications for creating and fetching sessions.
-"""
+"""What you send to launch or list Sessions, and what comes back."""
 
 from __future__ import annotations
 
@@ -25,42 +21,73 @@ from canfar.models.types import Kind, Status
 
 
 class CreateRequest(BaseModel):
-    """Payload specification for creating a new session."""
+    """A launch, checked before it is sent.
+
+    [`Session.create`][canfar.sessions.Session.create] takes one instead of its other
+    arguments. ``gpu`` is called ``gpus`` here.
+
+    Raises:
+        pydantic.ValidationError: A value is out of range, or not allowed for this
+            ``kind``.
+
+    Examples:
+        >>> from canfar.models.session import CreateRequest
+        >>> launch = CreateRequest(
+        ...     name="explore-m31", image="skaha/astroml", kind="notebook"
+        ... )
+        >>> launch.image
+        'images.canfar.net/skaha/astroml:latest'
+    """
 
     name: str = Field(
-        ..., description="A unique name for the session.", examples=["canfar-test"]
+        ...,
+        description="Name of the Session, made of letters, digits and hyphens.",
+        examples=["canfar-test"],
     )
     private: bool = Field(
         default=False,
         description=(
-            "Send the Container Registry credential for the image's host. "
-            "The image must name that host."
+            "Send your credential for the Container Registry of `image`, which must "
+            "then name its host."
         ),
         exclude=True,
     )
     image: str = Field(
         ...,
-        description="Container image to use for the session.",
-        examples=["images.canfar.net/skaha/terminal:1.1.1"],
+        description=(
+            "Container Image. Without a host it comes from `images.canfar.net`, and "
+            "without a tag it is `latest`."
+        ),
+        examples=["skaha/astroml:latest"],
     )
-    cores: int | None = Field(None, description="Number of cores.", ge=1, le=256)
-    ram: int | None = Field(None, description="Amount of RAM (GB).", ge=1, le=512)
+    cores: int | None = Field(None, description="CPU cores to reserve.", ge=1, le=256)
+    ram: int | None = Field(None, description="Memory to reserve in GB.", ge=1, le=512)
     kind: Kind = Field(
         ...,
-        description="Type of canfar session.",
+        description="Kind of Session.",
         examples=["headless", "notebook"],
         serialization_alias="type",
     )
-    gpus: int | None = Field(None, description="Number of GPUs.", ge=1, le=28)
-    cmd: str | None = Field(None, description="Command to run.", examples=["ls"])
+    gpus: int | None = Field(None, description="GPUs to reserve.", ge=1, le=28)
+    cmd: str | None = Field(
+        None, description="Command that a `headless` Session runs.", examples=["ls"]
+    )
     args: str | None = Field(
-        None, description="Arguments to the command.", examples=["-la"]
+        None, description="Arguments for `cmd`, as one string.", examples=["-la"]
     )
     env: dict[str, Any] | None = Field(
-        None, description="Environment variables.", examples=[{"FOO": "BAR"}]
+        None,
+        description="Environment variables for a `headless` Session.",
+        examples=[{"FOO": "BAR"}],
     )
     replicas: int = Field(
-        1, description="Number of sessions to launch.", ge=1, le=256, exclude=True
+        1,
+        description=(
+            "Number of Sessions to launch. `desktop` and `firefly` allow only one."
+        ),
+        ge=1,
+        le=256,
+        exclude=True,
     )
 
     model_config = ConfigDict(validate_assignment=True, populate_by_name=True)
@@ -105,7 +132,7 @@ class CreateRequest(BaseModel):
 
     @property
     def registry_host(self) -> str:
-        """Container Registry ``host[:port]`` the normalized image names."""
+        """Container Registry of ``image``, as ``host`` or ``host:port``."""
         return self.image.split("/", 1)[0].lower()
 
 
@@ -137,59 +164,80 @@ def _normalize_image(value: str, *, private: bool) -> str:
 
 
 class FetchRequest(BaseModel):
-    """Payload specification for fetching session[s] information."""
+    """A filter for the list of Sessions."""
 
     kind: Kind | None = Field(
-        None, description="Type of canfar session.", examples=["headless"], alias="type"
+        None,
+        description="Keep only this kind of Session.",
+        examples=["headless"],
+        alias="type",
     )
     status: Status | None = Field(
-        None, description="Status of the session.", examples=["Running"]
+        None,
+        description="Keep only Sessions with this status.",
+        examples=["Running"],
     )
 
     model_config = ConfigDict(validate_assignment=True, populate_by_name=True)
 
 
 class FetchResponse(BaseModel):
-    """Data model for a single session returned by the fetch API."""
+    """The details of one Session.
+
+    [`Session.fetch`][canfar.sessions.Session.fetch] and
+    [`Session.info`][canfar.sessions.Session.info] return dictionaries with these keys.
+    The Server can leave out keys, or send others. This model fills the gaps, turns
+    times into ``datetime``, and keeps the other keys.
+
+    Examples:
+        >>> from canfar.models.session import FetchResponse
+        >>> record = {"id": "ikvp1jtp", "startTime": "2026-12-21T17:04:00Z"}
+        >>> session = FetchResponse.model_validate(record)
+        >>> print(session.startTime.hour, session.status)
+        17 Unknown
+    """
 
     model_config = ConfigDict(extra="allow")
 
-    id: str = Field("Unknown", description="Unique identifier for the session.")
-    userid: str | None = Field(
-        None, description="User identifier associated with the session."
-    )
-    runAsUID: str | None = Field(None, description="UID the session runs under.")
-    runAsGID: str | None = Field(None, description="GID the session runs under.")
+    id: str = Field("Unknown", description="Session ID.")
+    userid: str | None = Field(None, description="Name of the user who launched it.")
+    runAsUID: str | None = Field(None, description="Numeric ID of that user.")
+    runAsGID: str | None = Field(None, description="Numeric ID of the main group.")
     supplementalGroups: list[int] = Field(
-        default_factory=list, description="Supplemental groups granted to the session."
+        default_factory=list, description="Numeric IDs of the other groups."
     )
-    appid: str | None = Field(None, description="Optional application identifier.")
-    image: str | None = Field(None, description="Container image backing the session.")
-    type: Kind = Field("headless", description="Session type as returned by the API.")
-    status: str = Field("Unknown", description="Session status as returned by the API.")
-    name: str = Field("Unknown", description="Session name supplied at creation time.")
-    startTime: datetime | None = Field(
-        None, description="Timestamp when the session started."
+    appid: str | None = Field(
+        None, description="ID of the program, for one inside a desktop."
     )
+    image: str | None = Field(None, description="Container Image that it runs.")
+    type: Kind = Field("headless", description="Kind of Session.")
+    status: str = Field("Unknown", description="State of the Session.")
+    name: str = Field("Unknown", description="Name that it was launched with.")
+    startTime: datetime | None = Field(None, description="When it started, in UTC.")
     expiryTime: datetime | None = Field(
-        None, description="Timestamp when the session will expire."
+        None, description="When the Server will stop it, in UTC."
     )
-    connectURL: str | None = Field(None, description="URL to connect to the session.")
-    requestedRAM: str | None = Field(None, description="Requested RAM.")
-    requestedCPUCores: str | None = Field(None, description="Requested CPU cores.")
-    requestedGPUCores: str | None = Field(None, description="Requested GPU cores.")
-    ramInUse: str | None = Field(None, description="RAM in use.")
-    gpuRAMInUse: str | None = Field(None, description="GPU RAM in use.")
+    connectURL: str | None = Field(None, description="Address to open in a browser.")
+    requestedRAM: str | None = Field(None, description="Reserved memory in GB.")
+    requestedCPUCores: str | None = Field(None, description="Reserved CPU cores.")
+    requestedGPUCores: str | None = Field(None, description="Reserved GPUs.")
+    ramInUse: str | None = Field(None, description="Memory in use, in GB.")
+    gpuRAMInUse: str | None = Field(None, description="GPU memory in use.")
     cpuCoresInUse: str | None = Field(None, description="CPU cores in use.")
-    gpuUtilization: str | None = Field(None, description="GPU utilization.")
+    gpuUtilization: str | None = Field(None, description="GPU load.")
     isFixedResources: bool = Field(
         default=True,
         description=(
-            "Whether the session requests fixed resources (limits == requests). "
-            "If False, the session is running in flexible mode."
+            "`True` when CPU and memory were reserved at the launch, `False` for a "
+            "flexible Session."
         ),
     )
-    anomalies: list[str] = Field(default_factory=list, repr=False, exclude=True)
+    anomalies: list[str] = Field(
+        default_factory=list,
+        repr=False,
+        exclude=True,
+        description="Notes on values that were missing or unreadable.",
+    )
 
     @field_validator("type", mode="before")
     @classmethod

@@ -114,7 +114,19 @@ def _save_config(config: Configuration) -> None:
 
 @dataclass(slots=True)
 class ConfigurationEditor:
-    """Bound editing and persistence boundary for a Configuration."""
+    """Reads and changes single settings of a configuration, and saves them.
+
+    You get one as ``Configuration().editor``. Name a setting by its path, with dots
+    between the parts.
+
+    Examples:
+        >>> from canfar.models.config import Configuration
+        >>> config = Configuration()
+        >>> config.editor.get("console.width")
+        120
+        >>> changed = config.editor.set("console.width", 100)
+        >>> config.editor.save()
+    """
 
     _config: Configuration
 
@@ -126,13 +138,43 @@ class ConfigurationEditor:
         return self._config
 
     def get(self, key: str) -> Any:
-        """Read a scalar, mapping, or whole-list value by dotted path."""
+        """Read one setting.
+
+        Args:
+            key: Path of the setting, such as ``"active.server"``.
+
+        Returns:
+            The value, or a dictionary when ``key`` names a group. Secrets are masked.
+
+        Raises:
+            KeyError: There is no such setting.
+            ValueError: ``key`` has an empty part, or a number as a part.
+        """
         return get_value(self._config, key)
 
     def set(self, key: str, value: Any) -> Configuration:
-        """Validate and install a dotted-path update on the bound config."""
+        """Change one setting of this configuration, without saving it.
+
+        Args:
+            key: Path of the setting, such as ``"active.server"``.
+            value: The new value.
+
+        Returns:
+            The same configuration, changed.
+
+        Raises:
+            pydantic.ValidationError: The value is not allowed here. Nothing changed.
+            TypeError: A part of ``key`` other than the last is not a group.
+            ValueError: ``key`` has an empty part, or a number as a part.
+        """
         return self._set_top_level(**_updated_data(self._config, key, value))
 
     def save(self) -> None:
-        """Atomically persist the bound Configuration."""
+        """Write this configuration to the file, all of it or nothing.
+
+        Settings from environment variables are written too.
+
+        Raises:
+            OSError: The file cannot be written. The old one is unchanged.
+        """
         _save_config(self._config)
