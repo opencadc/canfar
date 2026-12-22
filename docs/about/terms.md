@@ -11,11 +11,11 @@ The Canadian Advanced Network for Astronomy Research is a consortium that provid
 
 CANFAR develops and operates user-facing and integrated services:
 
-  - Research data management
-  - User-managed storage and cloud processing
-  - Visualization and analysis applications
-  - Authentication and authorization
-  - Support for researchers adapting the platform to their workflows
+- Research data management
+- User-managed storage and cloud processing
+- Visualization and analysis applications
+- Authentication and authorization
+- Support for researchers adapting the platform to their workflows
 
 ## Mission
 
@@ -23,7 +23,7 @@ CANFAR develops and operates user-facing and integrated services:
 
 2. Coordinate shared applications and services across Canadian groups through joint grant proposals and funding requests that combine university science teams with technical teams such as CADC, directed to Canadian science and computing agencies including NSERC, CFI, CANARIE, and NRC.
 
-3. Work with Digital Research Alliance Canada on behalf of the astronomy community so national services meet astronomy requirements.
+3. Work with the Digital Research Alliance of Canada on behalf of the astronomy community so national services meet astronomy requirements.
 
 4. Lower barriers to adopting new data and computing tools in the astronomy community.
 

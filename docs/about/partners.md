@@ -19,9 +19,9 @@ hide:
 
     [CANARIE](https://www.canarie.ca) operates Canada's national research and education network, connecting Canadian researchers and educators to each other and to international data, computing, and collaborators.
 
--   ![Digital Research Alliance Canada](./digital-research-alliance-canada.png)
+-   ![Digital Research Alliance of Canada](./digital-research-alliance-canada.png)
 
-    Digital Research Alliance Canada coordinates and funds advanced research computing, data management, and research software in partnership with regional organizations. Its compute and storage systems host CANFAR's primary deployment.
+    The Digital Research Alliance of Canada coordinates and funds advanced research computing, data management, and research software in partnership with regional organizations. Its compute and storage systems host CANFAR's primary deployment.
 
 -   ![CSA](./csa.png)
 

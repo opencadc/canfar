@@ -4,10 +4,10 @@ icon: lucide/history
 
 # Client changelog
 
-This page includes the published Python client history from the repository's
-`CHANGELOG.md`. For changes on the current development branch, see
-[What's new](client/updates.md) and the [upgrade guide](client/migration.md).
-[Platform release history](releases/releases.md) is maintained separately.
+This list has every change of each client release, from the `CHANGELOG.md` of the repository.
+[What's new](client/updates.md) explains the changes that concern you, also those that no release has yet. The
+[upgrade guide](client/migration.md) has the steps for older releases. The
+[platform releases](releases/releases.md) have their own history.
 
 <span id="changelog"></span>
 

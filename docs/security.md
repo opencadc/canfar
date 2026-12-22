@@ -5,13 +5,18 @@ description: How to report a security vulnerability in CANFAR privately.
 
 # Security
 
-Please report security vulnerabilities privately rather than opening a public
-issue. Email `shiny.brar@nrc-cnrc.gc.ca` with a description, affected version,
-reproduction steps, and any relevant logs or proof of concept. Do not include
-secrets or personal data in the report.
+Report a security vulnerability privately. Do not open a public issue for it. Do not include secrets or personal
+data in the report.
 
-We will acknowledge reports and coordinate a fix and disclosure timeline. Keep
-CANFAR and its dependencies up to date while a report is being assessed.
+Email `shiny.brar@nrc-cnrc.gc.ca` with these details:
 
-See the repository's [security policy](https://github.com/opencadc/.github/blob/main/SECURITY.md)
-for the canonical contact and policy text.
+- a description of the vulnerability
+- the affected version
+- the steps to reproduce it
+- relevant logs or a proof of concept
+
+The maintainers acknowledge each report, and coordinate a fix and a disclosure timeline. While they assess a report,
+keep CANFAR and its dependencies up to date.
+
+The [security policy of the OpenCADC organization](https://github.com/opencadc/.github/blob/main/SECURITY.md) holds
+the canonical contact and policy text.
