@@ -14,8 +14,8 @@ log = logging.getLogger(__name__)
 
 
 def request(req: Request) -> None:
-    """Log the outgoing request method and URL."""
-    log.debug("%s %s", req.method, req.url)
+    """Log the outgoing request method and URL, without credentials or query."""
+    log.debug("%s %s", req.method, safe_url(req.url))
 
 
 async def arequest(req: Request) -> None:

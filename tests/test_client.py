@@ -64,12 +64,12 @@ def certificate(tmp_path):
 def get(request):
     """Send one GET through the native sync or async client, then close it."""
 
-    async def send(client: HTTPClient) -> httpx2.Response:
+    async def send(client: HTTPClient, path: str = "probe") -> httpx2.Response:
         if request.param == "sync":
             with client:
-                return client.client.get("probe")
+                return client.client.get(path)
         async with client:
-            return await client.asynclient.get("probe")
+            return await client.asynclient.get(path)
 
     return send
 
@@ -623,12 +623,15 @@ async def test_error_hooks_log_failures_without_secrets(hook, caplog):
 
 
 async def test_debug_hooks_log_url_and_response(get, serve, caplog):
-    """INFO has one line per response; DEBUG adds the request and the body."""
+    """INFO has one line per response; DEBUG adds the request and the body.
+
+    A launch sends its environment in the query, so no line shows the query.
+    """
     serve(lambda _: [{"id": "abc"}])
     client = HTTPClient(token="token", url=f"{API}/")
 
     with caplog.at_level(logging.DEBUG, logger="canfar.hooks.httpx.debug"):
-        await get(client)
+        await get(client, "probe?env=API_KEY%3Dhunter2")
 
     records = [item for item in caplog.records if item.name.endswith("httpx.debug")]
     assert [(item.levelname, item.getMessage()) for item in records] == [

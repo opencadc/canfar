@@ -56,11 +56,11 @@ output mode is present. They never add a banner or log record to the machine
 payload on stdout.
 
 At `info`, Science Platform HTTP hooks log one line per response, such as
-`GET https://ws-uv.canfar.net/skaha/v1/session -> 200`, with credentials and
-query values removed from the URL. At `debug`, they also log the request URL
-with its query and the response body. These records follow the same
-stderr/file routing; do not enable debug logging if response bodies must
-remain private.
+`GET https://ws-uv.canfar.net/skaha/v1/session -> 200`. At `debug`, they also
+log each request before it is sent, and the response body. Credentials and
+query values, such as the `--env` values of a launch, are removed from every
+URL. These records follow the same stderr/file routing; do not enable debug
+logging if response bodies must remain private.
 
 The storage libraries behind `canfar data`, `vosfs` and `fss-cli`, follow
 the same level and sinks. Use `canfar -v data cp` to log completed file
