@@ -1,0 +1,366 @@
+[project]
+site_name = "CANFAR"
+site_url = "https://www.opencadc.org/canfar/"
+site_author = "Shiny Brar"
+site_description = "CANFAR Science Platform"
+repo_url = "https://github.com/opencadc/canfar/"
+repo_name = "opencadc/canfar"
+edit_uri = "edit/main/docs/"
+remote_branch = "gh-pages"
+copyright = "Copyright &copy; 1986-2025 Canadian Astronomy Data Centre"
+extra_css = ["stylesheets/extra.css"]
+watch = ["canfar"]
+
+# Dated engineering records stay in the repository for maintainers but are not
+# user-facing site pages.
+exclude_docs = """
+overrides/**
+templates/**
+agents/adrs/**
+agents/research/**
+agents/reviews/**
+"""
+
+# A page also needs a place in the llms.txt sections below.
+# tests/test_docs_site.py reports pages that are missing from either list.
+nav = [
+  { "Home" = "index.md" },
+  { "Platform" = [
+    { "Overview" = "platform/index.md" },
+    { "Getting Started" = "platform/get-started.md" },
+    { "Agent Skill" = "platform/agent-skill.md" },
+    { "Concepts" = "platform/concepts.md" },
+    { "Best Practices" = "platform/best-practices.md" },
+    { "Permissions" = "platform/permissions.md" },
+    { "DOI" = "platform/doi.md" },
+    { "Software Repositories (CVMFS)" = "platform/cvmfs.md" },
+    { "Cloud (legacy)" = "platform/cloud.md" },
+    { "Sessions" = [
+      { "Overview" = "platform/sessions/index.md" },
+      { "Notebooks" = "platform/sessions/notebook.md" },
+      { "CARTA" = "platform/sessions/carta.md" },
+      { "Firefly" = "platform/sessions/firefly.md" },
+      { "Desktop" = "platform/sessions/desktop.md" },
+      { "Batch" = "platform/sessions/batch.md" },
+      { "Limits" = "platform/sessions/limits.md" },
+      { "Contributed" = "platform/sessions/contributed.md" },
+    ] },
+    { "Storage" = [
+      { "Overview" = "platform/storage/index.md" },
+      { "Filesystem" = "platform/storage/filesystem.md" },
+      { "Data Transfers" = "platform/storage/transfers.md" },
+      { "VOSpace" = "platform/storage/vospace.md" },
+      { "CADC Archive Data" = "platform/storage/archives.md" },
+    ] },
+    { "Containers" = [
+      { "Overview" = "platform/containers/index.md" },
+      { "Building Containers" = "platform/containers/build.md" },
+      { "Registry" = "platform/containers/registry.md" },
+    ] },
+    { "Community" = [
+      { "Overview" = "platform/community/index.md" },
+      { "Get Help and Give Feedback" = "platform/community/guidelines.md" },
+      { "CASA" = "platform/community/CASA_and_more.md" },
+      { "ALMA" = "platform/community/alma/index.md" },
+    ] },
+    { "Support" = [
+      { "Help" = "platform/support/index.md" },
+      { "FAQ" = "platform/support/faq.md" },
+    ] },
+    { "Releases" = [
+      { "CANFAR Releases" = "releases/releases.md" },
+      { "2026.3" = "releases/2026-3.md" },
+      { "2026.2" = "releases/2026-2.md" },
+      { "2026.1" = "releases/2026-1.md" },
+      { "2025.2" = "releases/2025-2.md" },
+      { "2025.1" = "releases/2025-1.md" },
+    ] },
+  ] },
+  { "Client" = [
+    { "Home" = "client/home.md" },
+    { "Authentication and Servers" = "cli/authentication-contexts.md" },
+    { "What's New" = [
+      { "Updates" = "client/updates.md" },
+      { "Migration Guide" = "client/migration.md" },
+    ] },
+    { "Get Started" = [
+      { "Installation & Setup" = "client/get-started.md" },
+      { "5-Minute Tutorial" = "client/quick-start.md" },
+    ] },
+    { "Examples" = [
+      { "Basic" = "client/examples.md" },
+      { "Advanced" = "client/advanced-examples.md" },
+    ] },
+    { "Data Access" = "client/data.md" },
+    { "Reference" = [
+      { "Python API" = [
+        { "AsyncSession" = "client/async_session.md" },
+        { "Session" = "client/session.md" },
+        { "Images" = "client/images.md" },
+        { "Context" = "client/context.md" },
+        { "Overview" = "client/overview.md" },
+        { "HTTPClient" = "client/client.md" },
+        { "Authentication" = "client/authentication.md" },
+        { "Server" = "client/server.md" },
+        { "Storage" = "client/storage.md" },
+        { "Exceptions" = "client/exceptions.md" },
+        { "Helpers" = "client/helpers.md" },
+      ] },
+      { "Models" = [
+        { "Sessions" = "client/models/session.md" },
+        { "Kinds and States" = "client/models/types.md" },
+        { "Container Images" = "client/models/containers.md" },
+        { "Servers" = "client/models/http.md" },
+        { "Logins" = "client/models/auth.md" },
+        { "Selection" = "client/models/active.md" },
+        { "Configuration" = "client/models/config.md" },
+        { "Registries" = "client/models/registry.md" },
+      ] },
+    ] },
+    { "CLI" = [
+      { "5-Minute Tutorial" = "cli/quick-start.md" },
+      { "Data Commands" = "cli/data.md" },
+      { "Logging" = "cli/logging.md" },
+      { "Extensions" = "cli/extensions.md" },
+      { "Reference" = "cli/cli-help.md" },
+    ] },
+    { "Demos" = [
+      { "SRCnet Workshop" = "demos/srcnet-workshop.md" },
+    ] },
+    { "Bug Reports" = "client/bug-reports.md" },
+  ] },
+  { "Deployments" = "https://www.opencadc.org/deployments/" },
+  { "Contribute" = [
+    { "Code of Conduct" = "conduct.md" },
+    { "OpenSSF Report" = "https://scorecard.dev/viewer/?uri=github.com/opencadc/canfar" },
+    { "License" = "license.md" },
+    { "Dev Guide" = [
+      { "Contributing" = "contributing.md" },
+      { "Testing" = "client/testing.md" },
+      { "Agent Guidance" = [
+        { "CANFAR Skill" = "agents/skill.md" },
+        { "Architecture" = "agents/architecture.md" },
+        { "Domain Docs" = "agents/domain.md" },
+        { "Issue Tracker" = "agents/issue-tracker.md" },
+        { "Triage Statuses" = "agents/triage-labels.md" },
+        { "Community Triage" = "agents/community.md" },
+        { "Upstream Provenance" = "agents/upstream-provenance.md" },
+      ] },
+    ] },
+    { "Security Issues" = "security.md" },
+    { "Changelog" = "changelog.md" },
+  ] },
+  { "About" = [
+    { "Home" = "about/home.md" },
+    { "Terms of Reference" = "about/terms.md" },
+    { "Partners" = "about/partners.md" },
+    { "Acknowledgement" = "about/acknowledgement.md" },
+  ] },
+]
+
+[project.theme]
+custom_dir = "docs/overrides"
+favicon = "static/logo.png"
+features = [
+  "content.action.copy",
+  "content.action.edit",
+  "content.action.view",
+  "content.code.annotate",
+  "content.code.copy",
+  "content.code.select",
+  "content.footnote.tooltips",
+  "content.tabs.link",
+  "content.tooltips",
+  "navigation.footer",
+  "navigation.indexes",
+  "navigation.instant",
+  "navigation.instant.prefetch",
+  "navigation.instant.progress",
+  "navigation.path",
+  "navigation.sections",
+  "navigation.tabs",
+  "navigation.tabs.sticky",
+  "navigation.top",
+  "navigation.tracking",
+  "search.highlight",
+  "toc.follow",
+]
+
+[project.theme.icon]
+logo = "canfar"
+repo = "fontawesome/brands/github"
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme)"
+primary = "custom"
+accent = "custom"
+toggle.icon = "lucide/sun-moon"
+toggle.name = "Switch to light mode"
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme: light)"
+scheme = "default"
+primary = "custom"
+accent = "custom"
+toggle.icon = "lucide/sun"
+toggle.name = "Switch to dark mode"
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme: dark)"
+scheme = "slate"
+primary = "custom"
+accent = "custom"
+toggle.icon = "lucide/moon"
+toggle.name = "Switch to system preference"
+
+[project.extra.version]
+provider = "mike"
+default = "latest"
+
+[[project.extra.social]]
+icon = "fontawesome/brands/github"
+link = "https://github.com/opencadc/canfar"
+
+[[project.extra.social]]
+icon = "fontawesome/brands/python"
+link = "https://pypi.org/project/canfar"
+
+[[project.extra.social]]
+icon = "fontawesome/brands/docker"
+link = "https://images.canfar.net"
+
+[[project.extra.social]]
+icon = "fontawesome/brands/discord"
+link = "https://discord.gg/vcCQ8QBvBa"
+
+[[project.extra.social]]
+icon = "fontawesome/solid/paper-plane"
+link = "mailto:support@canfar.net"
+
+[project.plugins.search]
+separator = '[\s\u200b\-_,:!=\[\]()"`/]+|\.(?!\d)|&[lg]t;|(?!\b)(?=[A-Z][a-z])'
+
+[project.plugins.git-revision-date-localized]
+type = "date"
+enable_creation_date = true
+fallback_to_build_date = true
+
+# Publishes llms.txt and a Markdown copy of every page for coding agents.
+[project.plugins.llmstxt.sections]
+"Home" = ["index.md"]
+"Platform" = [
+  "platform/index.md",
+  "platform/get-started.md",
+  "platform/agent-skill.md",
+  "platform/concepts.md",
+  "platform/best-practices.md",
+  "platform/permissions.md",
+  "platform/doi.md",
+  "platform/cvmfs.md",
+  "platform/cloud.md",
+]
+"Platform: Sessions" = ["platform/sessions/index.md", "platform/sessions/*.md"]
+"Platform: Storage" = ["platform/storage/index.md", "platform/storage/*.md"]
+"Platform: Containers" = ["platform/containers/index.md", "platform/containers/*.md"]
+"Platform: Community" = ["platform/community/index.md", "platform/community/*.md"]
+"Platform: Support" = ["platform/support/*.md"]
+"Platform: Releases" = ["releases/releases.md", "releases/*.md"]
+"Client" = [
+  "client/home.md",
+  "cli/authentication-contexts.md",
+  "client/updates.md",
+  "client/migration.md",
+  "client/get-started.md",
+  "client/quick-start.md",
+  "client/examples.md",
+  "client/advanced-examples.md",
+  "client/data.md",
+  "client/bug-reports.md",
+  "demos/srcnet-workshop.md",
+]
+"Client: Python API" = [
+  "client/async_session.md",
+  "client/session.md",
+  "client/images.md",
+  "client/context.md",
+  "client/overview.md",
+  "client/client.md",
+  "client/authentication.md",
+  "client/server.md",
+  "client/storage.md",
+  "client/exceptions.md",
+  "client/helpers.md",
+]
+"Client: Models" = ["client/models/session.md", "client/models/*.md"]
+"Client: CLI" = [
+  "cli/quick-start.md",
+  "cli/data.md",
+  "cli/logging.md",
+  "cli/extensions.md",
+  "cli/cli-help.md",
+]
+"Contribute" = [
+  "conduct.md",
+  "license.md",
+  "contributing.md",
+  "client/testing.md",
+  "agents/*.md",
+  "security.md",
+  "changelog.md",
+]
+"About" = ["about/home.md", "about/*.md"]
+
+[project.plugins.mkdocstrings]
+custom_templates = "docs/templates"
+
+[project.plugins.mkdocstrings.handlers.python.options]
+extensions = ["griffe_pydantic"]
+annotations_path = "source"
+docstring_options.ignore_init_summary = true
+filters = ["!^_"]
+inherited_members = ["__init__"]
+line_length = 80
+members_order = "source"
+merge_init_into_class = true
+preload_modules = ["pydantic_settings"]
+separate_signature = true
+show_root_heading = true
+show_root_toc_entry = false
+show_signature_annotations = true
+show_source = false
+show_symbol_type_heading = true
+show_symbol_type_toc = true
+signature_crossrefs = true
+summary.functions = true
+
+[project.markdown_extensions]
+admonition = {}
+attr_list = {}
+def_list = {}
+footnotes = {}
+md_in_html = {}
+toc.permalink = true
+toc.toc_depth = 2
+pymdownx.arithmatex.generic = true
+pymdownx.betterem.smart_enable = "all"
+pymdownx.caret = {}
+pymdownx.critic = {}
+pymdownx.details = {}
+pymdownx.emoji.emoji_generator = "zensical.extensions.emoji.to_svg"
+pymdownx.emoji.emoji_index = "zensical.extensions.emoji.twemoji"
+pymdownx.highlight.anchor_linenums = true
+pymdownx.highlight.line_spans = "__span"
+pymdownx.highlight.pygments_lang_class = true
+pymdownx.inlinehilite = {}
+pymdownx.keys = {}
+pymdownx.magiclink = {}
+pymdownx.mark = {}
+pymdownx.smartsymbols = {}
+pymdownx.snippets.check_paths = true
+pymdownx.snippets.dedent_subsections = true
+pymdownx.superfences.custom_fences = [
+  { name = "mermaid", class = "mermaid", format = "pymdownx.superfences.fence_code_format" },
+]
+pymdownx.tabbed.alternate_style = true
+pymdownx.tasklist.custom_checkbox = true
+pymdownx.tilde = {}

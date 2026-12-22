@@ -18,7 +18,7 @@
 - `canfar/cli/` contains Typer adapters. `machine.py` declares shared options (leaf output, model-derived ranges); `output.py` renders structured output, and `output.fail()` reports a command failure in the selected mode and exits. `main.py` registers root commands in `_COMMANDS` as `module:attribute` targets that load only when used; keep feature-only dependencies (Authlib, segno, fsspec) and the HTTP stack (`httpx2`, `canfar.authentication`, `canfar.server`, `canfar.client`) out of import-time paths that every command takes. `tests/test_cli_startup.py` guards startup imports.
 - `canfar/hooks/` and `canfar/utils/` contain HTTP/Typer hooks, discovery utilities, logging, and request builders. `canfar/helpers/session.py` holds the Session clients' request, logging, and failure-policy helpers.
 - `tests/` mirrors source modules; `tests/conftest.py` isolates the test home and CANFAR environment, and its fixtures provide a private configuration file (`config_path`), HTTP replies (`serve`), and both Session clients (`call`).
-- `docs/` is the MkDocs site; `mkdocs.yml` defines navigation. The API reference in `docs/client/` is built from docstrings and, through griffe-pydantic, from the `Field` descriptions of the models. `skills/canfar/SKILL.md` is the user-facing operations skill, separate from repository engineering guidance.
+- `docs/` is the Zensical site; `zensical.toml` defines navigation and the sections of `llms.txt`. The API reference in `docs/client/` is built from docstrings and, through griffe-pydantic, from the `Field` descriptions of the models. `skills/canfar/SKILL.md` is the user-facing operations skill, separate from repository engineering guidance.
 
 ## Validation
 
@@ -27,7 +27,7 @@ Use these project commands with the `rtk` prefix. Set `UV_CACHE_DIR=/tmp/canfar-
 - Fast lint: `rtk proxy uv run --no-sync ruff check . --no-cache`
 - Type check: `rtk proxy uv run --no-sync ty check canfar`
 - Deterministic non-slow tests: `rtk proxy uv run --no-sync pytest tests -m "not slow" --no-cov -q -o cache_dir=/tmp/canfar-pytest-cache`
-- Docs build: `rtk proxy uv run --group docs mkdocs build`. Read its warnings: a link that cannot be resolved is one, and `-q` hides it.
+- Docs build: `rtk proxy uv run --group docs zensical build --clean --strict`. It fails on a link or an API name that it cannot resolve. It ignores plugins that it does not know without a message.
 - Full test suite: `rtk proxy uv run --no-sync pytest`
 - Skill and docs truth: `rtk proxy uv run --no-sync pytest tests/test_skills.py --no-cov -q -n0`
 
@@ -99,7 +99,7 @@ Single-context layout: root `CONTEXT.md` is the domain glossary. Read relevant e
 
 - Write for astronomers, advanced programmers, and coding agents. Address readers as "you", explain acronyms on first use, use descriptive headings, and keep paragraphs focused.
 - Preserve the established Home / Platform / Client / Deployments / Contribute / About navigation, Platform > Releases, and Client > What's New. Deployments is a top-level nav entry to the OpenCADC deployments site (`https://www.opencadc.org/deployments/`). Keep existing page paths and heading anchors working when refining docs.
-- Use Material tabs for equivalent sync/async tasks, language-tagged code fences with selective highlighting, and focused admonitions. Keep prerequisites and data-loss warnings outside collapsed content.
+- Use content tabs for equivalent sync/async tasks, language-tagged code fences with selective highlighting, and focused admonitions. Keep prerequisites and data-loss warnings outside collapsed content.
 - Keep browser workflows complete and client installation optional for them. Compare user-facing feature coverage with both main and the previous published client release when revising the corpus.
 - Mark unreleased interfaces explicitly and verify installed capabilities as well as version strings. Keep platform release history separate from client upgrade guidance.
 - Update source docstrings as well as Markdown when correcting generated API reference content. `tests/test_docs_api.py` fails when a parameter or model field on a reference page has no description, or when the texts of `Session` and `AsyncSession` differ. Link from a docstring with `[text][canfar.server.use]`; a relative link breaks on pages in other folders. Keep the CANFAR operations skill aligned with supported commands and Python APIs.

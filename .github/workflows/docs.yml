@@ -40,11 +40,11 @@ jobs:
       - if: env.RELEASES_CREATED == 'true'
         run: |
           echo "Deploying Release Docs for ${{ env.TAG }}"
-          uv run mike deploy --push --update-aliases "${{ env.TAG }}" latest -F mkdocs.yml
-          uv run mike set-default --push latest -F mkdocs.yml
+          uv run mike deploy --push --update-aliases "${{ env.TAG }}" latest
+          uv run mike set-default --push latest
       - if: env.RELEASES_CREATED == 'false'
         run: |
           echo "Deploying Edge Docs for ${{ env.SHA }}"
-          uv run mike deploy --push --update-aliases edge -F mkdocs.yml
+          uv run mike deploy --push --update-aliases edge
       - run: |
           uv run mike list

@@ -68,15 +68,17 @@ dev = [
     "ty>=0.0.84",
 ]
 docs = [
-    "mike>=2.2.0",
-    "mkdocs-git-revision-date-localized-plugin>=1.6.0",
-    "mkdocs-material>=9.7.7",
+    "zensical>=0.1.7",
     "mkdocstrings[python]>=1.0.6",
     # docs/templates builds on the templates of 1.3; 1.4 draws fields itself.
     "griffe-pydantic>=1.3.2,<1.4",
-    "termynal>=0.14.0",
-    "mkdocs-git-committers-plugin-2>=2.5.0",
+    "mike",
 ]
+
+[tool.uv.sources]
+# mike on PyPI builds with MkDocs. This fork by the author of Zensical builds with
+# Zensical, until Zensical publishes versions itself.
+mike = { url = "https://github.com/squidfunk/mike/releases/download/2.2.0+zensical-0.1.2/mike-2.2.0+zensical.0.1.2-py3-none-any.whl" }
 
 [project.urls]
 Homepage = "https://opencadc.github.io/canfar/"

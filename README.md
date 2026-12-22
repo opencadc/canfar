@@ -49,6 +49,6 @@ the roadmap and follow-up process. Email [support@canfar.net](mailto:support@can
 ---
 <p align="center">
     <a href="https://www.opencadc.org/canfar/latest/">
-        <img src="https://img.shields.io/badge/read%20the-documentation-brightgreen?style=for-the-badge&logo=materialformkdocs&logoColor=white">
+        <img src="https://img.shields.io/badge/read%20the-documentation-brightgreen?style=for-the-badge&logo=zensical&logoColor=white">
     </a>
 </p>

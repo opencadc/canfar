@@ -66,8 +66,8 @@ To contribute to the documentation, you first need to set up the project as desc
 Once the dependencies are installed, you can build and serve the documentation locally by running:
 
 ```bash
-uv run mkdocs build
-uv run mkdocs serve
+uv run --group docs zensical build --strict
+uv run --group docs zensical serve
 ```
 
 This will start a local server, and you can view the documentation in your web browser at the address indicated in the output (usually `http://127.0.0.1:8000`). The documentation will automatically reload when you make changes to the files.

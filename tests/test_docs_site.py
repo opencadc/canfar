@@ -1,0 +1,51 @@
+"""The navigation and llms.txt name every page. Zensical checks neither."""
+
+from __future__ import annotations
+
+import tomllib
+from collections import Counter
+from fnmatch import fnmatch
+from pathlib import Path
+from typing import TYPE_CHECKING, Any
+
+if TYPE_CHECKING:
+    from collections.abc import Iterable, Iterator
+
+ROOT = Path(__file__).parents[1]
+PROJECT = tomllib.loads((ROOT / "zensical.toml").read_text(encoding="utf-8"))["project"]
+
+
+def _matches(page: str, patterns: Iterable[str]) -> bool:
+    return any(fnmatch(page, pattern) for pattern in patterns)
+
+
+def _targets(entries: list[dict[str, Any]]) -> Iterator[str]:
+    """Yield the pages of the navigation, without the links to other sites."""
+    for entry in entries:
+        for target in entry.values():
+            if isinstance(target, list):
+                yield from _targets(target)
+            elif "://" not in target:
+                yield target
+
+
+FILES = [path.relative_to(ROOT / "docs") for path in (ROOT / "docs").rglob("*.md")]
+PAGES = [
+    page
+    for page in sorted(path.as_posix() for path in FILES)
+    # client/agents.md only sends readers of its old address to the new page.
+    if not _matches(page, [*PROJECT["exclude_docs"].split(), "client/agents.md"])
+]
+
+
+def test_navigation_names_every_page_once() -> None:
+    # The ALMA page links to its guides, which the sidebar leaves out.
+    guides = "platform/community/alma/*/*"
+    expected = [page for page in PAGES if not fnmatch(page, guides)]
+    assert Counter(_targets(PROJECT["nav"])) == Counter(expected)
+
+
+def test_llms_txt_names_every_page_once() -> None:
+    sections = PROJECT["plugins"]["llmstxt"]["sections"].values()
+    listed = {page: sum(_matches(page, each) for each in sections) for page in PAGES}
+    assert {page: times for page, times in listed.items() if times != 1} == {}

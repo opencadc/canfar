@@ -326,7 +326,7 @@ def test_skill_api_names_resolve(example: Example) -> None:
 
 
 def _slug(heading: str) -> str:
-    """Return the anchor that MkDocs gives a heading."""
+    """Return the anchor that the docs build gives a heading."""
     text = re.sub(r"`|\[([^\]]*)\]\([^)]*\)", r"\1", heading)
     text = unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode()
     text = re.sub(r"[^\w\s-]", "", text).strip().lower()
@@ -366,8 +366,8 @@ def test_skill_links_resolve(example: Example) -> None:
     """Links lead to a docs page or a file of the installed skill."""
     link = example.text
     if link.startswith(DOCS_SITES) and link.endswith("/llms.txt"):
-        # Written into the built site by the docs hook, not kept under docs/.
-        assert "docs/hooks/llmstxt.py" in (ROOT / "mkdocs.yml").read_text()
+        # The docs build writes it into the site. It is not kept under docs/.
+        assert "[project.plugins.llmstxt" in (ROOT / "zensical.toml").read_text()
         return
     if link.startswith(DOCS_SITES):
         page, anchor = _doc_page(link)

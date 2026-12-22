@@ -36,12 +36,11 @@ in the same pull request.
 docs, which `mike` deploys from `main`. `latest` is the last release and can
 describe an older interface, or lack a page the skill points at.
 
-`docs/hooks/llmstxt.py` runs after every build. It writes `llms.txt`, an index
-of the navigation, and copies each page's Markdown source into the site at its
-source path, so `platform/doi.md` is served beside `platform/doi/`. Agents read
-the text the site was built from, and relative links between pages still work.
-The hook has no dependencies beyond MkDocs; `tests/test_docs_llmstxt.py`
-covers it.
+The `llmstxt` plugin in `zensical.toml` writes `llms.txt`, an index of the
+pages, and a Markdown copy of each page: `platform/doi/index.md` is served
+beside `platform/doi/`. It makes the copies from the finished pages, so they
+include the generated API reference, and their links lead to other copies.
+`tests/test_docs_site.py` fails when a page is missing from the index.
 
 ## Editing the skill
 

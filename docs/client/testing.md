@@ -39,7 +39,7 @@ uv run --no-sync pytest tests/test_sessions.py tests/test_storage.py \
   tests/test_config.py -q
 uv run --no-sync ruff check . --no-cache
 uv run ty check canfar
-uv run --group docs mkdocs build
+uv run --group docs zensical build --strict
 ```
 
 The documentation build is the check for broken navigation, Markdown, and

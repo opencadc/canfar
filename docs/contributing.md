@@ -24,7 +24,7 @@ pull-request checks are deterministic:
 
 ```bash
 uv run --no-sync pytest tests -m "not slow" --no-cov -q -o cache_dir=/tmp/canfar-pytest-cache
-uv run --group docs mkdocs build
+uv run --group docs zensical build --strict
 ```
 
 The full test suite contacts the Science Platform and requires valid
@@ -33,7 +33,7 @@ credentials. Run it only when those credentials are available.
 ## Documentation
 
 Keep examples aligned with the installed CLI and Python API. Build the site
-locally with `uv run --group docs mkdocs serve` and check navigation, links,
+locally with `uv run --group docs zensical serve` and check navigation, links,
 images, and code blocks before opening a pull request.
 
 ## Submit a change

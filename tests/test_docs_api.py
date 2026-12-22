@@ -1,4 +1,4 @@
-"""MkDocs builds the API reference from docstrings, so they have to be complete."""
+"""Zensical builds the API reference from docstrings, so they have to be complete."""
 
 from __future__ import annotations
 

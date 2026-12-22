@@ -186,10 +186,11 @@ once the user has authorized that deletion.
 
 Answer from the page, then cite it. Fetch the URL, or in a checkout of
 `opencadc/canfar` read the same path under `docs/` (`.../platform/doi/` is
-`docs/platform/doi.md`). The site also publishes each page's Markdown source,
-indexed by [llms.txt](https://www.opencadc.org/canfar/edge/llms.txt); prefer it
-when a fetched page comes back cluttered. These links follow `edge`, the docs
-built from the same branch as this skill.
+`docs/platform/doi.md`). The site also publishes a Markdown copy of each page
+(`.../platform/doi/index.md`), indexed by
+[llms.txt](https://www.opencadc.org/canfar/edge/llms.txt); prefer it when a
+fetched page comes back cluttered. These links follow `edge`, the docs built
+from the same branch as this skill.
 
 Answer for the person asking: lead with the Science Portal
 (https://www.canfar.net/) route for someone working in a browser, and with the
