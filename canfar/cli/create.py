@@ -7,7 +7,6 @@ from typing import TYPE_CHECKING, Annotated, Any, NoReturn
 
 import typer
 from httpx2 import HTTPError
-from pydantic import ValidationError
 from rich.markup import escape
 from typer.core import TyperOption
 
@@ -125,13 +124,13 @@ async def _create_sessions(request: CreateRequest) -> list[str]:
 def _reject(
     err: Exception, message: str, hint: str, mode: output.OutputMode
 ) -> NoReturn:
-    """Report invalid launch options; people see ``err`` itself."""
+    """Report invalid launch options; people see what ``err`` says."""
     output.fail(
         StructuredError(
             code=ErrorCode.COMMAND_VALIDATION_FAILED, message=message, hint=hint
         ),
         mode,
-        f"[bold red]Error: {escape(str(err))}[/bold red]",
+        f"[bold red]Error: {escape(output.explain(err))}[/bold red]",
     )
 
 
@@ -291,8 +290,6 @@ def creation(  # noqa: PLR0917
             private=private,
         )
     except ValueError as err:
-        if isinstance(err, ValidationError) and mode is output.OutputMode.HUMAN:
-            get_console(stderr=True).print_exception()
         _reject(
             err,
             "Session request validation failed.",

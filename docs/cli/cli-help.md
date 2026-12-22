@@ -354,6 +354,7 @@ with a stable `code`, a `message`, and a `hint`, and stdout stays empty:
 | `authentication.required` | Credentials are missing, or OIDC refresh requires a new login. | Run `canfar login IDP` with the IDP named in the hint. |
 | `authentication.expired` | The saved credential has expired. | Run `canfar login IDP` with the IDP named in the hint. |
 | `authentication.credential_invalid` | A credential is saved but cannot be used, such as an unreadable certificate. | Check `canfar auth show`, then log in again. |
+| `command.validation_failed` | A launch option, or a `CANFAR_*` variable such as `CANFAR_TIMEOUT`, is invalid. | Correct what the error names, then retry. |
 | `transport.failure` | A request to the Science Platform or IDP failed. | Follow the hint, check connectivity, then retry. |
 
 Codes are stable; message and hint wording can change. Every command that

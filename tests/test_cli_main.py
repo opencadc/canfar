@@ -327,6 +327,35 @@ def test_commands_need_a_login(entry):
 
 
 @pytest.mark.parametrize(
+    "command",
+    ["ps", "create headless skaha/worker:v1", "delete -f abc", "logs abc", "image ls"],
+)
+def test_invalid_client_settings_take_one_line(entry, monkeypatch, command):
+    """The message never shows a value, because it may be a token."""
+    hint = "Check the CANFAR_* environment variables and retry."
+    monkeypatch.setenv("CANFAR_TOKEN", "hunter2")
+
+    _, human = entry(command)
+    assert human == (
+        f"Server URL must be provided when using runtime credentials.\n{hint}\n"
+    )
+
+    monkeypatch.setenv("CANFAR_TIMEOUT", "hunter2")
+    out, machine = entry("ps -o json")
+    assert (out, json.loads(machine)) == (
+        "",
+        {
+            "code": "command.validation_failed",
+            "message": (
+                "timeout: Input should be a valid integer, "
+                "unable to parse string as an integer"
+            ),
+            "hint": hint,
+        },
+    )
+
+
+@pytest.mark.parametrize(
     ("command", "raised_by"),
     [
         ("ps", "canfar.cli.ps._fetch_sessions"),

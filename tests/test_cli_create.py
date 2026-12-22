@@ -99,19 +99,30 @@ def test_create_explains_when_nothing_was_created(serve):
 
 
 @pytest.mark.parametrize(
-    ("arguments", "message", "traceback"),
+    ("arguments", "problem"),
     [
-        ((*LAUNCH, "--env", "BROKEN"), "Error: Invalid env variable: BROKEN", False),
-        (("create", "headless", "worker"), "validation error for CreateRequest", True),
+        ((*LAUNCH, "--env", "BROKEN"), "Invalid env variable: BROKEN"),
+        (
+            ("create", "headless", "worker"),
+            (
+                "invalid image container reference: must follow the format "
+                "[registry/]repository/image[:tag]"
+            ),
+        ),
+        (
+            ("create", "notebook", "skaha/worker:v1", "--env", "A=1"),
+            "cmd, args, env only allowed for headless sessions.",
+        ),
     ],
 )
-def test_create_rejects_invalid_requests(arguments, message, traceback):
-    """Machine output has one structured error in place of a traceback."""
+def test_create_rejects_invalid_requests(arguments, problem):
+    """People see each problem on one line; scripts get one structured error."""
     human, machine = run(*arguments), run(*arguments, "-o", "json")
 
     assert (human.exit_code, machine.exit_code, machine.stdout) == (1, 1, "")
-    assert message in human.stderr
-    assert ("Traceback" in human.stderr) is traceback
+    assert plain(human.stderr) == (
+        f"Error: {problem} Check the create arguments and retry."
+    )
     assert json.loads(machine.stderr)["code"] == "command.validation_failed"
 
 

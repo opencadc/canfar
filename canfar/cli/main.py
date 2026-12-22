@@ -19,6 +19,7 @@ from typer.main import get_group
 import canfar.models.config as config_model
 from canfar.cli import output
 from canfar.config.migration import ConfigResetRequiredError
+from canfar.errors import ErrorCode, StructuredError
 from canfar.exceptions.context import AuthContextError, AuthExpiredError
 from canfar.utils.console import activate_cli_root, get_console
 from canfar.utils.logging import (
@@ -33,8 +34,6 @@ if TYPE_CHECKING:
     from typer._click.core import Command
     from typer._click.core import Context as ClickContext
     from typer._click.shell_completion import CompletionItem
-
-    from canfar.errors import StructuredError
 
 
 _ROOT_CHILD_ARGS_META_KEY = "canfar.root_child_args"
@@ -373,14 +372,26 @@ def main() -> None:
     """Main entry point.
 
     Raises:
-        SystemExit: With status 1 when a command ends on a boundary error that
-            it did not render itself.
+        SystemExit: With status 1 when a command ends on a boundary error, or on
+            invalid client settings, that it did not render itself.
     """
     try:
         cli()
     except Exception as err:
+        from canfar.client import HTTPClient  # noqa: PLC0415
         from canfar.hooks.httpx.auth import AuthenticationError  # noqa: PLC0415
 
+        mode = _leaf_output_mode(sys.argv[1:])
+        if (
+            isinstance(err, ValidationError)
+            and err.title == HTTPClient.model_config["title"]
+        ):
+            failure = StructuredError(
+                code=ErrorCode.COMMAND_VALIDATION_FAILED,
+                message=output.explain(err),
+                hint="Check the CANFAR_* environment variables and retry.",
+            )
+            output.fail(failure, mode)
         config_path = config_model.CONFIG_PATH
         if (
             isinstance(err, ValidationError)
@@ -396,7 +407,7 @@ def main() -> None:
         )
         if not isinstance(err, boundary):
             raise
-        output.fail(output.boundary_failure(err), _leaf_output_mode(sys.argv[1:]))
+        output.fail(output.boundary_failure(err), mode)
 
 
 if __name__ == "__main__":

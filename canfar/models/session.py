@@ -119,7 +119,7 @@ def _with_tag(image: str) -> str:
 
 
 def _normalize_image(value: str, *, private: bool) -> str:
-    msg = "invalid image container reference."
+    msg = "invalid image container reference: "
     msg += "must follow the format [registry/]repository/image[:tag]"
     splits = value.split("/")
     if len(splits) < 2 or len(splits) > 3:

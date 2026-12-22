@@ -8,6 +8,7 @@ from enum import StrEnum
 from typing import TYPE_CHECKING, Any, NoReturn
 
 import yaml
+from pydantic import ValidationError
 from pydantic_core import to_jsonable_python
 from rich.markup import escape
 
@@ -66,6 +67,19 @@ def render_stderr_error(error: StructuredError, mode: OutputMode) -> str:
     if mode is OutputMode.JSON:
         return json.dumps(payload, ensure_ascii=False) + "\n"
     return yaml.safe_dump(payload, sort_keys=False, allow_unicode=True)
+
+
+def explain(error: Exception) -> str:
+    """Return the message of an error, for people.
+
+    Each invalid field takes one line, without its value: it may be a secret.
+    """
+    if not isinstance(error, ValidationError):
+        return str(error)
+    return "\n".join(
+        ": ".join([*map(str, item["loc"]), item["msg"].removeprefix("Value error, ")])
+        for item in error.errors()
+    )
 
 
 def boundary_failure(
