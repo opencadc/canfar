@@ -1,321 +1,238 @@
-[data-md-color-scheme="canfar"] {
-  --md-primary-fg-color:               #005493;
-  --md-accent-fg-color:                #F5AA1C;
+/* Colours: CANFAR blue, and the gold of the logo. */
+[data-md-color-scheme="default"] {
+  --md-primary-fg-color: #005493;
+  --md-accent-fg-color: #005493;
+  --md-accent-fg-color--transparent: #00549314;
+  --md-code-hl-color: #f5aa1c;
+  --md-code-hl-color--light: #fff6dd;
 }
 
 [data-md-color-scheme="slate"] {
-  --md-hue: 210;
-  --md-primary-fg-color: #005493;
-  --md-accent-fg-color: #F5AA1C;
+  --md-hue: 210deg;
+  --md-primary-fg-color: #69bfec;
+  --md-primary-bg-color: #06192e;
+  --md-accent-fg-color: #69bfec;
+  --md-accent-fg-color--transparent: #69bfec1f;
+  --md-code-hl-color: #f5aa1c;
+  --md-code-hl-color--light: #f5aa1c14;
 }
 
-@keyframes heart {
-  0%, 40%, 80%, 100% {
-    transform: scale(1);
-  }
-  20%, 60% {
-    transform: scale(1.15);
-  }
-}
-.heart {
-  animation: heart 1000ms infinite;
+.md-tabs__item--active {
+  border-bottom: .1rem solid #f5aa1c;
 }
 
-/* Indentation for nested items in the primary sidebar navigation */
-:root {
-  /* Tune this to increase/decrease the indent */
-  --canfar-nav-indent: 0.6rem;
-  --canfar-nav-border-color: var(--md-default-fg-color--lighter);
-}
-
-/* Clear active page: color only (no left bar, no bold) */
-:root {
-  --canfar-nav-active-color: var(--md-accent-fg-color);
-}
-
-/* Current page link and its parent trail */
-.md-sidebar--primary .md-nav--primary .md-nav__link--active,
-.md-sidebar--primary .md-nav--primary .md-nav__item--active > .md-nav__link,
-.md-sidebar--primary .md-nav--primary .md-nav__item--active > label.md-nav__link,
-.md-sidebar--primary .md-nav--primary a.md-nav__link[aria-current="page"],
-.md-sidebar--primary .md-nav--primary a.md-nav__link[aria-current="location"] {
-  color: var(--canfar-nav-active-color);
-}
-
-/* Indent nested nav via container padding (no borders) */
-.md-sidebar--primary .md-nav--primary .md-nav__item > .md-nav {
-  margin-left: 0;
-  padding-left: var(--canfar-nav-indent);
-}
-
-/* Reset link padding so text aligns with the container indent */
-.md-sidebar--primary .md-nav--primary .md-nav__item > .md-nav .md-nav__link {
-  padding-left: 0;
-}
-
-/* Custom styles for dark mode */
-[data-md-color-scheme="slate"] { /* Target the dark mode scheme */
-  --md-typeset-a-color: #57B7E7; /* Example: light blue for links */
-  --md-typeset-a-hl-color: #BEE7F9; /* Example: lighter blue for hover */
-}
-/* Landing page: native Material cards and controls, scoped to this page. */
-.canfar-home {
-  --canfar-home-border: #d7e2ed;
-  --canfar-home-surface: #f5f8fc;
-  --canfar-home-ink: #172b40;
-  --canfar-home-muted: #506277;
-  --canfar-home-accent: #005493;
-}
-
-[data-md-color-scheme="slate"] .canfar-home {
-  --canfar-home-border: #344450;
-  --canfar-home-surface: #232e37;
-  --canfar-home-ink: #edf3f8;
-  --canfar-home-muted: #b5c5d2;
-  --canfar-home-accent: #76c9ee;
-}
-
-.md-typeset .canfar-home h1 {
-  margin: 0 0 .55rem;
-  color: var(--canfar-home-ink);
-  font-size: clamp(1.5rem, 3vw, 1.95rem);
-  font-weight: 500;
-  line-height: 1.2;
-}
-
-.md-typeset .canfar-home .canfar-standards {
-  margin: 0 0 1.35rem;
-  color: var(--canfar-home-muted);
-  font-size: .7rem;
-  font-weight: 500;
-}
-
-.canfar-home .canfar-standards a {
-  color: var(--canfar-home-accent);
-  font-weight: 600;
-}
-
-.canfar-home .canfar-standards > span {
-  padding: 0 .25rem;
-}
-
-.canfar-intro {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1.2rem;
-  padding: .95rem 1.15rem;
-  border: 1px solid var(--canfar-home-border);
-  border-radius: .25rem;
-  background: var(--canfar-home-surface);
-}
-
-.md-typeset .canfar-home .canfar-name {
-  margin: 0 0 .35rem;
-  color: var(--canfar-home-ink);
-  font-size: 1.05rem;
-  font-weight: 500;
-  line-height: 1.4;
-}
-
-.md-typeset .canfar-home .canfar-description {
+/* An empty paragraph that only keeps an old anchor alive takes no room. */
+.md-typeset p:has(> span[id]:empty) {
+  height: 0;
   margin: 0;
-  color: var(--canfar-home-muted);
-  font-size: .8rem;
-  line-height: 1.6;
 }
 
-.canfar-actions {
-  flex-shrink: 0;
-  max-width: 100%;
+/* The hidden link of a long heading must not wrap onto a line of its own. */
+.md-typeset .headerlink {
+  position: absolute;
+}
+
+.md-typeset .doc-label {
+  white-space: nowrap;
+  opacity: 1;
+}
+
+/* Tables are as wide as the text around them. */
+.md-typeset__table {
+  min-width: 100%;
+}
+
+.md-typeset__table table:not([class]) {
+  display: table;
+}
+
+.md-typeset table:not([class]) :is(th, td) {
+  padding: .7em 1em;
+}
+
+.md-typeset td code {
+  word-break: normal;
+}
+
+/* Phones: long names fit, and tables give their text enough room. */
+@media screen and (max-width: 44.984375em) {
+  .md-typeset .headerlink {
+    display: none;
+  }
+
+  .md-typeset h1 {
+    font-size: 1.55em;
+  }
+
+  .md-typeset .doc-heading {
+    font-size: .95em;
+  }
+
+  .md-typeset td code {
+    word-break: break-word !important;
+  }
+
+  .md-typeset table:not([class]):has(th:nth-child(3)) {
+    min-width: 30rem;
+  }
+}
+
+/* Icons in headings and cards. */
+.md-typeset :is(h2, .cards li) .twemoji {
+  --md-icon-size: 1.2em;
+
+  margin-right: .2em;
+  color: var(--md-accent-fg-color);
+  vertical-align: text-bottom;
+}
+
+.md-typeset .cards li > p:first-child {
+  margin-bottom: .2rem;
+  font-weight: 700;
+}
+
+/* Three cards share one row. */
+.md-typeset .cards:has(> ul > li:nth-child(3):last-child) {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+}
+
+/* Cards with one link each: a click anywhere on the card follows it. */
+.md-typeset .canfar-links li {
+  position: relative;
+}
+
+.md-typeset .canfar-links a {
+  color: var(--md-default-fg-color);
+  text-decoration: none;
+}
+
+.md-typeset .canfar-links a::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+}
+
+/* Partner logos have black text, so they stay on white. */
+.md-typeset .canfar-partners {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+}
+
+.md-typeset .canfar-partners li:first-child {
+  grid-column: 1 / -1;
+}
+
+.md-typeset .canfar-partners img {
+  width: 100%;
+  height: 5.4rem;
+  padding: .6rem;
+  object-fit: contain;
+  background: #fff;
+  border-radius: .3rem;
+}
+
+/* Landing page: rings like star trails, with the logo at the pole. */
+.md-content__button:has(~ .canfar-hero) {
+  position: relative;
+  z-index: 1;
+  margin: .6rem .6rem 0 -.2rem;
+}
+
+.md-typeset .md-content__button:has(~ .canfar-hero):not(:focus, :hover) {
+  color: #fff;
+  background-color: #ffffff24;
+}
+
+.canfar-hero {
+  --pole: right 7.6rem top 50%;
+
+  position: relative;
+  padding: 1.6rem 1.2rem .8rem;
+  color: #d3e2ef;
+  background:
+    repeating-radial-gradient(circle at var(--pole), #0000 0 1.15rem, #ffffff14 1.15rem 1.2rem),
+    radial-gradient(circle at var(--pole), #005493, #06192e 36rem);
+  border-radius: .8rem;
+}
+
+.md-typeset .canfar-hero h1 {
+  margin-bottom: .4rem;
+  font-size: clamp(1.6rem, 4vw, 2.4rem);
+  color: #fff;
+}
+
+.md-typeset .canfar-hero .canfar-hero-name {
+  margin: 0;
+  font-size: 1rem;
+  color: #fff;
+}
+
+.md-typeset .canfar-hero .twemoji {
+  --md-icon-size: 3rem;
+
+  color: #fff;
+}
+
+.md-typeset .canfar-hero .md-button {
+  color: #fff;
+  background-color: #ffffff24;
+}
+
+.md-typeset .canfar-hero .md-button--primary {
+  color: #06192e;
+  background-color: #f5aa1c;
+}
+
+.md-typeset .canfar-hero a:not(.md-button) {
+  color: #fff;
+}
+
+@media screen and (min-width: 60em) {
+  .canfar-hero {
+    padding: 2.4rem 14rem 1.6rem 2.4rem;
+  }
+
+  .md-typeset .canfar-hero .twemoji {
+    --md-icon-size: 9rem;
+
+    position: absolute;
+    top: calc(50% - 4.5rem);
+    right: 3.1rem;
+  }
+}
+
+/* Long lines of text wrap and keep clear of the copy button. */
+.md-typeset .canfar-wrap code {
+  padding-right: 3.6rem;
+  white-space: pre-wrap;
+}
+
+/* The output of a wide table fits without scrolling. */
+.md-typeset .canfar-wide code {
+  font-size: .76em;
+}
+
+/* Release notes: the date below the title, and the last line. */
+.md-typeset .canfar-subtitle {
+  margin-top: -1rem;
+  color: var(--md-default-fg-color--light);
+}
+
+.md-typeset .canfar-centre {
+  margin-top: 2rem;
   text-align: center;
 }
 
-.md-typeset .canfar-actions p {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: .5rem;
-  margin: 0;
+.heart {
+  color: #e0245e;
 }
 
-.md-typeset .canfar-home .md-button {
-  padding: .5rem .8rem;
-  border: 1px solid #005493;
-  border-radius: .2rem;
-  background: #005493;
-  color: #fff;
-  font-size: .75rem;
-  line-height: 1.5;
-  white-space: nowrap;
-}
-
-.md-typeset .canfar-home .md-button:hover,
-.md-typeset .canfar-home .md-button:focus-visible {
-  border-color: #006bb3;
-  background: #006bb3;
-}
-
-.md-typeset .canfar-home h2 {
-  margin: 1.55rem 0 .7rem;
-  color: var(--canfar-home-ink);
-  font-size: 1rem;
-  font-weight: 600;
-  line-height: 1.4;
-}
-
-.md-typeset .canfar-grid {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: .6rem;
-  margin: 0;
-}
-
-.md-typeset .canfar-grid > ul {
-  display: contents;
-}
-
-.md-typeset .grid.canfar-grid > ul > li {
-  margin: 0;
-  padding: 0;
-  overflow: visible;
-  border: 1px solid var(--canfar-home-border);
-  border-radius: .25rem;
-  background: var(--md-default-bg-color);
-  transition: border-color 160ms ease;
-}
-
-.md-typeset .grid.canfar-grid > ul > li > a {
-  display: flex;
-  align-items: center;
-  gap: .75rem;
-  height: 100%;
-  padding: .855rem .9rem;
-  border-radius: inherit;
-  color: var(--canfar-home-ink);
-  line-height: 1.4;
-}
-
-.canfar-grid a > .twemoji {
-  flex: 0 0 1.8rem;
-  width: 1.8rem;
-  height: 1.8rem;
-  color: var(--canfar-home-accent);
-}
-
-.canfar-grid a > .twemoji svg {
-  width: 100%;
-  height: 100%;
-}
-
-.canfar-card-copy {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  gap: .25rem;
-  min-width: 0;
-}
-
-.canfar-card-copy strong {
-  font-size: .8rem;
-  font-weight: 600;
-}
-
-.canfar-card-copy > span {
-  color: var(--canfar-home-muted);
-  font-size: .68rem;
-  line-height: 1.45;
-}
-
-@media (hover: hover) {
-  .md-typeset .grid.canfar-grid > ul > li:hover {
-    border-color: var(--canfar-home-accent);
-    box-shadow: none;
+@media (prefers-reduced-motion: no-preference) {
+  .heart {
+    animation: heart 1000ms infinite;
   }
 }
 
-.canfar-home a:focus-visible,
-.canfar-home button:focus-visible {
-  outline: 3px solid var(--canfar-home-accent);
-  outline-offset: 4px;
-}
-
-.md-typeset .canfar-acknowledgement > p {
-  margin: .35rem 0;
-  color: var(--canfar-home-muted);
-  font-size: .72rem;
-  line-height: 1.6;
-}
-
-.md-typeset .canfar-acknowledgement .highlight {
-  margin: .65rem 0 .6rem;
-}
-
-.md-typeset .canfar-acknowledgement pre {
-  margin: 0;
-}
-
-.md-typeset .canfar-acknowledgement pre > code {
-  padding: .75rem 2.15rem .75rem .85rem;
-  border: 1px solid var(--canfar-home-border);
-  border-radius: .25rem;
-  background: var(--md-default-bg-color);
-  color: var(--canfar-home-ink);
-  font-family: var(--md-code-font-family), monospace;
-  font-size: .72rem;
-  line-height: 1.7;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-
-.md-typeset .canfar-acknowledgement .md-code__button {
-  color: var(--canfar-home-muted);
-}
-
-@media (max-width: 56em) {
-  .canfar-intro {
-    align-items: flex-start;
-    flex-direction: column;
-    gap: 1rem;
-  }
-}
-
-@media (max-width: 50em) {
-  .md-typeset .canfar-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .canfar-grid > ul > li:last-child {
-    grid-column: 1 / -1;
-  }
-}
-
-@media (max-width: 34em) {
-  .canfar-intro {
-    padding: .95rem 1rem;
-  }
-
-  .canfar-actions {
-    width: 100%;
-  }
-
-  .md-typeset .canfar-actions p {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .md-typeset .canfar-home h1 {
-    font-size: 1.4rem;
-  }
-
-  .md-typeset .canfar-grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .md-typeset .grid.canfar-grid > ul > li > a {
-    padding: .81rem .85rem;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .canfar-grid > ul > li {
-    transition: none !important;
-  }
+@keyframes heart {
+  0%, 40%, 80%, 100% { transform: scale(1); }
+  20%, 60% { transform: scale(1.15); }
 }

@@ -1,7 +1,8 @@
-"""The navigation and llms.txt name every page. Zensical checks neither."""
+"""Rules for the documentation that Zensical does not check."""
 
 from __future__ import annotations
 
+import re
 import tomllib
 from collections import Counter
 from fnmatch import fnmatch
@@ -49,3 +50,9 @@ def test_llms_txt_names_every_page_once() -> None:
     sections = PROJECT["plugins"]["llmstxt"]["sections"].values()
     listed = {page: sum(_matches(page, each) for each in sections) for page in PAGES}
     assert {page: times for page, times in listed.items() if times != 1} == {}
+
+
+def test_icons_stand_before_links() -> None:
+    """The Markdown copy of a page loses a link that has an icon inside it."""
+    text = {page: (ROOT / "docs" / page).read_text(encoding="utf-8") for page in PAGES}
+    assert [page for page in PAGES if re.search(r"\[:[\w-]+:", text[page])] == []

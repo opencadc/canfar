@@ -14,18 +14,42 @@ configured VOSpace Services, and preserve results outside temporary compute.
 
 ## Choose a starting point
 
-- [Get started](get-started.md): account, first Session, and first workflow.
-- [Agent Skill](agent-skill.md): install the official skill and use CANFAR
-  with your coding agent.
-- [Platform concepts](concepts.md): Authentication, Server Selection, Sessions,
-  Container Images, and Storage Identifiers.
-- [Sessions](sessions/index.md): Notebook, Desktop, CARTA, Firefly, contributed,
-  and headless workflows.
-- [Storage](storage/index.md): `/arc`, `/scratch`, VOSpace, fsspec, and data
-  transfers.
-- [Containers](containers/index.md): choose or build a software environment.
-- [Permissions](permissions.md): accounts, groups, and access control.
-- [Support](support/index.md): troubleshooting and contact options.
+<div class="grid cards canfar-links" markdown>
+
+-   :lucide-rocket: [Get started](get-started.md)
+
+    Account, first Session, and first workflow.
+
+-   :lucide-bot: [Agent Skill](agent-skill.md)
+
+    Install the official skill and use CANFAR with your coding agent.
+
+-   :lucide-lightbulb: [Platform concepts](concepts.md)
+
+    Authentication, Server Selection, Sessions, Container Images, and Storage
+    Identifiers.
+
+-   :lucide-monitor-play: [Sessions](sessions/index.md)
+
+    Notebook, Desktop, CARTA, Firefly, contributed, and headless workflows.
+
+-   :lucide-database: [Storage](storage/index.md)
+
+    `/arc`, `/scratch`, VOSpace, fsspec, and data transfers.
+
+-   :lucide-package: [Containers](containers/index.md)
+
+    Choose or build a software environment.
+
+-   :lucide-lock-keyhole: [Permissions](permissions.md)
+
+    Accounts, groups, and access control.
+
+-   :lucide-life-buoy: [Support](support/index.md)
+
+    Troubleshooting and contact options.
+
+</div>
 
 ## Typical workflow
 

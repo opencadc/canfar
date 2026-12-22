@@ -20,26 +20,26 @@ by Python clients. Python OIDC login is also available as `canfar.login()` and
 
 <div class="grid cards" markdown>
 
--   **Create Sessions**
+-   :lucide-monitor-play: **Create Sessions**
 
     Launch notebooks, desktops, CARTA, Firefly, contributed apps, or headless
     workloads with `Session` or `AsyncSession`.
 
-    [:octicons-arrow-right-16: Quickstart](quick-start.md)
+    :lucide-arrow-right: [Quickstart](quick-start.md)
 
--   **Read data**
+-   :lucide-database: **Read data**
 
     Address VOSpace Services through explicit Storage Identifiers and standard
     fsspec methods.
 
-    [:octicons-arrow-right-16: Data access](data.md)
+    :lucide-arrow-right: [Data access](data.md)
 
--   **Inspect platform state**
+-   :lucide-gauge: **Inspect platform state**
 
     Query available resources, Container Images, and Science Platform Server
     capacity.
 
-    [:octicons-arrow-right-16: Python API reference](session.md)
+    :lucide-arrow-right: [Python API reference](session.md)
 
 </div>
 

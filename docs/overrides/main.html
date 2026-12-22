@@ -2,11 +2,14 @@
 
 {% block content %}
   {{ super() }}
-  <aside aria-label="Community feedback">
-    <hr>
-    <p>
+  <aside class="md-source-file" aria-label="Community feedback">
+    <span class="md-source-file__fact">
+      <span class="md-icon">{% include ".icons/lucide/message-square-text.svg" %}</span>
       <a href="https://github.com/opencadc/canfar/issues/new/choose">Give feedback or report a problem</a>
-      · <a href="{{ 'platform/community/guidelines/' | url }}">Community guidelines</a>
-    </p>
+    </span>
+    <span class="md-source-file__fact">
+      <span class="md-icon">{% include ".icons/lucide/users.svg" %}</span>
+      <a href="{{ 'platform/community/guidelines/' | url }}">Community guidelines</a>
+    </span>
   </aside>
 {% endblock %}

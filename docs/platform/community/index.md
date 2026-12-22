@@ -11,10 +11,17 @@ These pages collect domain-specific workflows that build on the general
 [Sessions](../sessions/index.md), [Storage](../storage/index.md), and
 [Container Images](../containers/index.md) guides.
 
-- [ALMA analysis workflow](alma/index.md): a text-first reduction and
-  inspection path.
-- [CASA and adjacent software](CASA_and_more.md): image selection and links
-  to upstream package documentation.
+<div class="grid cards canfar-links" markdown>
+
+-   :lucide-satellite-dish: [ALMA analysis workflow](alma/index.md)
+
+    A text-first reduction and inspection path.
+
+-   :lucide-telescope: [CASA and adjacent software](CASA_and_more.md)
+
+    Image selection and links to upstream package documentation.
+
+</div>
 
 Share a workflow in [Show and tell](https://github.com/opencadc/canfar/discussions/categories/show-and-tell)
 or contact [support@canfar.net](mailto:support@canfar.net).
