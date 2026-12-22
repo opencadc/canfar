@@ -2,117 +2,224 @@
 
 # HTTPClient
 
-`canfar.client.HTTPClient` is the lower-level transport used by the Session,
-Image, Context, and Overview clients. It composes native synchronous and
-asynchronous `httpx2` clients and is useful when an application needs a CANFAR
-request outside those higher-level modules.
+`HTTPClient` holds the connection to one Science Platform Server: its address, your credential, the timeouts, and
+the `httpx2` clients that send the requests. `Session`, `AsyncSession`, `Images`, `Context`, and `Overview` inherit
+it, so the settings below work on all of them.
 
-## Construct a client
+Use `HTTPClient` itself for a request that those classes do not cover.
 
-```python
-from canfar.client import HTTPClient
-from canfar.models.config import Configuration
+<span id="construct-a-client"></span>
 
-client = HTTPClient(
-    config=Configuration(),
-    timeout=60,
-    concurrency=64,
-)
-```
+## Send a request yourself
 
-The main settings are:
+`client` is an `httpx2.Client`, and `asynclient` is an `httpx2.AsyncClient`. Each opens on first use, and adds the
+address of the Server and your credential, so pass a relative address.
 
-- `url`: an explicit Science Platform Server URL.
-- `config`: the persisted `Configuration` to resolve by default.
-- `authentication_idp`: a transient Identity Provider selector for this client.
-- `token`: a runtime bearer token.
-- `certificate`: a runtime X.509 certificate path.
-- `timeout`: HTTP request inactivity timeout in seconds, from 1 to 300 with a
-  default of 30, not a total job deadline.
-- `concurrency`: maximum async connection count, from 1 to 128.
-- `transport`: an `httpx2` transport you own, to share one connection pool
-  across clients. This is a keyword argument only.
+=== "Python"
 
-Async requests wait for a free connection without a
-pool timeout. Connect, read, and write timeouts still use `timeout`, and
-`concurrency` still limits connections. Synchronous pool waits also use `timeout`.
+    ```python
+    from canfar.client import HTTPClient
 
-<span id="share-a-connection-pool"></span>
+    with HTTPClient(timeout=60) as http:
+        reply = http.client.get("context")
+        print(reply.json()["cores"])
+    ```
 
-### Share a connection pool
+=== "Async Python"
 
-A service that calls the Science Platform for many users can pass one
-`transport` to every client. Use an `httpx2.BaseTransport` for synchronous
-requests and an `httpx2.AsyncBaseTransport` for asynchronous ones; a mismatch
-raises `TypeError`. Closing a client leaves the transport open, so close it
-yourself when your service stops. Connection limits come from the transport,
-not `concurrency`; `timeout` still applies to each request.
+    ```python
+    from canfar.client import HTTPClient
 
-```python
-import httpx2
+    async with HTTPClient(timeout=60) as http:
+        reply = await http.asynclient.get("context")
+        print(reply.json()["cores"])
+    ```
 
-from canfar.sessions import Session
+`with` closes the connections of `client`, and `async with` closes those of `asynclient`. In a script,
+[wrap the asynchronous code in a function](async_session.md#run-in-a-notebook-or-a-script).
 
-transport = httpx2.HTTPTransport(limits=httpx2.Limits(max_connections=64))
-for token in user_tokens:
-    with Session(
-        token=token,
-        url="https://ws-uv.canfar.net/skaha/v1",
-        transport=transport,
-    ) as session:
-        print(session.fetch())
-transport.close()
-```
+`timeout` limits each wait for the Server, not the run time of a Session. The synchronous client also waits at
+most `timeout` seconds for a free connection. The asynchronous client waits for one without a limit, so many
+queued requests do not time out on your side.
 
-A transport works with bearer tokens only. Without a `token`, a runtime
-certificate or a saved X.509 Authentication Record raises `ValueError`, because
-`httpx2` would otherwise drop the client certificate. No environment variable
-sets the transport.
-
-When no explicit `url` is supplied, the active Server Selection in
-`Configuration` supplies the Science Platform Server. Without a runtime
-credential, `authentication_idp` selects a saved Authentication Record for this
-client. Without that setting, the active Authentication Record is used.
-
+<span id="credential-precedence-and-lifecycle"></span>
 <span id="authentication-modes"></span>
 <span id="authentication-expiry"></span>
 
-## Credential precedence and lifecycle
+## Credentials { #credentials }
 
-Runtime credentials take precedence over saved Authentication Records. A
-non-empty runtime `token` wins over a saved X.509 or OpenID Connect (OIDC)
-record; a runtime `certificate` likewise wins. An empty runtime token is treated
-as absent: a supplied runtime certificate still takes precedence, otherwise the
-client uses the selected saved record. Runtime credentials are not persisted.
-
-Without runtime credentials, the client resolves the selected saved record when
-its sync or async HTTPX2 client is first created. An expired OIDC record is
-refreshed through the saved Authentication Record and the refreshed token is
-persisted. If the record cannot refresh or an X.509 certificate is invalid,
-the first request raises a [login error](exceptions.md#login-errors) and sends
-nothing.
-
-Use the native context manager that matches the transport:
+A client uses the first credential that it finds: `token`, then `certificate`, then the saved Authentication
+Record of `authentication_idp`, then the active one. To
+[give a program a token](../cli/authentication-contexts.md#token) instead of your saved login, pass `token` and
+`url`, or set `CANFAR_TOKEN` and `CANFAR_URL`:
 
 ```python
-from canfar.client import HTTPClient
+from canfar.sessions import Session
 
-with HTTPClient(token="runtime-token", url="https://example.test/skaha/v1") as client:
-    response = client.client.get("context")
-
-
-async def request() -> None:
-    async with HTTPClient(
-        token="runtime-token",
-        url="https://example.test/skaha/v1",
-    ) as client:
-        response = await client.asynclient.get("context")
+with Session(token="TOKEN", url="https://ws-uv.canfar.net/skaha/v1") as session:
+    print(session.fetch())
 ```
 
-`client` is the native `httpx2.Client`; `asynclient` is the native
-`httpx2.AsyncClient`. They are created lazily and closed by their matching
-context manager. Do not use the async client from synchronous code or expect a
-sync client to run through an event loop.
+A `token` or a `certificate` replaces your saved login for this client only:
+
+- It needs `url`, the address of the Server with its API version. Without `url`, or with a `certificate` that
+  has expired, the constructor raises `pydantic.ValidationError`.
+- The client never saves it or refreshes it, and nothing checks when a `token` expires.
+- An empty `token` counts as no token.
+
+Without them, the client reads the saved Authentication Record when you first use `client` or `asynclient`:
+
+- If an OpenID Connect (OIDC) token has expired, the client refreshes it and saves the new token.
+- If the certificate file is missing or damaged, or the record has no refresh token, that first use raises a
+  [login error](exceptions.md#login-errors).
+- If the certificate or the refresh token has expired, the first request raises a login error. The client sends
+  the Server nothing.
+
+<span id="share-a-connection-pool"></span>
+
+## Share connections between clients { #share-connections }
+
+A service that calls the Science Platform for many users can give one `transport` to every client. The clients
+then share its connections:
+
+=== "Python"
+
+    ```python
+    import httpx2
+
+    from canfar.sessions import Session
+
+    tokens = ["TOKEN_OF_FIRST_USER", "TOKEN_OF_SECOND_USER"]
+    transport = httpx2.HTTPTransport(limits=httpx2.Limits(max_connections=64))
+    for token in tokens:
+        with Session(
+            token=token,
+            url="https://ws-uv.canfar.net/skaha/v1",
+            transport=transport,
+        ) as session:
+            print(session.fetch())
+    transport.close()
+    ```
+
+=== "Async Python"
+
+    ```python
+    import asyncio
+
+    import httpx2
+
+    from canfar.sessions import AsyncSession
+
+
+    async def sessions_of(token: str, transport: httpx2.AsyncBaseTransport) -> list:
+        async with AsyncSession(
+            token=token,
+            url="https://ws-uv.canfar.net/skaha/v1",
+            transport=transport,
+        ) as session:
+            return await session.fetch()
+
+
+    async def main() -> None:
+        tokens = ["TOKEN_OF_FIRST_USER", "TOKEN_OF_SECOND_USER"]
+        limits = httpx2.Limits(max_connections=64)
+        transport = httpx2.AsyncHTTPTransport(limits=limits)
+        print(await asyncio.gather(*(sessions_of(token, transport) for token in tokens)))
+        await transport.aclose()
+
+
+    asyncio.run(main())
+    ```
+
+These rules hold for a transport of your own:
+
+- Pass an `httpx2.BaseTransport` for synchronous requests, and an `httpx2.AsyncBaseTransport` for asynchronous
+  ones. The wrong kind raises `TypeError` when you first use `client` or `asynclient`.
+- A client never closes your transport. Close it when your service stops.
+- The transport sets the number of connections, and `concurrency` has no effect. `timeout` still applies to each
+  request.
+- A transport works with tokens only. A `certificate`, or a saved login with a certificate, raises `ValueError`.
+- `transport` is an argument of the constructor only. No environment variable sets it.
+
+## Test without a Server { #test-without-a-server }
+
+To test code that calls the client, pass an `httpx2.MockTransport`. It sends each request to a function of yours,
+which returns the reply. Pass a `token` and a `url` as well, so that the client does not read your saved login.
+Any text works as the token.
+
+```python title="test_launch.py"
+import httpx2
+import pytest
+
+from canfar.exceptions.session import SessionRequestError
+from canfar.sessions import Session
+
+
+def launch(session: Session) -> str:
+    """Launch one notebook and return its Session ID. This is the code to test."""
+    ids = session.create(
+        name="my-analysis",
+        image="skaha/astroml:latest",
+        kind="notebook",
+        errors="raise",
+    )
+    return ids[0]
+
+
+def mock_session(handler) -> Session:
+    """Return a client that sends every request to the handler."""
+    return Session(
+        token="test-token",
+        url="https://example.test/skaha/v1",
+        transport=httpx2.MockTransport(handler),
+    )
+
+
+def test_launch_returns_the_id() -> None:
+    seen = []
+
+    def accept(request: httpx2.Request) -> httpx2.Response:
+        seen.append(request)
+        return httpx2.Response(200, text="ikvp1jtp")
+
+    with mock_session(accept) as session:
+        assert launch(session) == "ikvp1jtp"
+    assert seen[0].method == "POST"
+    assert seen[0].url.params["image"] == "images.canfar.net/skaha/astroml:latest"
+
+
+def test_launch_raises_when_the_server_refuses() -> None:
+    def refuse(request: httpx2.Request) -> httpx2.Response:
+        return httpx2.Response(400, text="image not found")
+
+    with mock_session(refuse) as session, pytest.raises(SessionRequestError) as caught:
+        launch(session)
+    assert caught.value.errors[1].response.text == "image not found"
+```
+
+`pytest` runs both tests of this file. To run them in a notebook, call them:
+
+```python
+test_launch_returns_the_id()
+test_launch_raises_when_the_server_refuses()
+```
+
+`httpx2.MockTransport` fits `AsyncSession` and the other clients too. `Overview` uses your transport only in
+clients after v1.6.0.
+
+Your function sees these requests, each below the `url` of the client:
+
+| Method | Request | Reply to return |
+| --- | --- | --- |
+| `create()` | `POST session`, with the settings in the query | The Session ID as text |
+| `fetch()` | `GET session` | A JSON list of records |
+| `stats()` | `GET session` with `view=stats` | One JSON record |
+| `info()` | `GET session/SESSION_ID` | One JSON record |
+| `logs()`, `events()` | `GET session/SESSION_ID` with `view=logs` or `view=events` | Text |
+| `destroy()` | `DELETE session/SESSION_ID` | Status 200 |
+| `renew()` | `POST session/SESSION_ID` with `action=renew` | Status 200 |
+
+`destroy_with()` first lists the Sessions as `fetch()` does, and then deletes each match as `destroy()` does.
 
 <span id="logging"></span>
 <span id="error-handling"></span>
@@ -120,44 +227,20 @@ sync client to run through an event loop.
 
 ## Errors and logging
 
-HTTP response hooks raise `httpx2.HTTPStatusError` by default for unsuccessful
-responses. Catch it at the application boundary when a request can fail:
+A reply with a status of 400 or above raises `httpx2.HTTPStatusError`, unless you set `raise_http_errors=False`.
+[Exceptions](exceptions.md) lists every error and what to do about it.
 
-```python
-from httpx2 import HTTPStatusError
+To see what the client sends and receives, call `canfar.configure_logging("debug")` before the first request. The
+messages go to standard error, and [Logging](../cli/logging.md) lists the other levels. Without an argument, the
+function uses `CANFAR_LOGLEVEL`, or else shows only critical messages. If you never call the function, Python
+prints warnings and errors.
 
-from canfar.client import HTTPClient
+Do not log tokens, certificates, or Authentication Records yourself.
 
-with HTTPClient(token="runtime-token", url="https://example.test/skaha/v1") as client:
-    try:
-        response = client.client.get("invalid-endpoint")
-    except HTTPStatusError as exc:
-        print(exc.response.status_code)
-```
-
-[Exceptions](exceptions.md) lists all errors and what to do about them. Do not log
-tokens, certificates, or raw credential records. Configure the application logger
-explicitly when diagnostics are needed:
-
-```python
-from canfar import configure_logging
-
-configure_logging("debug")
-```
-
-This prints the messages of CANFAR on standard error. The levels are `"debug"`,
-`"info"`, `"warning"`, `"error"` and `"critical"`. Without an argument, only critical
-messages appear. If you never call it, Python prints warnings and errors.
-
+<span id="configuration-editing"></span>
 <span id="configuration"></span>
 
-## Configuration editing
-
-`HTTPClient` consumes the persisted `Configuration`; it does not own edits or
-alternate configuration services. Use `config.editor.get()`, `set()`, and
-`save()` to make validated, atomic changes while preserving the stable
-`version`/`active`/`authentication`/`servers`/`registries`/`console` shape. See
-[Install and set up](get-started.md#edit-and-save-configuration).
+To change a setting of your configuration file, see [Change a setting](configuration.md#edit).
 
 <span id="api-reference"></span>
 

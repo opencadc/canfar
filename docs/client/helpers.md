@@ -1,60 +1,63 @@
----
-description: canfar.helpers.distributed partitions an ordered list across Session replicas.
----
-
 # Helpers API
 
-!!! info "Overview"
-    `canfar.helpers.distributed` partitions an ordered list across Session
-    replicas. Each replica container receives `REPLICA_ID` and `REPLICA_COUNT`
-    in its environment, and these functions read them by default.
+`stripe` and `chunk` give each replica of a `headless` Session its own part of a list, so that together the
+replicas process every item once.
 
-## Practical examples
+Call one of them in the script that the replicas run. The Container Image of the Session must have `canfar`
+installed.
 
-### Stripe: take every Nth item with an offset
-```python
+<span id="practical-examples"></span>
+<span id="using-container-provided-environment-variables"></span>
+
+## Share a list between replicas
+
+The client gives each replica of a `headless` Session two variables: `REPLICA_ID`, its number from 1, and
+`REPLICA_COUNT`, the number of replicas. Both functions read them, so your script passes only the list:
+
+```python title="reduce.py"
 from canfar.helpers import distributed
 
-# Assume REPLICA_ID=2 and REPLICA_COUNT=4
-# Replica 2 (1-based) will see indices 1, 5, 9, ...
-items = list(range(12))
-shard = list(distributed.stripe(items, replica=2, total=4))
-print(shard)  # [1, 5, 9]
+names = [f"image-{number:03}.fits" for number in range(1, 101)]
+for name in distributed.chunk(names):
+    print(name)
 ```
 
-### Chunk: contiguous chunks of roughly equal size
+Every replica must build the list in the same order. Outside a Session, both functions act as the only
+replica, and the script gets every item. [Run many copies](../platform/sessions/batch.md#replicas) shows how to
+launch the replicas.
+
+<span id="stripe-take-every-nth-item-with-an-offset"></span>
+<span id="chunk-contiguous-chunks-of-roughly-equal-size"></span>
+
+## Choose between `stripe` and `chunk`
+
+To see what each replica gets, pass `replica` and `total` yourself:
+
 ```python
 from canfar.helpers import distributed
 
-# Assume 10 items, 4 replicas
 items = list(range(10))
-# Replica 1 gets [0,1], 2->[2,3], 3->[4,5], 4->[6,7,8,9] (last takes remainder)
-print(list(distributed.chunk(items, replica=1, total=4)))
-print(list(distributed.chunk(items, replica=4, total=4)))
+for replica in range(1, 5):
+    striped = list(distributed.stripe(items, replica=replica, total=4))
+    chunked = list(distributed.chunk(items, replica=replica, total=4))
+    print(replica, striped, chunked)
 ```
 
-!!! note "Sparse distribution"
-    When items < replicas, `chunk` assigns exactly one item to each of the first `len(items)` replicas, and later replicas get nothing. This avoids duplication.
-
-### Using container-provided environment variables
-```python
-# Inside CANFAR container replicas, you can omit replica/total and read from env
-from canfar.helpers import distributed
-
-work = list(range(1000))
-for item in distributed.chunk(work):
-    process(item)
+```text
+1 [0, 4, 8] [0, 1]
+2 [1, 5, 9] [2, 3]
+3 [2, 6] [4, 5]
+4 [3, 7] [6, 7, 8, 9]
 ```
 
-### Validation and errors
+- **`stripe`** deals the items out in turn, so the parts differ by one item at most.
+- **`chunk`** keeps neighbours together. All blocks have the same size, and the last replica also takes the rest.
+  With 7 items and 4 replicas, the replicas get 1, 1, 1, and 4 items. With 2 items, the first two get one each.
 
-`chunk()` requires `total > 0` and `1 <= replica <= total`, raising
-`ValueError` otherwise. `stripe()` intentionally keeps a looser compatibility
-contract: `replica < 1` yields no items, even when `total <= 0`. For a positive
-replica, `total <= 0` raises `ValueError`; otherwise `replica > total` yields
-no items. Both functions use `REPLICA_ID` and `REPLICA_COUNT` when
-their corresponding arguments are omitted, defaulting to one replica when the
-environment is absent.
+<span id="validation-and-errors"></span>
+
+The two functions treat a wrong `replica` differently. `chunk` raises `ValueError` unless `replica` is between 1
+and `total`. `stripe` returns no items for such a `replica`. A `total` of 0 or less raises `ValueError` in both.
 
 <span id="api-reference"></span>
 

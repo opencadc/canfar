@@ -2,41 +2,30 @@
 
 # Container Images API
 
-`Images` lists the Container Images advertised by a CANFAR Science Platform
-Server. It inherits `HTTPClient`, so the same saved or runtime credential
-selection applies.
+`Images` lists the Container Images that a Server offers for a launch, by name or with their kinds and digests.
+The list holds only public images that have a label for a kind of Session.
 
+A private image is not in the list, and you can still [launch it](../platform/containers/registry.md#private).
+
+<span id="image-identifiers"></span>
 <span id="getting-image-information"></span>
+<span id="parsed-image-details"></span>
 
-## Image identifiers
+[`fetch`][canfar.images.Images.fetch] returns names such as `images.canfar.net/skaha/astroml:latest`.
+[`details`][canfar.images.Images.details] returns an [`Image`][canfar.models.containers.Image] with `id`,
+`types`, and `digest` for each name. `Images` takes the credentials and settings of [`HTTPClient`](client.md).
 
-```python
-from canfar.images import Images
-
-with Images() as images:
-    all_images = images.fetch()  # list[str]
-    headless = images.fetch(kind="headless")  # list[str]
-    print(headless)
-```
-
-Each string is an image identifier such as
-`images.canfar.net/skaha/astroml:latest`. The optional `kind` is sent as the
-server's image-type filter.
-
-## Parsed image details
-
-Use `details()` when the digest and supported kinds are needed:
+A tag such as `latest` can move to a new build. To record the build that you use, save its digest when you launch. A
+Session does not report the digest later. By default, a launch pulls the newest build, but the Server reads the
+registry only every 30 minutes. If somebody pushed the tag since then, the digest is that of the build before.
 
 ```python
 from canfar.images import Images
 
 with Images() as images:
-    for image in images.details():
-        print(image.id, image.types, image.digest)
+    digests = {image.id: image.digest for image in images.details()}
+print(digests["images.canfar.net/skaha/astroml:latest"])
 ```
-
-`details()` returns `list[canfar.models.containers.Image]`; each model has `id`,
-`types`, and `digest` fields.
 
 <span id="api-reference"></span>
 

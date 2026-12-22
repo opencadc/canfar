@@ -1,177 +1,87 @@
 # Session API
 
-`Session` is the native synchronous Python client for user-owned Sessions on a
-Science Platform Server. It inherits the HTTP and credential behavior of
-`HTTPClient`.
+`Session` launches, lists, renews, and deletes your Sessions from Python, one request after the other. An ID from
+`create()` means that the Server accepted the launch, not that the Session runs.
 
-## Return shapes and failure behavior
+Read the version of this page that [matches your installed client](get-started.md#install).
+[`AsyncSession`](async_session.md) has the same methods and sends many requests at the same time. `Session`
+inherits its credentials, timeouts, and transports from [`HTTPClient`](client.md).
 
-Read the version of this page that
-[matches your installed client](get-started.md#install). The methods return:
+<span id="return-shapes-and-failure-behavior"></span>
 
-| Method | Result |
-| --- | --- |
-| `fetch(kind=None, status=None)` | `list[dict[str, str]]` |
-| `create(...)` | `list[str]` containing the accepted Session IDs |
-| `info(ids)` | `list[dict[str, Any]]` |
-| `logs(ids, verbose=False)` | `dict[str, str]`, or `None` when `verbose=True` |
-| `events(ids, verbose=False)` | `list[dict[str, str]]`, or `None` when `verbose=True` |
-| `destroy(ids)` / `destroy_with(...)` | `dict[str, bool]` |
-| `renew(ids)` | `dict[str, bool]` |
-| `connect(ids)` | `None`; opens ready Session URLs |
+## What the methods return
 
-By default, `create()` skips an individual launch after an HTTP or network
-failure and logs the failure without raising. If all requested launches fail,
-it returns `[]`. Validation errors in the request are raised before the HTTP
-call. `info`, `logs`, `events`, `destroy`, and `renew` likewise log and leave
-out failed IDs (or report `False`); see [Raise on failures](#raise-on-failures)
-to raise instead.
+| Method | Returns | If a request fails |
+| --- | --- | --- |
+| `create()` | `list[str]`, the IDs of the Sessions that the Server accepted | No ID for that replica. If all fail, the list is `[]`. |
+| `fetch()`, `stats()` | A list of records, or one dictionary | Raises `httpx2.HTTPError` |
+| `info()` | `list[dict]`, one record for each Session | No record for that Session |
+| `logs()` | `dict[str, str]`, the output by Session ID | No entry for that Session |
+| `events()` | `list[dict[str, str]]`, one dictionary for each Session | No entry for that Session |
+| `destroy()`, `destroy_with()`, `renew()` | `dict[str, bool]` by Session ID | `False` for that Session. `destroy_with()` raises `httpx2.HTTPError` if it cannot list your Sessions. |
+| `connect()` | `None` | The Session does not open |
 
-`stats()` returns the Science Platform Server's aggregate resource statistics as a dictionary.
-
-`logs(..., verbose=True)` and `events(..., verbose=True)` route their results to
-the `canfar.sessions` logger and return `None`. Call
-`canfar.configure_logging("info")` first to see them.
-
-<span id="creating-sessions"></span>
-
-## Create and manage a Session
-
-```python
-from canfar.sessions import Session
-
-with Session() as session:
-    ids = session.create(
-        name="my-analysis",
-        image="skaha/astroml:latest",
-        kind="notebook",
-    )
-    print(ids)  # ["ikvp1jtp"]
-```
-
-A new Session is `Pending` until the Server has room for it and has loaded the
-image. Look again after a while, and open it in your browser once it is `Running`:
-
-```python
-with Session() as session:
-    for record in session.info("ikvp1jtp"):
-        print(record["status"])
-    session.connect("ikvp1jtp")
-```
-
-If it stays `Pending`, `session.events("ikvp1jtp")` tells why. Delete it when you
-no longer need it. Unsaved work and files in `/scratch` are lost:
-
-```python
-with Session() as session:
-    print(session.destroy("ikvp1jtp"))  # {"ikvp1jtp": True}
-```
-
-When `kind="headless"`, pass `cmd`, `args`, and `env` for the command. `cores`
-and `ram` request fixed resources; what you leave out follows the Server's
-flexible allocation policy. `replicas` requests multiple Sessions and the return
-value contains the successful IDs only.
-
-```python
-from canfar.sessions import Session
-
-with Session() as session:
-    ids = session.create(
-        name="batch",
-        image="skaha/astroml:latest",
-        kind="headless",
-        cmd="python",
-        args="/arc/projects/demo/run.py",
-        replicas=3,
-    )
-```
-
-`replicas` accepts 1 to 256; other ranges are in
-[Session limits](../platform/sessions/limits.md). Request GPUs with the `gpu`
-argument. The CLI option is `--gpu` as well, while the request model and the
-Server's API name the field `gpus`:
-
-```python
-from canfar.sessions import Session
-
-with Session() as session:
-    ids = session.create(
-        name="training",
-        image="IMAGE_WITH_GPU_LIBRARIES",
-        kind="headless",
-        cmd="python",
-        args="/arc/projects/demo/train.py",
-        cores=8,
-        ram=32,
-        gpu=1,
-    )
-```
-
-Use an image built for the Server's GPU stack, and confirm the device inside
-the Session with `nvidia-smi`.
-
-## Select Sessions for cleanup
-
-`destroy_with` has a keyword-only filter contract:
-
-```python
-session.destroy_with(
-    "batch-",
-    kind="headless",
-    status="Completed",
-)
-```
-
-Its signature is
-`destroy_with(prefix, *, kind="headless", status="Completed", errors=None)`.
-A prefix matches the start of the name. A value with any of `.^$*+?{}[]()|` is a
-regular expression instead. Write it in lower case, because the Server stores all
-names that way: a Session that you call `Fit-M31` becomes `fit-m31`.
-
-!!! warning "Check what matches first"
-
-    There is no confirmation. An empty prefix matches every name, so
-    `destroy_with("")` deletes all your completed `headless` Sessions. A regular
-    expression matches anywhere in the name unless it starts with `^`.
-
-<span id="renew-an-interactive-session"></span>
-
-## Renew an interactive Session
-
-`renew()` resets the lifetime of interactive Sessions before they
-expire, as the Science Portal does. It returns `True` for each renewed ID:
-
-```python
-with Session() as session:
-    print(session.renew("hjko98yghj"))  # {"hjko98yghj": True}
-```
-
-<span id="raise-on-failures"></span>
+The last column describes the default, `errors="ignore"`, which also logs each failure. Invalid arguments and
+[login errors](exceptions.md#login-errors) always raise, before the client sends anything.
 
 ## Raise on failures
 
-Set `errors="raise"` on the client, or pass it to one call, to raise
-`SessionRequestError` instead of returning partial results.
-Every request still runs first. The exception carries `results` (what the call
-would have returned) and `errors`, the `httpx2.HTTPError` for each failed
-Session ID, or for each 1-based replica number from `create()`.
-`CANFAR_ERRORS=raise` sets the client default; a per-call `errors="ignore"`
-overrides it. [Login errors](exceptions.md#login-errors) and invalid arguments
-raise either way. So does a reply to `info()` that is not JSON, and the other
-records of that call are lost.
+With the default, a launch that the Server refuses looks like an empty list. To get an exception instead, pass
+`errors="raise"` to one call or to `Session()`, or set `CANFAR_ERRORS=raise` for every new client. A call wins
+over the client, and the client over the variable. `fetch()`, `stats()`, and `connect()` have no such argument.
+
+The method still sends all its requests. Then it raises
+[`SessionRequestError`][canfar.exceptions.session.SessionRequestError], which holds what worked in `results` and
+each failure in `errors`:
 
 ```python
 from canfar.exceptions.session import SessionRequestError
+from canfar.sessions import Session
 
-with Session(errors="raise") as session:
+with Session() as session:
     try:
-        session.renew(["hjko98yghj", "ikvp1jtp"])
-    except SessionRequestError as err:
-        print(err.results)  # {"hjko98yghj": True, "ikvp1jtp": False}
-        print(err.errors)  # {"ikvp1jtp": HTTPStatusError(...)}
+        ids = session.create(
+            name="fit",
+            image="skaha/astroml:latest",
+            cmd="env",
+            replicas=5,
+            errors="raise",
+        )
+    except SessionRequestError as error:
+        ids = error.results
+        print("Failed replicas:", list(error.errors))
+    print(ids)
 ```
 
-To share one connection pool across clients, see
-[Share a connection pool](client.md#share-a-connection-pool).
+If replicas 2 and 5 fail, this prints:
+
+```text
+Failed replicas: [2, 5]
+['ikvp1jtp', 'hjko98yg', 'mrjdtbn9']
+```
+
+`errors` holds an `httpx2.HTTPError` for each failure, by Session ID, or by replica number from 1 for `create()`.
+[Handle a failed launch](examples.md#handle-failures) has a complete recipe.
+
+## Find the method for a task
+
+Each task has a method in the reference below, and a recipe with a complete example:
+
+- <span id="create-and-manage-a-session"></span><span id="creating-sessions"></span>**Launch.**
+  [`create`][canfar.sessions.Session.create] names its argument `gpu`, while `CreateRequest` and the Server name
+  the field `gpus`. Use an image built for the GPU stack of the Server, and confirm the device inside the
+  Session with `nvidia-smi`. See [Launch a Session](examples.md#launch).
+- **Wait and inspect.** [`info`][canfar.sessions.Session.info] gives the status,
+  [`events`][canfar.sessions.Session.events] tells why a Session stays `Pending`, and
+  [`logs`][canfar.sessions.Session.logs] returns its output. See [Wait until a Session runs](examples.md#wait) and
+  [Find your Sessions](examples.md#find).
+- <span id="renew-an-interactive-session"></span>**Renew.** [`renew`][canfar.sessions.Session.renew] does the same
+  as **Extend time** in the Science Portal. [Lifetime](../platform/sessions/limits.md#lifetime) says how long a
+  Session then lives.
+- <span id="select-sessions-for-cleanup"></span>**Delete.** [`destroy`][canfar.sessions.Session.destroy] takes
+  IDs. [`destroy_with`][canfar.sessions.Session.destroy_with] takes the start of a name, and the keyword-only
+  filters `kind` and `status`. Neither asks for confirmation, and `destroy_with("")` deletes all your completed
+  `headless` Sessions. See [Clean up](examples.md#clean-up).
+- **Open.** [`connect`][canfar.sessions.Session.connect] opens Sessions that are `Running` in your browser.
 
 ::: canfar.sessions.Session
