@@ -127,7 +127,7 @@ async def test_requests_share_one_failure_policy(
 async def test_other_errors_raise_under_either_policy(
     call, serve, method, ids, error, errors
 ):
-    """The policy covers HTTP failures only."""
+    """The policy covers only HTTP failures."""
     serve(lambda _: "<html>")
 
     with pytest.raises(error):
@@ -164,7 +164,7 @@ async def test_error_replies_are_results_without_raise_http_errors(
 
 @pytest.mark.parametrize("view", ["logs", "events"])
 async def test_verbose_text_goes_to_the_log(call, serve, caplog, view):
-    """Each text is logged under its Session ID, and nothing is returned."""
+    """The method logs each text under its Session ID, and returns nothing."""
     serve(_answer)
     caplog.set_level(logging.INFO, logger="canfar.sessions")
 
@@ -185,7 +185,7 @@ async def test_verbose_text_goes_to_the_log(call, serve, caplog, view):
     "method", ["info", "logs", "events", "destroy", "renew", "create"]
 )
 async def test_requests_need_a_credential(call, monkeypatch, method):
-    """A missing login raises, although failed requests are ignored."""
+    """Without a credential, each method raises, even when it ignores errors."""
     monkeypatch.delenv("CANFAR_TOKEN")
     monkeypatch.delenv("CANFAR_URL")
 
@@ -202,7 +202,7 @@ def _launch(request: httpx2.Request) -> str:
 
 
 async def test_create_sends_one_request_per_replica(call, serve):
-    """Replicas are numbered, and that number wins over the caller's."""
+    """The number of a replica replaces a ``REPLICA_ID`` from the caller."""
     requests = serve(_launch)
     env = {"A": "1", "REPLICA_ID": "caller"}
     scalars = ("batch", "custom/image", 2, 4, "headless", 1, "python", "-m w", env, 2)
@@ -249,7 +249,7 @@ async def test_create_sends_one_request_per_replica(call, serve):
 
 
 async def test_create_omits_failed_replicas(call, serve, caplog, monkeypatch):
-    """Failures are logged without the environment of the Session."""
+    """The log shows each failure without the environment of the Session."""
 
     def answer(request: httpx2.Request) -> object:
         if request.url.params["name"] == "batch-1":
@@ -297,7 +297,7 @@ async def test_create_omits_failed_replicas(call, serve, caplog, monkeypatch):
     ],
 )
 async def test_invalid_arguments_send_nothing(call, serve, method, options, error):
-    """Arguments are checked before the first request."""
+    """The client checks arguments before the first request."""
     requests = serve({})
 
     with pytest.raises((TypeError, ValueError), match=error):
@@ -340,7 +340,7 @@ async def test_async_create_waits_for_a_free_connection(monkeypatch):
 
 
 async def test_fetch_and_stats_return_the_reply_unchanged(call, serve):
-    """Only the filters that are given are sent."""
+    """The request has only the filters that the caller gave."""
     records = [{"id": "session-1", "name": "notebook", "status": "Running"}]
     stats = {
         "cores": {"requestedCPUCores": 873.25, "maxCPUCores": {"withRam": "192G"}},
@@ -360,7 +360,7 @@ async def test_fetch_and_stats_return_the_reply_unchanged(call, serve):
 
 
 async def test_destroy_with_matches_names(call, serve):
-    """Plain text is a prefix; text with regex characters is a pattern."""
+    """Plain text is a prefix. Text with regex characters is a pattern."""
     names = ("batch-1", "batch.2", "other-batch")
     listed = [{"id": f"id of {name}", "name": name} for name in names]
     requests = serve(lambda request: listed if request.method == "GET" else 204)
@@ -439,7 +439,7 @@ async def test_connect_opens_running_sessions(call, serve, monkeypatch, caplog):
 
 
 async def test_connect_follows_the_policy_of_the_client(call, serve, monkeypatch):
-    """A Session that cannot be read is skipped, or raises before any tab opens."""
+    """A failed request skips its Session, or raises before any tab opens."""
 
     def answer(request: httpx2.Request) -> object:
         reply = _answer(request)

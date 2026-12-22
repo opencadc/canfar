@@ -47,7 +47,7 @@ def test_storage_needs_a_uri_and_a_base_url(change):
     ],
 )
 def test_invalid_storage_identifiers_are_rejected(name):
-    """Names must work in ``IDENTIFIER:/PATH``; ``local`` is reserved."""
+    """Names must work in ``IDENTIFIER:/PATH``, and ``local`` is reserved."""
     with pytest.raises(ValidationError, match="Invalid Storage Identifier") as caught:
         Server(storage={name: ARC})
 
@@ -101,7 +101,7 @@ def test_server_ignores_the_environment(monkeypatch):
     ],
 )
 def test_server_fields_are_validated(field, valid, invalid):
-    """Values are trimmed first, and unknown fields are rejected."""
+    """The model trims values first, and rejects unknown fields."""
     for value in valid:
         assert str(getattr(Server(**{field: f" {value} "}), field)) == value
     for value in invalid:
@@ -113,7 +113,7 @@ def test_server_fields_are_validated(field, valid, invalid):
 
 
 def test_limits_are_read_from_a_context():
-    """Fixed limits span the options; an empty GPU list means none."""
+    """Fixed limits span the options. An empty GPU list means none."""
     context = {
         "cores": {"defaultRequest": 1, "defaultLimit": 8, "options": [16, 1, 2]},
         "memoryGB": {"defaultRequest": 4, "defaultLimit": 32, "options": [1, 192]},
@@ -133,7 +133,7 @@ def test_limits_are_read_from_a_context():
 
 
 def test_missing_or_malformed_limits_stay_unknown():
-    """Unknown limits are left out of the file, not saved as a default."""
+    """A save leaves out unknown limits, and writes no default for them."""
     resources = ServerResources.from_context(
         {
             "cores": {"defaultRequest": 8, "defaultLimit": 2, "options": [1, 2]},

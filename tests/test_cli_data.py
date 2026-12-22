@@ -1,4 +1,4 @@
-"""Tests for the ``canfar data`` adapter around the upstream commands."""
+"""Tests for ``canfar data``, which adapts the ``fss_cli`` commands."""
 
 from __future__ import annotations
 

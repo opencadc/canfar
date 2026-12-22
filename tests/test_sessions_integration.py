@@ -1,7 +1,6 @@
-"""Session lifecycles on the live platform.
+"""Tests of whole Sessions on the live platform.
 
-They are excluded from the deterministic local gate, and require a configured
-CANFAR Authentication Record.
+The offline suite leaves them out. They need a CANFAR Authentication Record.
 """
 
 from __future__ import annotations
@@ -70,5 +69,5 @@ async def test_session_lifecycle_is_self_contained(client, caplog) -> None:
 @pytest.mark.slow
 @pytest.mark.parametrize("command", ["ps", "stats"])
 def test_commands_end_cleanly_with_or_without_a_login(command: str) -> None:
-    """Report the live Sessions or the reason that they cannot be read."""
+    """``ps`` and ``stats`` work, or exit with code 1."""
     assert run(command).exit_code in {0, 1}

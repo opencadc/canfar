@@ -44,7 +44,7 @@ DEVICE_LOGIN = {
     },
     f"{ISSUER}/userinfo": {"preferred_username": "astronomer"},
 }
-"""Replies to one approved SRCNet device login, in the order they are requested."""
+"""Replies for one approved SRCNet login, in the order of the requests."""
 
 
 def capabilities(url: str, *modes: str, version: str = "v1") -> str:

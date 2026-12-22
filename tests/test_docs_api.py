@@ -1,4 +1,4 @@
-"""The API reference is built from docstrings, so they have to be complete."""
+"""MkDocs builds the API reference from docstrings, so they have to be complete."""
 
 from __future__ import annotations
 

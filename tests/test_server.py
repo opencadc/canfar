@@ -1,4 +1,4 @@
-"""Behavior tests for Server Selection, discovery, and enrichment."""
+"""Tests for Server Selection, discovery and ``enrich``."""
 
 from __future__ import annotations
 
@@ -94,7 +94,7 @@ def _config(
     credentials: tuple[OIDCCredential | X509Credential, ...] = (),
     **active: object,
 ) -> Configuration:
-    """Build a Configuration; its X.509 record has no certificate path."""
+    """Build a Configuration whose X.509 record has no certificate path."""
     records = (X509Credential(idp=idp), *credentials)
     return Configuration(
         active=ActiveConfig(**{"authentication": idp, "server": None, **active}),
@@ -154,7 +154,7 @@ def test_errors_expose_structured_codes():
 
 
 def test_list_returns_servers_for_active_idp():
-    """Servers of other Identity Providers are left out."""
+    """The list leaves out Servers of other Identity Providers."""
     _config(_server(), _site("sweden", idp="srcnet")).editor.save()
 
     assert [server.name for server in list_servers()] == ["CADC-CANFAR"]
@@ -181,7 +181,7 @@ def test_activate_saves_active_selection_and_history():
 
 
 def test_activate_resolves_remembered_selection_by_server_name():
-    """Without a selector, the Server last used with the provider is chosen."""
+    """Without a selector, this takes the Server last used with the provider."""
     config = _config(_site("a"), _site("b"), servers={"cadc": "b"})
 
     with patch("canfar.server._validate_server", side_effect=lambda item, **_: item):
@@ -203,7 +203,7 @@ def test_activate_without_selector_requires_prompt_for_multiple_servers():
 
 @pytest.mark.parametrize("selector", [URI, "CADC-CANFAR"])
 def test_use_saves_the_server_named_by_uri_or_name(selector):
-    """The Server is checked once before it becomes active."""
+    """``use`` checks the Server once before it saves the selection."""
     _config(_server()).editor.save()
 
     with patch(
@@ -216,7 +216,7 @@ def test_use_saves_the_server_named_by_uri_or_name(selector):
 
 
 def test_use_runs_discovery_on_miss_then_succeeds(found):
-    """A Server that is not saved yet is discovered first."""
+    """``use`` runs a discovery for a Server that is not saved yet."""
     _config(_server()).editor.save()
     found(_site("uk"))
 
@@ -248,7 +248,7 @@ def test_use_failure_leaves_active_unchanged(selector, failing, error):
 
 @pytest.mark.parametrize("operation", [activate, activate_authentication, discover])
 def test_unknown_provider_is_a_key_error(serve, operation):
-    """The name is checked before any request."""
+    """An unknown name sends no request."""
     requests = serve({})
 
     with pytest.raises(KeyError, match="unknown"):
@@ -276,7 +276,7 @@ def test_discover_keeps_one_deterministic_server_per_name(found, saved):
 
 
 def test_rediscovery_updates_a_known_name_and_adds_a_renamed_one(found):
-    """Servers are matched by name, even when two share a URI."""
+    """Discovery matches Servers by name, even when two share a URI."""
     first = _site("first")
     found(first)
     discover("cadc")
@@ -292,7 +292,7 @@ def test_rediscovery_updates_a_known_name_and_adds_a_renamed_one(found):
 
 
 def test_registry_retains_only_skaha_and_preferred_storage_records():
-    """``vault`` is dropped, because the provider prefers ``arc``."""
+    """Discovery drops ``vault``, because the provider prefers ``arc``."""
     content = """
         ivo://cadc.nrc.ca/skaha=https://platform.example/skaha/capabilities
         ivo://cadc.nrc.ca/arc=https://storage.example/custom/capabilities
@@ -309,7 +309,7 @@ def test_registry_retains_only_skaha_and_preferred_storage_records():
 
 
 def test_registry_records_keep_their_own_environment():
-    """Development-looking records stay isolated within a production source."""
+    """A development record in a production registry fits no production Server."""
     content = """
         ivo://example.org/skaha=https://platform.example/skaha/capabilities
         ivo://example.org/cavern=https://storage.example/dev/capabilities
@@ -322,7 +322,7 @@ def test_registry_records_keep_their_own_environment():
 
 
 def test_storage_pairs_by_namespace_even_from_another_registry():
-    """The Server's own registry wins; two equal mirrors are ambiguous."""
+    """The registry of the Server comes first. Two equal mirrors are ambiguous."""
 
     def record(uri: str, registry: str) -> Record:
         return Record(registry=registry, uri=uri, url="https://site.example")
@@ -340,7 +340,7 @@ def test_storage_pairs_by_namespace_even_from_another_registry():
 
 
 def test_discover_refreshes_primary_storage_and_keeps_manual_entries(serve):
-    """Storage that the user added by hand survives discovery."""
+    """Discovery keeps storage that the user added."""
     manual = VOSpaceService(uri="ivo://cadc.nrc.ca/custom", url="https://m.example")
     old = VOSpaceService(uri="ivo://cadc.nrc.ca/arc", url="https://old.example/arc")
     known = _server(name="canfar", storage={"canfar": old, "archive": manual})
@@ -366,7 +366,7 @@ def test_discover_refreshes_primary_storage_and_keeps_manual_entries(serve):
 
 
 def test_activation_inspects_storage_that_discovery_did_not_find(serve):
-    """Discovery accepts a Server without storage; activation does not."""
+    """Discovery accepts a Server without storage. Activation does not."""
     config = _config()
     serve(
         {
@@ -527,7 +527,7 @@ def test_worker_requests_use_a_token_prepared_up_front(serve, monkeypatch, sourc
 
 
 def test_worker_requests_use_the_environment_certificate(serve, monkeypatch, tmp_path):
-    """``CANFAR_CERTIFICATE`` serves both requests, also without a saved login."""
+    """Both requests use ``CANFAR_CERTIFICATE``, even without a saved record."""
     certificate = tmp_path / "environment.pem"
     generate_cert(certificate)
     monkeypatch.setenv("CANFAR_CERTIFICATE", certificate.as_posix())
@@ -552,7 +552,7 @@ def test_worker_requests_use_the_environment_certificate(serve, monkeypatch, tmp
 
 @pytest.mark.parametrize("name", [None, "Broken"])
 def test_unusable_capabilities_keep_registry_metadata(serve, name):
-    """The Server is still listed, with a name made from its URI if needed."""
+    """The result keeps the Server, with a name from its URI if necessary."""
     serve({"https://broken.example/capabilities": "<capabilities>"})
     record = Record(
         registry="SRCNet",
@@ -587,7 +587,7 @@ def test_discover_keeps_known_servers_without_usable_credentials(serve):
 
 
 def test_discover_reports_each_outcome_and_reads_resources(serve, caplog):
-    """Probe, capability, and context replies map to one outcome per Server."""
+    """Each Server gets one final state. The one that answers also gets its limits."""
     outcomes = {
         "ok": ("connected", 200, None),
         "slow": ("timeout", httpx2.ConnectTimeout("timed out"), None),
@@ -644,7 +644,7 @@ def test_discover_reports_each_outcome_and_reads_resources(serve, caplog):
 
 @pytest.mark.asyncio
 async def test_one_slow_endpoint_does_not_delay_the_others(serve):
-    """A reachable Server is inspected while another check is still waiting."""
+    """Discovery asks one Server for its details while another has not answered."""
     released = asyncio.Event()
 
     async def answer(request: httpx2.Request) -> httpx2.Response:
@@ -682,7 +682,7 @@ async def test_one_slow_endpoint_does_not_delay_the_others(serve):
 
 
 def test_activation_enriches_resources_and_round_trips_server_name(serve):
-    """Version, login modes, and limits come from the Server and are saved."""
+    """Activation saves the version, login modes and limits of the Server."""
     known = _server(storage={"CADC-CANFAR": ARC}, resources=KNOWN_RESOURCES)
     context = {
         "cores": {"defaultRequest": 1, "defaultLimit": 2, "options": [1, 34]},
@@ -754,7 +754,7 @@ def test_activation_keeps_known_resources_when_context_is_unusable(serve, answer
 def test_enrich_handles_invalid_saved_authentication_without_state_change(
     config_path, serve, tmp_path, mode, strict
 ):
-    """Unusable credentials send nothing, change nothing, and leak nothing."""
+    """Unusable credentials send and change nothing. The error shows no secret."""
     if mode == "oidc":
         credential: OIDCCredential | X509Credential = OIDCCredential(
             idp="cadc",
@@ -781,7 +781,7 @@ def test_enrich_handles_invalid_saved_authentication_without_state_change(
 
 
 def test_enrich_returns_validated_capability_metadata(serve):
-    """The reply sets the URL, version, and login modes; limits are kept."""
+    """The reply sets the URL, version and login modes. The limits stay."""
     known = _site("known", resources=KNOWN_RESOURCES)
     api = "https://api.example/skaha"
     serve(
@@ -812,7 +812,7 @@ def test_enrich_returns_validated_capability_metadata(serve):
 def test_enrich_uses_target_authentication_without_selecting_it(
     config_path, serve, tmp_path, record, mode, sent, auths
 ):
-    """The request carries the login of the target, not the active one."""
+    """The request uses the record of the target, not the active one."""
     credentials: tuple[OIDCCredential | X509Credential, ...] = ()
     if record == "oidc":
         credentials = (oidc_credential("srcnet"),)
@@ -847,7 +847,7 @@ def test_enrich_uses_target_authentication_without_selecting_it(
 def test_target_refresh_is_saved_without_selecting_its_server(
     config_path, serve, token_answer
 ):
-    """Only a successful refresh changes state, and only the target's tokens."""
+    """Only a successful refresh changes the file, and only the tokens in it."""
     config = _config(
         _server(),
         credentials=(oidc_credential("srcnet", access_expiry=1.0),),
@@ -901,7 +901,7 @@ def test_target_refresh_is_saved_without_selecting_its_server(
 
 @pytest.mark.parametrize("mode", ["missing", "malformed", "unreachable"])
 def test_storage_inspection_fail_or_keep_outcomes(serve, mode):
-    """Storage failures are kept non-strict and actionable when strict."""
+    """With ``strict``, a storage failure raises. Without it, the Server stays."""
     storage = Record(registry="CADC", uri=str(ARC.uri), url=str(ARC.url))
     answer = (
         httpx2.ConnectError("storage unavailable")
@@ -922,7 +922,7 @@ def test_storage_inspection_fail_or_keep_outcomes(serve, mode):
 
 
 def test_enrich_keeps_the_server_only_when_not_strict(serve):
-    """Strictness decides about bad replies; defects always escape."""
+    """``strict`` decides whether a bad reply raises. A bug in the code always does."""
     server = _server(version=None, auths=None)
     serve({f"{URL}/capabilities": "<capabilities>"})
     assert enrich(server, config=_config(), strict=False) == server

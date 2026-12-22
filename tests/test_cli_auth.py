@@ -52,7 +52,7 @@ ALPHA, BETA = _server("srcnet", "alpha"), _server("srcnet", "beta")
 
 @pytest.fixture(autouse=True)
 def save(config_path, certificate):
-    """Save an active CADC login and an SRCNet login, and return the function."""
+    """Save an active CADC record and an SRCNet record, and return the function."""
     generate_cert(certificate)
     expiry = time.time() + 10.5 * 86400
 
@@ -170,7 +170,7 @@ def test_auth_use_selects_an_only_server(save, serve):
 
 
 def test_auth_rm_confirms_only_the_active_record():
-    """The Servers of a removed login go with it."""
+    """This also removes the Servers of the record."""
     kept = run("auth", "rm", "cadc", input="n\n")
     assert (kept.exit_code, kept.stderr) == (0, "Removal cancelled\n")
     assert "Remove active authentication 'cadc'? [y/n] (n):" in kept.stdout
@@ -186,7 +186,7 @@ def test_auth_rm_confirms_only_the_active_record():
 
 
 def test_auth_purge_keeps_console_settings():
-    """Logins and Servers go; display settings stay."""
+    """This removes records and Servers, but keeps the display settings."""
     run("config", "set", "console.width", "99")
 
     assert run("auth", "purge", "--force").exit_code == 0
@@ -276,7 +276,7 @@ def test_server_ls_shows_limits_of_the_active_provider(save):
 
 @machine_output
 def test_server_ls_machine_output_is_data_only(flags, load):
-    """Null fields are kept, so scripts can rely on every key."""
+    """The output keeps null fields, so that scripts can rely on every key."""
     result = run("server", "ls", *flags)
 
     assert (result.exit_code, result.stderr) == (0, "")

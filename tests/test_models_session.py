@@ -32,7 +32,7 @@ def test_supported_values():
 
 
 def test_create_request_is_sent_by_alias_without_client_options():
-    """``kind`` is sent as ``type``, and ``replicas`` is not sent at all."""
+    """The request has ``kind`` as ``type``, and leaves out ``replicas``."""
     minimal = CreateRequest(**HEADLESS)
     options = {**HEADLESS_ONLY, "cores": 8, "ram": 16, "gpus": 2}
     full = CreateRequest(**HEADLESS, **options, replicas=3)
@@ -55,7 +55,7 @@ def test_create_request_is_sent_by_alias_without_client_options():
     [("cores", 256), ("ram", 512), ("gpus", 28), ("replicas", 256)],
 )
 def test_create_request_limits(field, largest):
-    """Both ends of each range are accepted; one step beyond is not."""
+    """The model accepts both ends of each range, and rejects one step beyond."""
     for value in (1, largest):
         assert getattr(CreateRequest(**HEADLESS, **{field: value}), field) == value
     for value in (0, largest + 1):
@@ -65,7 +65,7 @@ def test_create_request_limits(field, largest):
 
 @pytest.mark.parametrize("kind", get_args(Kind))
 def test_create_request_options_depend_on_the_kind(kind):
-    """Only headless takes a command; two kinds take no replicas."""
+    """Only ``headless`` takes a command. Two kinds take no replicas."""
     request = {**HEADLESS, "kind": kind}
     single = kind in {"firefly", "desktop"}
 
@@ -124,7 +124,7 @@ def test_images_need_two_or_three_parts():
 
 
 def test_private_images_name_their_host():
-    """The error suggests a full name when the host can be guessed."""
+    """The error suggests a full name when it can guess the host."""
     short = {**HEADLESS, "private": True}
     assert CreateRequest(**{**short, "image": "ghcr.io/a:b"}).registry_host == "ghcr.io"
     for image, suggestion in (
@@ -167,7 +167,7 @@ def test_fetch_request_accepts_either_name():
 
 
 def test_incomplete_responses_are_readable():
-    """Missing fields get a default and are listed as anomalies."""
+    """The model gives missing fields a default, and lists them as anomalies."""
     status = "Failed (DeadlineExceeded)"
     sparse = {"id": "abc123", "status": status, "type": "desktop-app"}
     response = FetchResponse.model_validate(sparse)
@@ -185,7 +185,7 @@ def test_incomplete_responses_are_readable():
 
 
 def test_malformed_response_fields_fall_back():
-    """Bad values are replaced and listed; unknown fields are kept."""
+    """The model replaces and lists bad values, and keeps unknown fields."""
     response = FetchResponse.model_validate(
         {
             "id": "",

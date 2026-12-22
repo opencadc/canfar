@@ -1,4 +1,4 @@
-"""Optional authenticated smoke test for the configured CADC VOSpace Service."""
+"""Optional live test of the configured CADC VOSpace Service."""
 
 from __future__ import annotations
 
@@ -20,7 +20,7 @@ def _skip(reason: str) -> NoReturn:
 
 
 def _require_live_credentials() -> None:
-    """Skip unless persisted configuration can authenticate the live source."""
+    """Skip unless the saved configuration has a credential for the storage."""
     try:
         config = Configuration()  # ty: ignore[missing-argument]
     except Exception:  # noqa: BLE001 - optional environment preflight.
@@ -61,7 +61,7 @@ def _require_live_credentials() -> None:
 @pytest.mark.integration
 @pytest.mark.slow
 def test_canfar_data_lists_live_primary_storage() -> None:
-    """List the configured live CADC primary VOSpace Service when available."""
+    """List the configured CADC storage when there is a credential."""
     _require_live_credentials()
 
     result = CliRunner().invoke(cli, ["data", "ls", "-lh", "arc:/"])

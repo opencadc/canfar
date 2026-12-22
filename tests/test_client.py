@@ -1,4 +1,4 @@
-"""Contracts of HTTPClient: settings, credentials, request hooks, and transports."""
+"""Tests for the settings, credentials, hooks and transports of ``HTTPClient``."""
 
 from __future__ import annotations
 
@@ -168,7 +168,7 @@ def test_invalid_settings_are_rejected(certificate):
 def test_an_unusable_configuration_file_stops_the_client(
     config_path, content, mode, error, options
 ):
-    """The file is read even when the client gets a credential of its own."""
+    """The client reads the file even when it gets a credential of its own."""
     config_path.write_text(content)
     config_path.chmod(mode)
 
@@ -237,7 +237,7 @@ async def test_exit_closes_the_native_client():
 async def test_request_authentication(
     get, serve, certificate, tmp_path, saved, runtime, authorization, mode
 ):
-    """Runtime credentials win, and skip the refresh and expiry of saved ones."""
+    """Runtime credentials come first, without a refresh or an expiry check."""
     expired = tmp_path / "expired.pem"
     generate_cert(expired, expired=True)
     config = {
@@ -345,7 +345,7 @@ async def test_refresh_is_saved_and_sent(get, serve, reply, token, refresh_expir
 
 
 async def test_refresh_keeps_what_another_program_saved(get, serve):
-    """Only the refreshed login changes in the file, which may be newer by now."""
+    """Only the refreshed record changes in the file, which may be newer by now."""
     config = oidc_config(server_url=API, access_expiry=1.0)
     config.editor.save()
     other = Configuration()
@@ -491,7 +491,7 @@ async def test_programs_share_a_login_whose_refresh_token_changes(get, serve, pa
 
 
 async def test_refresh_ignores_another_login_in_the_file(get, serve):
-    """That one may belong to someone else."""
+    """That record may belong to someone else."""
     oidc_config(identity="other-client", access="other-access").editor.save()
     requests = serve({TOKEN_URL: REFRESHED, PROBE: 200})
 
@@ -526,7 +526,7 @@ async def test_refresh_ignores_another_login_in_the_file(get, serve):
 async def test_failed_refresh_keeps_the_last_valid_record(
     get, serve, caplog, monkeypatch, config_path, answer, rejected
 ):
-    """Only refused credentials ask for a new login; nothing leaks or changes."""
+    """Only refused credentials need a new login. The error shows no secret."""
     config = oidc_config(server_url=API, access_expiry=1.0)
     config.editor.save()
     before = config.model_copy(deep=True), config_path.read_bytes()
@@ -581,7 +581,7 @@ async def test_bulk_requests_preserve_oidc_recovery_errors(
 @pytest.mark.parametrize("hook", [refresh, arefresh, check, acheck])
 @pytest.mark.parametrize("saved", ["runtime", "none", "x509"])
 async def test_hooks_leave_usable_credentials_alone(serve, certificate, saved, hook):
-    """Nothing is sent, and the request stays unchanged."""
+    """The hooks send nothing, and leave the request unchanged."""
     serve({})
     client = {
         "runtime": lambda: HTTPClient(
@@ -638,7 +638,7 @@ async def test_expired_records_are_rejected(hook, tmp_path):
 
 
 async def test_expired_x509_record_sends_nothing(get, serve, tmp_path):
-    """The certificate is checked before the first request."""
+    """The client checks the certificate before the first request."""
     expired = tmp_path / "expired.pem"
     generate_cert(expired, expired=True)
     requests = serve({})
@@ -710,7 +710,7 @@ async def test_error_hooks_log_failures_without_secrets(hook, caplog):
     ],
 )
 def test_single_requests_raise_http_errors(serve, client, method, answer):
-    """These clients have no failure policy; the HTTP error reaches the caller."""
+    """These clients have no failure policy, so the caller gets the HTTP error."""
     serve(lambda _: answer)
 
     with client(url=API, token="token") as opened, pytest.raises(httpx2.HTTPError):
@@ -718,7 +718,7 @@ def test_single_requests_raise_http_errors(serve, client, method, answer):
 
 
 async def test_debug_hooks_log_url_and_response(get, serve, caplog):
-    """INFO has one line per response; DEBUG adds the request and the body.
+    """INFO has one line per response. DEBUG adds the request and the body.
 
     A launch sends its environment in the query, so no line shows the query.
     """

@@ -33,7 +33,7 @@ def _header(username: str, secret: str) -> str:
 async def test_every_private_launch_decision(
     call, serve, config_path, monkeypatch, caplog
 ):
-    """A saved credential wins, then the environment; a public launch sends none."""
+    """The saved credential comes before the environment. A public launch sends none."""
     requests = serve(lambda _: "proto-id\n")
     caplog.set_level("DEBUG", logger="canfar.models.config")
     hosts = list(SAVED)

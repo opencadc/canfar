@@ -18,7 +18,7 @@ NAMESPACES = (
 
 
 def _capability(standard: str, *interfaces: tuple[str, ...]) -> str:
-    """Return one capability; each interface is a URL and its security methods."""
+    """Return one capability. Each interface is a URL and its security methods."""
     body = "".join(
         '<interface xsi:type="vs:ParamHTTP" role="std" version="1.0">'
         f'<accessURL use="base">{url}</accessURL>'

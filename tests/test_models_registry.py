@@ -17,7 +17,7 @@ from canfar.utils import discover
 
 
 def test_discovery_records_keep_their_required_fields():
-    """Records need all their fields; the built-in lists keep known names."""
+    """Records need all their fields. The built-in lists keep known names."""
     assert ("CADC", "ivo://canfar.net/src/skaha") in discover.OMIT
     assert {"dev", "test", "staging"} <= set(discover.DEVELOPMENT_MARKERS)
     assert discover.NAMES["ivo://cadc.nrc.ca/skaha"] == "canfar"
@@ -49,7 +49,7 @@ def test_discovery_records_keep_their_required_fields():
     ],
 )
 def test_registry_urls_are_reduced_to_a_host(value, host):
-    """Only a host and port are allowed; a path, query, or user is not."""
+    """Only a host and a port may stay. A path, a query or a user is an error."""
     if host:
         assert parse_host(value) == host
     else:
@@ -66,7 +66,7 @@ def test_credential_header_is_base64():
 
 @pytest.mark.parametrize("field", ["username", "secret"])
 def test_credential_fields_hold_1_to_255_characters(field):
-    """Both ends of the range are accepted; one step beyond is not."""
+    """The model accepts both ends of the range, and rejects one step beyond."""
     pair = {"username": "user", "secret": "secret"}
 
     for length in (1, 255):

@@ -64,7 +64,7 @@ def saved(config_path):
 
 
 def test_defaults_describe_the_canfar_server(config_path, capsys):
-    """Reading the defaults creates no file; saving writes exactly these."""
+    """Reading the defaults creates no file. Saving writes exactly these."""
     assert Path.home() / ".ssl" / "cadcproxy.pem" == DEFAULT_CERTIFICATE
     config = Configuration()
 
@@ -126,7 +126,7 @@ def test_default_records_are_not_shared():
 
 @pytest.mark.usefixtures("saved")
 def test_arguments_beat_environment_beats_file(monkeypatch):
-    """A ``CANFAR_ACTIVE`` variable from an old release is ignored."""
+    """The configuration ignores a ``CANFAR_ACTIVE`` variable from an old release."""
     monkeypatch.setenv("CANFAR_ACTIVE", "legacy-context-name")
     assert Configuration().active.authentication == "cadc"
 
@@ -180,7 +180,7 @@ def test_selection_must_name_saved_records(active, error):
 
 
 def test_unknown_settings_are_rejected():
-    """A misspelled setting fails instead of being ignored."""
+    """A misspelled setting raises an error."""
     with pytest.raises(ValidationError, match="Extra inputs are not permitted"):
         Configuration(invalid_field="value")
 
@@ -188,7 +188,7 @@ def test_unknown_settings_are_rejected():
 def test_saved_registry_credential_wins_over_the_environment(
     saved, config_path, monkeypatch
 ):
-    """Credentials from the environment are never written to the file."""
+    """A save never writes credentials from the environment to the file."""
     monkeypatch.setenv("CANFAR_REGISTRY__URL", "https://images.canfar.net/v2")
     monkeypatch.setenv("canfar_registry__username", "robot-ci")
     assert saved.registry_credential("ghcr.io") is None
@@ -287,7 +287,7 @@ def test_unknown_keys_cannot_be_read(key, error):
 
 
 def test_saved_configuration_loads_unchanged(monkeypatch, tmp_path):
-    """Missing folders are created, and registry hosts become lowercase."""
+    """A save creates missing folders, and writes registry hosts in lower case."""
     monkeypatch.setattr("canfar.models.config.CONFIG_PATH", tmp_path / "a/b/c.yaml")
     token = {"token_type": "Bearer", "scope": "openid profile", "refresh_expiry": None}
     credential = RegistryCredential(username="ada", secret="s3cret")
@@ -380,7 +380,7 @@ console: {width: 100, file: /tmp/out.txt}
 
 @pytest.mark.parametrize("version", ["1", "'1'"])
 def test_version_1_file_is_upgraded_once(config_path, monkeypatch, capsys, version):
-    """Values from the environment are used, but not written to the file."""
+    """The upgrade does not write values from the environment to the file."""
     config_path.write_text(VERSION_1.replace("1", version, 1))
     monkeypatch.setenv("CANFAR_CONSOLE__WIDTH", "80")
 
@@ -421,7 +421,7 @@ def test_version_1_file_is_upgraded_once(config_path, monkeypatch, capsys, versi
     ids=["empty", "url-only", "credential"],
 )
 def test_version_2_registry_block_is_dropped(config_path, monkeypatch, block):
-    """Its secret is not kept; ``canfar registry login`` saves a new one."""
+    """The upgrade drops the secret. ``canfar registry login`` saves a new one."""
     active = "active: {authentication: cadc, server: canfar}"
     config_path.write_text(f"version: 2\n{active}\nregistry: {block}\n")
     monkeypatch.setenv("CANFAR_REGISTRY__USERNAME", "robot-ci")
@@ -505,7 +505,7 @@ def test_upgrade_steps_run_in_order(monkeypatch):
 
 @machine_output
 def test_config_values_are_printed(config_path, flags, load):
-    """People see plain values; scripts get JSON or YAML."""
+    """People see plain values. Scripts get JSON or YAML."""
     show, width = run("config", "show"), run("config", "get", "console.width")
     warning = f"{config_path} does not exist, showing defaults."
     assert "'version': 3" in show.stdout

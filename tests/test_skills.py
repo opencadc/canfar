@@ -1,9 +1,8 @@
-"""Pin the published skill and the user docs to the implemented interface.
+"""Check the published skill and the user docs against the code.
 
-Every ``canfar`` command, Python example, dotted API name, and link the skill
-shows must be accepted by the CLI, the library, and the docs tree in this
-checkout. The user docs get the same command and Python checks, so the skill
-and the docs cannot drift from the code, or from each other, unnoticed.
+The CLI, the library and the docs must accept every ``canfar`` command, Python
+example, API name and link in the skill. The commands and Python examples of the user
+docs get the same checks.
 """
 
 from __future__ import annotations
@@ -149,10 +148,9 @@ def _usage_error(argv: list[str]) -> str | None:
 def _rejection(command: str) -> str | None:
     """Return why the CLI rejects a shown command, or None when it parses.
 
-    An eager ``--help`` stops parsing before anything runs, while an unknown
-    command or option still fails with a usage error. Root options are checked
-    apart from the command, because a root callback runs, and would configure
-    logging or create a log file, before a leaf ``--help`` is reached.
+    With ``--help``, nothing runs, but an unknown command or option still fails. This
+    checks the root options on their own. Otherwise the root callback would run before
+    the ``--help`` of the command, and set up logging or create a log file.
     """
     root, rest = _split_root(_argv(command))
     return (_usage_error(root) if root else None) or _usage_error(rest)

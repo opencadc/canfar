@@ -116,7 +116,7 @@ def test_create_explains_when_nothing_was_created(serve):
     ],
 )
 def test_create_rejects_invalid_requests(arguments, problem):
-    """People see each problem on one line; scripts get one structured error."""
+    """People see each problem on one line. Scripts get one structured error."""
     human, machine = run(*arguments), run(*arguments, "-o", "json")
 
     assert (human.exit_code, machine.exit_code, machine.stdout) == (1, 1, "")
@@ -176,7 +176,7 @@ def test_create_dry_run_has_no_machine_output():
 def test_create_failures_keep_secrets_out_of_machine_output(
     monkeypatch, error, exit_code, code, message
 ):
-    """Error text is for people; scripts get a code without it."""
+    """People see the text of the error. Scripts get only its code."""
     monkeypatch.setattr(
         "canfar.sessions.AsyncSession.create", AsyncMock(side_effect=error)
     )
@@ -219,7 +219,7 @@ def test_create_rejects_values_outside_the_active_limits(limits, option, bound, 
 
 
 def test_create_accepts_values_within_the_active_limits(serve):
-    """The largest allowed values are sent, and zero GPUs are left out."""
+    """The request has the largest allowed values, and leaves out zero GPUs."""
     save_active_server("canSRC", LIMITS)
     requests = serve({f"{API}/session": "id"})
 

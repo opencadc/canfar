@@ -153,7 +153,7 @@ def _complete(words: str) -> str:
 
 
 def test_plugins_are_listed_without_importing_them(install):
-    """Help and completion read package metadata; built-in commands win."""
+    """Help and completion read package metadata. No plugin replaces a command."""
     install("plug", f"{DEMO}:app")
     install("bare", "missing_plugin:app", summary="")
     install("version", "missing_plugin:app")
@@ -205,7 +205,7 @@ def _logging_contract_probe() -> None:
 def test_logging_level_comes_from_options_then_environment(
     monkeypatch, options, variable, shown
 ):
-    """An option wins, and hides a variable that is not valid."""
+    """An option replaces the variable, even when the variable is not valid."""
     if variable:
         monkeypatch.setenv("CANFAR_LOGLEVEL", variable)
 
@@ -249,7 +249,7 @@ def test_invalid_logging_variable_is_a_usage_error(monkeypatch, command):
     ],
 )
 def test_setup_errors_use_the_output_format_of_the_command(monkeypatch, option, load):
-    """Errors raised before the command starts still honor its ``-o``."""
+    """An error before the command starts also uses its ``-o``."""
     monkeypatch.setenv("CANFAR_LOGLEVEL", "chatty")
 
     result = run(*GET_WIDTH, *option.split())
@@ -267,7 +267,7 @@ def test_setup_errors_use_the_output_format_of_the_command(monkeypatch, option, 
 
 @machine_output
 def test_log_file_problems_keep_the_payload_clean(monkeypatch, tmp_path, flags, load):
-    """A missing folder is created, a wrong target stops, a failing file does not."""
+    """A wrong target stops the command. A missing folder or failing file does not."""
     monkeypatch.chdir(tmp_path)
     (tmp_path / "taken").touch()
     fine, *wrong, failing = (
@@ -316,7 +316,7 @@ def entry(monkeypatch, capsys):
 
 
 def test_commands_need_a_login(entry):
-    """Without a saved login, commands stop and say how to log in."""
+    """Without an Authentication Record, commands stop and say how to log in."""
     _, human = entry("image ls")
     out, machine = entry("ps -o json")
 
@@ -421,7 +421,7 @@ def test_a_web_page_instead_of_data_takes_one_line(entry, serve, command):
 def test_account_failures_say_how_to_recover(
     entry, monkeypatch, command, raised_by, error, code, hint
 ):
-    """The same message and hint reach both output modes from any command."""
+    """Every command prints the same message and hint, in both output modes."""
     monkeypatch.setattr(raised_by, Mock(side_effect=error))
 
     _, human = entry(command)

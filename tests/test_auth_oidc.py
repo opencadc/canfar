@@ -1,4 +1,4 @@
-"""Contracts of the OIDC device login and token refresh, sync and async alike."""
+"""Tests for the OIDC device login and token refresh, sync and async."""
 
 from __future__ import annotations
 
@@ -37,7 +37,7 @@ MALFORMED_TOKEN = f"{FAILED}: malformed token response"
 
 
 def _status(code: int, **body: object):
-    """Reply with an error status and a body that must not be repeated."""
+    """Reply with an error status, and a body that no error may repeat."""
     return lambda _: httpx2.Response(code, **body)
 
 
@@ -59,7 +59,7 @@ def _record(**fields: object) -> OIDCCredential:
 
 @pytest.fixture(params=["sync_", ""], ids=["sync", "async"])
 def run(request):
-    """Call the sync or async twin of one ``canfar.auth.oidc`` operation."""
+    """Call the sync or async version of one ``canfar.auth.oidc`` function."""
 
     async def call(name: str, *args: object, **kwargs: object):
         result = getattr(oidc, f"{request.param}{name}")(*args, **kwargs)
@@ -70,7 +70,7 @@ def run(request):
 
 @pytest.fixture
 def login(run, serve):
-    """Sign in to a provider, replacing its named replies."""
+    """Log in, with the named replies of the Identity Provider replaced."""
 
     async def sign_in(record=None, on_challenge=None, **replies: object):
         answers = {URLS[name]: reply for name, reply in replies.items()}
@@ -87,7 +87,7 @@ def login(run, serve):
 
 @pytest.fixture(autouse=True)
 def naps(monkeypatch):
-    """Record waits instead of sleeping; they alone move the poll's clock."""
+    """Record each wait instead of sleeping. Only these waits move the clock."""
     waits: list[float] = []
 
     async def sleep(seconds: float) -> None:
@@ -100,7 +100,7 @@ def naps(monkeypatch):
 
 
 async def test_login_follows_the_device_flow(login, caplog):
-    """The protocol code talks to the provider, and never to the terminal."""
+    """The flow gives the challenge to the caller, and never uses the terminal."""
     caplog.set_level(logging.DEBUG, logger="canfar.auth.oidc")
     record, presented = _record(), []
     terminal = AssertionError("OIDC protocol invoked interactive presentation")

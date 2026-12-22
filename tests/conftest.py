@@ -29,7 +29,7 @@ ISOLATED_HOME.mkdir(parents=True, exist_ok=True)
 
 @pytest.fixture(autouse=True)
 def isolate_canfar_environment(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Undo CANFAR settings of the shell, and logging set up by earlier commands."""
+    """Remove the CANFAR variables of the shell, and the logging of earlier commands."""
     for key in list(os.environ):
         if key.startswith("CANFAR_") and key != "CANFAR_TEST_HOME":
             monkeypatch.delenv(key, raising=False)
@@ -40,7 +40,7 @@ def isolate_canfar_environment(monkeypatch: pytest.MonkeyPatch) -> None:
 
 @pytest.fixture
 def config_path(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
-    """Keep the settings and default login of one test in its own, missing, files."""
+    """Give each test its own configuration and certificate paths, without files."""
     from canfar.models.config import default_authentication  # noqa: PLC0415
 
     login, path = default_authentication["cadc"], tmp_path / "config.yaml"
@@ -75,7 +75,7 @@ def call(request: pytest.FixtureRequest, api: str) -> Callable[..., Any]:  # noq
 
 @pytest.fixture
 def certificate(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
-    """Look for the default certificate at this, still missing, path."""
+    """Return the path of the default certificate, which does not exist yet."""
     from canfar.auth import x509  # noqa: PLC0415
 
     path, inspect = tmp_path / "cadcproxy.pem", x509.inspect
@@ -99,10 +99,10 @@ def _reply(answer: Any, request: httpx2.Request) -> Any:
 
 @pytest.fixture
 def serve(monkeypatch: pytest.MonkeyPatch) -> Callable[[Any], list[httpx2.Request]]:
-    """Answer every HTTP request of one test, and return the list they land in.
+    """Answer every HTTP request of one test, and return the list of requests.
 
-    Takes one handler, or a table from URL without query to the answer; a request
-    that the table does not name fails the test.
+    Pass one handler, or a dictionary of answers by URL without the query. A request
+    that the dictionary does not name fails the test.
     """
 
     def install(answers: Any) -> list[httpx2.Request]:

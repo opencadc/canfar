@@ -86,7 +86,7 @@ def test_a_command_loads_only_its_own_module(command: str) -> None:
 
 
 def test_every_root_command_loads_as_root_help_lists_it() -> None:
-    """Each registry target resolves to the command root help describes."""
+    """Each target in ``_COMMANDS`` is the command that the root help describes."""
     root = get_command(cli)
     ctx = typer.Context(root)
 

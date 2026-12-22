@@ -1,4 +1,4 @@
-"""Architecture contract for Science Platform Server discovery routes."""
+"""Tests that only ``canfar.server`` discovers Servers."""
 
 from importlib.util import find_spec
 from inspect import iscoroutinefunction, signature
@@ -9,7 +9,7 @@ import canfar.utils.discover as registry_discovery
 
 
 def test_platform_is_the_only_production_discovery_route() -> None:
-    """Discovery enters through Platform and keeps only its low-level adapter."""
+    """``canfar.utils.discover`` only has the functions that it needs."""
     assert callable(platform.discover)
     assert iscoroutinefunction(registry_discovery.fetch)
     assert iscoroutinefunction(registry_discovery.check)

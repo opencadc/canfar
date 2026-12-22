@@ -56,7 +56,7 @@ def service(serve, path, monkeypatch, tmp_path):
 
 
 def test_inspect_reads_path_and_expiry(path, tmp_path):
-    """A link is followed to the real file."""
+    """``inspect`` follows a link to the real file."""
     link = tmp_path / "link.pem"
     link.symlink_to(path)
     expires = load_pem_x509_certificate(path.read_bytes()).not_valid_after_utc
@@ -68,7 +68,7 @@ def test_inspect_reads_path_and_expiry(path, tmp_path):
 
 
 def test_valid_names_the_unusable_file(path, tmp_path):
-    """A missing file, a folder, and an unreadable file each say so."""
+    """The error says whether the file is missing, a folder or unreadable."""
     with pytest.raises(FileNotFoundError, match="does not exist"):
         x509.valid(tmp_path / "missing.pem")
     with pytest.raises(ValueError, match="is not a file"):
@@ -79,7 +79,7 @@ def test_valid_names_the_unusable_file(path, tmp_path):
 
 
 def test_expiry_rejects_unusable_certificates(path, tmp_path):
-    """Missing files expire at zero; broken, future, and expired ones raise."""
+    """A missing file expires at zero. A broken, future or expired one raises."""
     assert x509.expiry(tmp_path / "missing.pem") == 0.0
 
     path.write_text("this is not a valid certificate")
@@ -124,7 +124,7 @@ def test_gather_takes_the_username_and_path(service, tmp_path):
 
 
 def test_the_key_waits_until_the_file_is_private(service, monkeypatch, tmp_path):
-    """Nothing is saved in a file that others can still read."""
+    """``gather`` writes nothing to a file that others can still read."""
     service()
     saved = tmp_path / "test.pem"
     saved.write_text("old")

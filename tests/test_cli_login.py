@@ -1,4 +1,4 @@
-"""Contracts of ``canfar login``, from the first prompt to the saved selection."""
+"""Tests for ``canfar login``, from the first prompt to the saved selection."""
 
 from __future__ import annotations
 
@@ -244,7 +244,7 @@ def test_login_rejects_an_unknown_provider_and_allows_cancelling(config_path):
     ids=["default", "keeps-dev", "caps-at-300", "at-limit"],
 )
 def test_login_shows_discovery_outcomes(serve, root, options, timeout, retry):
-    """Servers are named from INFO logging; the hint repeats the login's scope."""
+    """The grid names Servers from INFO on. The hint keeps ``--dev``."""
     names = ("ok", "slow", "down", "broken", "dev")
     dev = "--dev" in options
     serve(

@@ -50,7 +50,7 @@ def test_malformed_availability_raises(serve):
 @pytest.mark.usefixtures("config_path")
 @pytest.mark.parametrize("path", ["skaha", "skaha/v1", "skaha/v0/"])
 def test_overview_uses_the_callers_transport_and_address(path):
-    """Only a version at the end is removed, not a host that starts with v."""
+    """This removes only a version at the end, not a host that starts with v."""
     requests = []
 
     class _Transport(httpx2.BaseTransport):

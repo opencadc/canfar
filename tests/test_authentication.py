@@ -1,4 +1,4 @@
-"""Contracts of the public ``canfar.authentication`` API."""
+"""Tests for the public functions of ``canfar.authentication``."""
 
 from __future__ import annotations
 
@@ -48,7 +48,7 @@ def saved(config_path):
 
 @pytest.fixture(params=["login", "alogin"])
 def login(request):
-    """Log in with the sync function, or with its twin inside an event loop."""
+    """Log in with the sync function, or with the async one in an event loop."""
 
     def call(idp: str, **force: bool) -> bool:
         if request.param == "login":
@@ -105,7 +105,7 @@ def test_use_keeps_only_a_server_of_the_selected_provider():
 
 
 def test_use_needs_a_saved_record():
-    """A removed record cannot be selected, or removed again."""
+    """You cannot select a removed record, or remove it again."""
     authentication.remove("srcnet")
 
     assert _selection() == ("cadc", "canfar")
@@ -147,7 +147,7 @@ def test_login_keeps_a_saved_record_without_force(login, saved, serve, capsys):
 
 
 def test_forced_x509_login_replaces_the_record_only(login, serve, certificate, capsys):
-    """New Servers are saved, but the active selection does not change."""
+    """The login saves new Servers, but does not change the active selection."""
     generate_cert(certificate)
     serve(platform(REGISTRY_URL, "cadc.nrc.ca", "extra.example"))
 
@@ -178,7 +178,7 @@ def test_login_without_a_certificate_is_a_structured_error(login):
 
 
 def test_failed_discovery_ends_the_login(login, saved, serve, certificate):
-    """The error keeps its own type, and the new credential is not saved."""
+    """The error keeps its own type, and the login does not save the new record."""
     generate_cert(certificate)
     before = saved.read_bytes()
     serve(lambda _: 503)
@@ -200,7 +200,7 @@ def test_a_new_installation_has_a_record_for_cadc(login, saved, serve):
 
 
 def test_oidc_login_prints_the_challenge_and_saves_the_record(login, serve, capsys):
-    """Tokens and Servers are saved, but the selection does not change."""
+    """The login saves tokens and Servers, but does not change the selection."""
     serve({**DEVICE_LOGIN, **platform(SRC_REGISTRY_URL, "src.example")})
     authentication.remove("srcnet")
 
@@ -235,7 +235,7 @@ def test_refused_oidc_login_is_a_structured_error(login, saved, serve):
 
 
 def test_package_exports():
-    """``canfar.login`` and the constants can be imported from the package."""
+    """You can import ``login`` and the constants from ``canfar`` itself."""
     assert canfar.authentication is importlib.import_module("canfar.authentication")
     assert canfar.login is authentication.login
     assert canfar.alogin is authentication.alogin

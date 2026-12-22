@@ -35,7 +35,7 @@ def test_error_codes_are_stable():
 
 
 def test_modes_resolve_from_the_output_option():
-    """No option means human output; an unknown format is an error."""
+    """No option means human output. An unknown format is an error."""
     modes = [machine.resolve_mode(value) for value in (None, "json", "yaml")]
 
     assert modes == ["human", "json", "yaml"]
@@ -72,7 +72,7 @@ def test_human_output_has_no_machine_payload():
 
 
 def test_boundary_failures_never_show_transport_details():
-    """Transport errors get a fixed message; login errors keep their reason."""
+    """Transport errors get a fixed message. Login errors keep their reason."""
     failure = output.boundary_failure(httpx2.HTTPError("secret"))
 
     assert (failure.code, failure.message) == (

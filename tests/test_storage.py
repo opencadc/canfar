@@ -35,7 +35,7 @@ pytestmark = pytest.mark.usefixtures("config_path")
 
 @pytest.fixture
 def built(monkeypatch):
-    """Record the VOSpace filesystems that are built, without connecting them."""
+    """Record each new VOSpace filesystem, without connecting it."""
     filesystems = []
 
     def build(endpoint: str, **options) -> SimpleNamespace:
@@ -107,7 +107,7 @@ async def test_source_closes_after_a_failure(built, failure):
 
 
 async def test_runtime_credentials_win(built, monkeypatch, certificate):
-    """Arguments beat the environment, which beats the saved record."""
+    """Arguments replace the environment, which replaces the saved record."""
     path = certificate.as_posix()
     _save()
     monkeypatch.setenv("CANFAR_CERTIFICATE", path)

@@ -41,7 +41,7 @@ SESSIONS = [
 
 
 def test_ps_lists_pending_and_running_sessions_by_age(serve):
-    """``--debug`` names bad fields; ``--all`` adds finished Sessions."""
+    """``--debug`` names bad fields. ``--all`` adds finished Sessions."""
     serve({f"{API}/session": SESSIONS})
 
     human, every = run("ps", "--debug"), run("ps", "--all")
@@ -72,7 +72,7 @@ def test_ps_quiet_prints_the_banner_then_ids(serve):
 
 @machine_output
 def test_ps_machine_output_skips_malformed_sessions(serve, flags, load):
-    """Bad records and logs go to stderr, so stdout can be parsed."""
+    """Bad records and logs go to stderr, so that scripts can parse stdout."""
     requests = serve({f"{API}/session": [*SESSIONS, "garbage"]})
 
     result = run("-vvvv", "ps", "--kind", "headless", "--status", "Running", *flags)
@@ -114,7 +114,7 @@ def test_ps_transport_failure_is_one_structured_error(serve, flags, load):
 
 @pytest.mark.parametrize("requested", [15, 0])
 def test_stats_shows_optional_gpu_usage(serve, requested):
-    """GPUs are shown even when none is in use."""
+    """The output has a GPU column even when no GPU is in use."""
     serve(
         {
             f"{API}/session": {
@@ -187,7 +187,7 @@ def test_stats_shows_limits_of_the_selected_server(serve, resources, expected):
 
 
 def test_info_shows_use_of_fixed_and_flexible_resources(serve):
-    """Fixed resources show a percentage; flexible ones show the amount."""
+    """Fixed resources show a percentage. Flexible ones show the amount."""
     now = datetime.now(UTC)
     fixed = _session(
         "fixed",
@@ -222,7 +222,7 @@ def test_info_shows_use_of_fixed_and_flexible_resources(serve):
 
 
 def test_events_shows_one_table_for_each_session(serve):
-    """Lines that are not events are left out."""
+    """The table leaves out lines that are not events."""
     serve(
         {
             f"{API}/session/abc": (
@@ -250,7 +250,7 @@ def test_events_shows_one_table_for_each_session(serve):
     ids=["markup", "literal-casa-path"],
 )
 def test_logs_renders_markup_or_the_literal_text(serve, text, shown):
-    """A path in brackets looks like markup but must not be lost."""
+    """A path in brackets looks like markup, but has to stay."""
     requests = serve({f"{API}/session/abc": text})
 
     result = run("logs", "abc")
@@ -363,7 +363,7 @@ def test_unexpected_errors_are_reported(monkeypatch, command, method, code, mess
 
 
 def test_image_ls_shows_and_filters_images(serve):
-    """Digests are shortened, and ``--kind`` hides the other images."""
+    """The table shortens digests, and ``--kind`` hides the other images."""
     digest = "sha256:936e8798f9d4f2c6bc2e0fc410711bdf9add23c9cb5b5d515c5aedbf4c235aee"
     registry = "images.canfar.net"
     serve(
