@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from xml.etree.ElementTree import ParseError
+
 import httpx2
 import pytest
 
@@ -35,6 +37,14 @@ def test_availability_is_read_from_the_unversioned_address(serve, body, availabl
     with Overview() as overview:
         assert overview.availability() is available
         assert overview.asynclient.base_url == f"{OVERVIEW}/"
+
+
+@pytest.mark.usefixtures("api")
+def test_malformed_availability_raises(serve):
+    serve({f"{OVERVIEW}/availability": "<html>"})
+
+    with Overview() as overview, pytest.raises(ParseError):
+        overview.availability()
 
 
 @pytest.mark.usefixtures("config_path")

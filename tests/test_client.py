@@ -17,6 +17,7 @@ from pydantic import ValidationError
 from canfar.auth.x509 import CertificateError
 from canfar.client import HTTPClient
 from canfar.config.editor import ConfigurationEditor
+from canfar.context import Context
 from canfar.exceptions.context import (
     AuthContextError,
     AuthExpiredError,
@@ -25,8 +26,10 @@ from canfar.exceptions.context import (
 from canfar.hooks.httpx.auth import AuthenticationError, arefresh, refresh
 from canfar.hooks.httpx.errors import acatch, catch
 from canfar.hooks.httpx.expiry import acheck, check
+from canfar.images import Images
 from canfar.models.auth import Token, X509Credential
 from canfar.models.config import Configuration
+from canfar.overview import Overview
 from canfar.sessions import AsyncSession
 from tests.helpers.config import (
     generate_cert,
@@ -664,6 +667,24 @@ async def test_error_hooks_log_failures_without_secrets(hook, caplog):
         [record] = caplog.records
         assert (record.levelname, record.getMessage()) == ("WARNING", logged)
         assert record.exc_info in {None, False}
+
+
+@pytest.mark.parametrize("answer", [503, httpx2.ConnectError("refused")], ids=str)
+@pytest.mark.parametrize(
+    ("client", "method"),
+    [
+        (Images, "fetch"),
+        (Images, "details"),
+        (Context, "resources"),
+        (Overview, "availability"),
+    ],
+)
+def test_single_requests_raise_http_errors(serve, client, method, answer):
+    """These clients have no failure policy; the HTTP error reaches the caller."""
+    serve(lambda _: answer)
+
+    with client(url=API, token="token") as opened, pytest.raises(httpx2.HTTPError):
+        getattr(opened, method)()
 
 
 async def test_debug_hooks_log_url_and_response(get, serve, caplog):

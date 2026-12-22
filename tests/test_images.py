@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import pytest
+from pydantic import ValidationError
 
 from canfar.images import Images
 from canfar.models.containers import Image
@@ -31,3 +32,10 @@ def test_images_are_listed_and_described(api, serve):
 
     queries = [request.url.query.decode() for request in requests]
     assert queries == ["", "type=headless", ""]
+
+
+def test_incomplete_details_raise(api, serve):
+    serve({f"{api}/image": [{"id": "images.canfar.net/skaha/terminal:1.1.1"}]})
+
+    with Images() as images, pytest.raises(ValidationError, match="digest"):
+        images.details()

@@ -134,6 +134,34 @@ async def test_other_errors_raise_under_either_policy(
         await call(method, ids, errors=errors)
 
 
+@pytest.mark.parametrize("errors", ["ignore", "raise"])
+@pytest.mark.parametrize(
+    "arguments", [("fetch",), ("stats",), ("destroy_with", "batch")], ids=str
+)
+async def test_lists_raise_under_either_policy(
+    call, serve, monkeypatch, arguments, errors
+):
+    """The policy covers requests about one Session, not the request for a list."""
+    monkeypatch.setenv("CANFAR_ERRORS", errors)
+    requests = serve(lambda _: 503)
+
+    with pytest.raises(httpx2.HTTPStatusError):
+        await call(*arguments)
+
+    assert len(requests) == 1
+
+
+async def test_error_replies_are_results_without_raise_http_errors(
+    call, serve, monkeypatch
+):
+    """Turning off the check hides a refusal from the failure policy."""
+    monkeypatch.setenv("CANFAR_RAISE_HTTP_ERRORS", "false")
+    serve(lambda _: httpx2.Response(403, text="forbidden"))
+
+    assert await call("create", "batch", IMAGE, errors="raise") == ["forbidden"]
+    assert await call("destroy", "one", errors="raise") == {"one": True}
+
+
 @pytest.mark.parametrize("view", ["logs", "events"])
 async def test_verbose_text_goes_to_the_log(call, serve, caplog, view):
     """Each text is logged under its Session ID, and nothing is returned."""
@@ -345,6 +373,7 @@ async def test_destroy_with_matches_names(call, serve):
         ),
         ("batch$", {}, names[2:], "type=headless&status=Completed"),
         ("nothing", {}, (), "type=headless&status=Completed"),
+        ("", {}, names, "type=headless&status=Completed"),
     ):
         requests.clear()
         destroyed = await call("destroy_with", selector, **options)
@@ -354,6 +383,20 @@ async def test_destroy_with_matches_names(call, serve):
             *["DELETE"] * len(matched),
         ]
         assert requests[0].url.query.decode() == query
+
+
+async def test_destroy_with_reports_failed_deletions(call, serve):
+    """The policy covers the deletions."""
+    listed = [{"id": "one", "name": "batch-1"}, {"id": "failed", "name": "batch-2"}]
+    serve(lambda request: listed if request.method == "GET" else _answer(request))
+
+    assert await call("destroy_with", "batch") == {"one": True, "failed": False}
+    with pytest.raises(SessionRequestError) as caught:
+        await call("destroy_with", "batch", errors="raise")
+
+    error = caught.value
+    assert (error.operation, list(error.errors)) == ("destroy", ["failed"])
+    assert error.results == {"one": True, "failed": False}
 
 
 SESSIONS = {
@@ -391,3 +434,23 @@ async def test_connect_opens_running_sessions(call, serve, monkeypatch, caplog):
     ]
     urls = {name: connection_url(record) for name, record in SESSIONS.items()}
     assert {name for name, url in urls.items() if url} == {"running"}
+
+
+async def test_connect_follows_the_policy_of_the_client(call, serve, monkeypatch):
+    """A Session that cannot be read is skipped, or raises before any tab opens."""
+
+    def answer(request: httpx2.Request) -> object:
+        reply = _answer(request)
+        return {**reply, **SESSIONS["running"]} if isinstance(reply, dict) else reply
+
+    serve(answer)
+    opened = Mock()
+    monkeypatch.setattr("canfar.sessions.open_new_tab", opened)
+
+    await call("connect", IDS)
+    assert opened.call_count == 2
+
+    monkeypatch.setenv("CANFAR_ERRORS", "raise")
+    with pytest.raises(SessionRequestError):
+        await call("connect", IDS)
+    assert opened.call_count == 2
