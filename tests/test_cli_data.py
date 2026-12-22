@@ -80,8 +80,8 @@ def test_data_help_explains_operands_and_lists_identifiers():
     assert "Identifiers: arc, local." in plain(command.stdout)
     for result in (command, *groups):
         text = plain(result.output)
-        assert "Name every path IDENTIFIER:/PATH" in text
-        assert "use local:/PATH for files on this computer" in text
+        assert "Write every path as IDENTIFIER:/PATH" in text
+        assert "For files on this computer, write local:/PATH" in text
         assert "CANFAR Data is in beta." in text
         assert "canfar feedback" in text
 

@@ -14,7 +14,7 @@ from canfar.utils.console import emit_cli_active_server_banner, get_console
 
 
 def get_events(session_ids: SessionIds) -> None:
-    """Get events from the science platform server."""
+    """Show the events of Sessions."""
     emit_cli_active_server_banner()
 
     async def fetch() -> list[dict[str, str]] | None:

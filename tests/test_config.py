@@ -598,10 +598,10 @@ def test_config_group_names_its_commands(config_path):
     """``path`` prints where the file is."""
     text = plain(run("config", "--help").stdout)
     for description in (
-        "show Display client configuration",
-        "get Retrieve a config value.",
-        "set Set a config value.",
-        "path Local path of config",
+        "show Show the configuration.",
+        "get Show one setting.",
+        "set Change one setting.",
+        "path Show the path of the configuration file.",
     ):
         assert description in text
     assert "No such command 'ls'" in run("config", "ls").stderr

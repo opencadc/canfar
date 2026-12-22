@@ -13,7 +13,7 @@ from canfar.utils.console import emit_cli_active_server_banner, get_console
 
 
 def get_logs(session_ids: SessionIds) -> None:
-    """Get logs from the science platform server."""
+    """Show the logs of Sessions."""
     emit_cli_active_server_banner()
 
     async def fetch() -> dict[str, str] | None:

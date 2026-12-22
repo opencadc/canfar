@@ -60,11 +60,11 @@ def ls(
             "--kind",
             "-k",
             metavar="|".join(get_args(Kind)),
-            help="Filter by image kind.",
+            help="List only images for this kind of Session.",
         ),
     ] = None,
 ) -> None:
-    """List available images."""
+    """List the Container Images of the active Server."""
     emit_cli_active_server_banner()
     payload: list[Image] = Images().details()
     images = [image for image in payload if not kind or kind in image.types]

@@ -16,10 +16,10 @@ from canfar.utils.console import emit_cli_active_server_banner, get_console
 
 def callback(
     debug: Annotated[
-        bool, typer.Option("--debug", help="Show detailed information for bug reports.")
+        bool, typer.Option("--debug", help="Show more details, for bug reports.")
     ] = False,
 ) -> None:
-    """CANFAR Python Client version information."""
+    """Show the version of the client."""
     emit_cli_active_server_banner()
     if not debug:
         get_console().print(f"CANFAR Python Client {__version__}")

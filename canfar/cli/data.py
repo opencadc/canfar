@@ -18,8 +18,8 @@ _DATA_ARGS_META_KEY = "canfar.data_args"
 _BETA = "CANFAR Data is in beta. Share feedback with `canfar feedback`."
 
 _OPERANDS = (
-    "Name every path IDENTIFIER:/PATH, for example vault:/USER/data.fits; "
-    "use local:/PATH for files on this computer, such as local:/tmp/."
+    "Write every path as IDENTIFIER:/PATH, such as vault:/USER/data.fits. "
+    "For files on this computer, write local:/PATH, such as local:/tmp/."
 )
 """How to write a path. The help of ``fss_cli`` does not explain it."""
 
@@ -95,7 +95,7 @@ class _DataGroup(TyperGroup):
 
 data = typer.Typer(
     cls=_DataGroup,
-    help="Operate on configured data sources. Beta.",
+    help="Work with files in remote storage. This command is in beta.",
     epilog=f"{_BETA} {_OPERANDS}",
     add_completion=False,
     no_args_is_help=True,

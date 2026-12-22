@@ -27,13 +27,14 @@ from canfar.utils.console import get_console
 
 registry = typer.Typer(
     name="registry",
-    help="Manage container registry credentials.",
+    help="Manage your credentials for Container Registries.",
     no_args_is_help=True,
     rich_markup_mode="rich",
 )
 
 Host = Annotated[
-    str, typer.Argument(help="Container Registry host, such as images.canfar.net.")
+    str,
+    typer.Argument(help="Host of the Container Registry, such as images.canfar.net."),
 ]
 
 
@@ -66,7 +67,9 @@ def login_command(
     username: Annotated[
         str | None,
         typer.Option(
-            "-u", "--username", help="Registry username. Prompted when omitted."
+            "-u",
+            "--username",
+            help="Your username at the registry. The command asks if you leave it out.",
         ),
     ] = None,
     secret_stdin: Annotated[
@@ -77,10 +80,10 @@ def login_command(
         ),
     ] = False,
 ) -> None:
-    """Save a registry credential for private images.
+    """Save a credential for private Container Images.
 
-    The secret comes from a hidden prompt or from stdin, never from an argument.
-    The credential is not checked against the registry.
+    The command reads the secret from a hidden prompt or from stdin, never from an
+    argument. It does not check the credential with the registry.
     """
     key = _host(host)
     interactive = sys.stdin.isatty()
@@ -114,7 +117,7 @@ def login_command(
 
 @registry.command("logout")
 def logout_command(host: Host = DEFAULT_REGISTRY_HOST) -> None:
-    """Remove the saved registry credential for a host."""
+    """Delete the saved credential for a Container Registry."""
     key = _host(host)
     config = _configuration(output.OutputMode.HUMAN)
     console = get_console()
@@ -138,7 +141,7 @@ def logout_command(host: Host = DEFAULT_REGISTRY_HOST) -> None:
 
 @registry.command("ls")
 def list_command(output_format: OutputOption = None) -> None:
-    """List registry credentials without their secrets."""
+    """List your registry credentials without their secrets."""
     mode = resolve_mode(output_format)
     config = _configuration(mode)
     rows = [

@@ -81,11 +81,13 @@ def show(
     everything: Annotated[
         bool,
         typer.Option(
-            "--all", "-a", help="Show all sessions (default shows Pending and Running)."
+            "--all",
+            "-a",
+            help="Include every status. The default is Pending and Running.",
         ),
     ] = False,
     quiet: Annotated[
-        bool, typer.Option("--quiet", "-q", help="Only show session IDs.")
+        bool, typer.Option("--quiet", "-q", help="Print only the Session IDs.")
     ] = False,
     kind: Annotated[
         Kind | None,
@@ -93,7 +95,7 @@ def show(
             "--kind",
             "-k",
             metavar="|".join(get_args(Kind)),
-            help="Filter by session kind.",
+            help="List only Sessions of this kind.",
         ),
     ] = None,
     status: Annotated[
@@ -102,13 +104,16 @@ def show(
             "--status",
             "-s",
             metavar="|".join(get_args(Status)),
-            help="Filter by session status.",
+            help=(
+                "List only Sessions with this status. Any other than Pending and "
+                "Running also needs --all."
+            ),
         ),
     ] = None,
     debug: WarningsOption = False,
     output_format: OutputOption = None,
 ) -> None:
-    """Show sessions."""
+    """List your Sessions."""
     mode = begin(output_format)
     if quiet and mode is not output.OutputMode.HUMAN:
         typer.echo(

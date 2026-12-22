@@ -151,30 +151,34 @@ def _login_flow(
 def login_command(
     idp: Annotated[
         str | None,
-        typer.Argument(help="Canonical Identity Provider key."),
+        typer.Argument(
+            help="Identity Provider, such as cadc. Leave it out to choose from a list."
+        ),
     ] = None,
     force: Annotated[
         bool,
         typer.Option(
-            "-f", "--force", help="Obtain a new CADC certificate even if valid."
+            "-f",
+            "--force",
+            help="Get a new CADC certificate even when the current one is valid.",
         ),
     ] = False,
     dev: Annotated[
         bool,
-        typer.Option("--dev", help="Include dev servers in discovery."),
+        typer.Option("--dev", help="Also discover development Servers."),
     ] = False,
     timeout: Annotated[
         int,
         typer.Option(
             "-t",
             "--timeout",
-            help="Timeout for HTTP requests during login.",
+            help="HTTP timeout in seconds.",
             min=1,
             max=_MAX_TIMEOUT,
         ),
     ] = 10,
 ) -> None:
-    """Login to CANFAR Science Platform."""
+    """Log in to an Identity Provider and select a Server."""
     emit_cli_active_server_banner()
     selected_idp = idp or select_idp(list_idps())
     try:

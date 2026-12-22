@@ -3,20 +3,14 @@
 from __future__ import annotations
 
 import asyncio
-from typing import Annotated
 
-import typer
-
+from canfar.cli.machine import SessionIds  # noqa: TC001 - Typer reads it at runtime
 from canfar.sessions import AsyncSession
 from canfar.utils.console import emit_cli_active_server_banner, get_console
 
 
-def renew_sessions(
-    session_ids: Annotated[
-        list[str], typer.Argument(help="One or more session IDs to renew.")
-    ],
-) -> None:
-    """Renew sessions by ID."""
+def renew_sessions(session_ids: SessionIds) -> None:
+    """Renew interactive Sessions before they expire."""
     emit_cli_active_server_banner()
 
     async def _renew() -> None:

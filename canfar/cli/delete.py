@@ -9,19 +9,18 @@ import typer
 from rich.prompt import Confirm
 
 from canfar.cli import output
+from canfar.cli.machine import SessionIds  # noqa: TC001 - Typer reads it at runtime
 from canfar.sessions import AsyncSession
 from canfar.utils.console import emit_cli_active_server_banner, get_console
 
 
 def delete_sessions(
-    session_ids: Annotated[
-        list[str], typer.Argument(help="One or more session IDs to delete.")
-    ],
+    session_ids: SessionIds,
     force: Annotated[
-        bool, typer.Option("--force", "-f", help="Force deletion without confirmation.")
+        bool, typer.Option("--force", "-f", help="Delete without asking.")
     ] = False,
 ) -> None:
-    """Delete sessions by ID."""
+    """Delete Sessions by ID."""
     emit_cli_active_server_banner()
     if not force and not Confirm.ask(
         f"Confirm deletion of {len(session_ids)} session(s)?",

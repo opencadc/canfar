@@ -25,9 +25,11 @@ if TYPE_CHECKING:
     from canfar.models.auth import Authentication
     from canfar.models.http import Server
 
+IdpArgument = Annotated[str, typer.Argument(help="Identity Provider, such as cadc.")]
+
 auth = typer.Typer(
     name="auth",
-    help="Manage authentication providers.",
+    help="Manage your Authentication Records.",
     no_args_is_help=False,
     invoke_without_command=True,
     rich_markup_mode="rich",
@@ -93,7 +95,7 @@ def auth_default(
     ctx: typer.Context,
     output_format: OutputOption = None,
 ) -> None:
-    """Active authentication state."""
+    """Show the active Authentication Record and its Server."""
     if ctx.invoked_subcommand is None:
         auth_show_command(output_format)
     elif output_format is not None:
@@ -108,7 +110,7 @@ def auth_default(
 def auth_show_command(
     output_format: OutputOption = None,
 ) -> None:
-    """Active authentication state."""
+    """Show the active Authentication Record and its Server."""
     mode = begin(output_format)
     try:
         summary = auth_show()
@@ -126,7 +128,7 @@ def auth_show_command(
 def auth_list_command(
     output_format: OutputOption = None,
 ) -> None:
-    """Available auth providers."""
+    """List your Authentication Records."""
     mode = begin(output_format)
     try:
         summaries = authentication.list()
@@ -140,9 +142,9 @@ def auth_list_command(
 
 @auth.command("use")
 def auth_use_command(
-    idp: Annotated[str, typer.Argument(help="Canonical Identity Provider key.")],
+    idp: IdpArgument,
 ) -> None:
-    """Switch auth provider."""
+    """Make another Authentication Record the active one."""
     emit_cli_active_server_banner()
     config = Configuration()
 
@@ -180,13 +182,13 @@ def auth_use_command(
 
 @auth.command("rm")
 def auth_remove_command(
-    idp: Annotated[str, typer.Argument(help="Canonical Identity Provider key.")],
+    idp: IdpArgument,
     force: Annotated[
         bool,
-        typer.Option("-f", "--force", help="Remove active authentication."),
+        typer.Option("-f", "--force", help="Delete the active record without asking."),
     ] = False,
 ) -> None:
-    """Remove auth and associated servers."""
+    """Delete an Authentication Record and its Servers."""
     emit_cli_active_server_banner()
     config = Configuration()
     if config.active.authentication == idp and not force:
@@ -215,10 +217,12 @@ def auth_remove_command(
 def auth_purge_command(
     force: Annotated[
         bool,
-        typer.Option("--force", help="Required to reset authentication state."),
+        typer.Option(
+            "--force", help="Required, so that you cannot do this by accident."
+        ),
     ] = False,
 ) -> None:
-    """Remove all auths and servers."""
+    """Delete all Authentication Records and their Servers."""
     emit_cli_active_server_banner()
     if not force:
         output.abort("Authentication purge requires --force.")

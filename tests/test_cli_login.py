@@ -52,7 +52,7 @@ def test_login_help_is_available():
     result = run("login", "--help")
 
     assert result.exit_code == 0
-    assert "Login to CANFAR Science Platform" in result.stdout
+    assert "Log in to an Identity Provider and select a Server." in result.stdout
 
 
 @pytest.mark.parametrize("complete", [True, False], ids=["complete-uri", "plain-uri"])

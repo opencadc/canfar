@@ -14,7 +14,7 @@ from canfar.utils.console import emit_cli_active_server_banner
 
 
 def open_sessions(session_ids: SessionIds) -> None:
-    """Open one or more sessions in a web browser."""
+    """Open Sessions in your web browser."""
     emit_cli_active_server_banner()
 
     async def fetch() -> list[dict[str, Any]]:

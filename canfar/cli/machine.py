@@ -18,12 +18,12 @@ OutputOption = Annotated[
         "-o",
         "--output",
         metavar="json|yaml",
-        help="Emit machine-readable JSON or YAML on stdout.",
+        help="Print the result as JSON or YAML.",
     ),
 ]
 """Option ``--output``, which selects JSON or YAML."""
 
-SessionIds = Annotated[list[str], typer.Argument(help="One or more session IDs.")]
+SessionIds = Annotated[list[str], typer.Argument(help="IDs of the Sessions.")]
 """Session IDs that a command reads."""
 
 
@@ -47,6 +47,9 @@ def maximum(model: type[BaseModel], field: str) -> int:
 
 
 WarningsOption = Annotated[
-    bool, typer.Option("--debug", help="Show Session response warnings.")
+    bool,
+    typer.Option(
+        "--debug", help="Warn about missing and unreadable values in the reply."
+    ),
 ]
 """Option that lists the missing and unreadable values of a Session reply."""

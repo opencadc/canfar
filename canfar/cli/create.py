@@ -193,14 +193,19 @@ def _render_create_result(
 
 
 def creation(  # noqa: PLR0917
-    kind: Annotated[Creatable, typer.Argument(help="Session Kind.")],
-    image: Annotated[str, typer.Argument(help="Container Image.")],
+    kind: Annotated[Creatable, typer.Argument(help="Kind of the Session.")],
+    image: Annotated[
+        str, typer.Argument(help="Container Image, such as skaha/astroml:latest.")
+    ],
     command: Annotated[
         list[str] | None,
-        typer.Argument(help="Runtime Command + Arguments.", metavar="CMD [ARGS]..."),
+        typer.Argument(
+            help="Command to run in the Session, with its arguments.",
+            metavar="CMD [ARGS]...",
+        ),
     ] = None,
     name: Annotated[
-        str, typer.Option("--name", "-n", help="Name of the session.")
+        str, typer.Option("--name", "-n", help="Name of the Session.")
     ] = funny.name(),
     cpu: Annotated[
         int | None,
@@ -229,7 +234,10 @@ def creation(  # noqa: PLR0917
     env: Annotated[
         list[str] | None,
         typer.Option(
-            "--env", "-e", help="Set environment variables.", metavar="KEY=VALUE"
+            "--env",
+            "-e",
+            help="Set an environment variable. Repeat the option for more.",
+            metavar="KEY=VALUE",
         ),
     ] = None,
     replicas: Annotated[
@@ -237,31 +245,34 @@ def creation(  # noqa: PLR0917
         typer.Option(
             "--replicas",
             "-r",
-            help="Number of replicas to create.",
+            help="Number of Sessions to create.",
             min=1,
             max=_MAX_REPLICAS,
         ),
     ] = 1,
     debug: Annotated[
-        bool, typer.Option("--debug", help="Print parsed Session request details.")
+        bool, typer.Option("--debug", help="Print the request before sending it.")
     ] = False,
     private: Annotated[
         bool,
         typer.Option(
             "--private",
             help=(
-                "Require a registry credential for the image's host. Uses a "
-                "saved credential, or CANFAR_REGISTRY__USERNAME and "
-                "CANFAR_REGISTRY__SECRET. Requires HOST/PROJECT/IMAGE."
+                "Use your registry credential, for a private image. Save it with "
+                "`canfar registry login`, or set CANFAR_REGISTRY__USERNAME and "
+                "CANFAR_REGISTRY__SECRET. Name the image as HOST/PROJECT/IMAGE."
             ),
         ),
     ] = False,
     dry: Annotated[
-        bool, typer.Option("--dry-run", help="Dry run. Parse parameters and exit.")
+        bool,
+        typer.Option(
+            "--dry-run", help="Check and print the request without sending it."
+        ),
     ] = False,
     output_format: OutputOption = None,
 ) -> None:
-    """Launch a new session."""
+    """Create a Session."""
     mode = begin(output_format)
     if dry and mode is not output.OutputMode.HUMAN:
         typer.echo(

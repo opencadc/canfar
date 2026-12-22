@@ -22,7 +22,7 @@ def _gauge(usage: object, total: object) -> Table:
 
 
 def get_stats() -> None:
-    """Display cluster-wide usage and status statistics."""
+    """Show the load of the platform and its resource limits."""
     emit_cli_active_server_banner()
 
     async def fetch() -> dict[str, Any]:

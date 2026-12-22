@@ -19,8 +19,8 @@ def prune_sessions(
         typer.Argument(
             ...,
             help=(
-                "Prefix or regex pattern to match session names. "
-                "Quote patterns with shell metacharacters (e.g. '*', '?')."
+                "Start of the Session names, or a regular expression. Put quotes "
+                "around * and other characters that your shell expands."
             ),
             metavar="PREFIX",
         ),
@@ -29,18 +29,18 @@ def prune_sessions(
         Pruneable,
         typer.Argument(
             metavar="|".join(get_args(Pruneable)),
-            help="Filter by session kind.",
+            help="Delete only Sessions of this kind.",
         ),
     ] = "headless",
     status: Annotated[
         Status,
         typer.Argument(
             metavar="|".join(get_args(Status)),
-            help="Filter by session status.",
+            help="Delete only Sessions with this status.",
         ),
     ] = "Completed",
 ) -> None:
-    """Delete sessions by criteria."""
+    """Delete Sessions by name, kind, and status."""
     emit_cli_active_server_banner()
 
     async def _prune() -> dict[str, bool]:

@@ -118,9 +118,9 @@ retained leaf `--debug` meanings:
 | Command | Meaning |
 | --- | --- |
 | `canfar version --debug` | Show environment and dependency details for a bug report. |
-| `canfar info SESSION_ID --debug` | Show Session response warnings. |
-| `canfar ps --debug` | Show Session response warnings. |
-| `canfar create KIND IMAGE --debug` | Print parsed Session request details. |
+| `canfar info SESSION_ID --debug` | Warn about missing and unreadable values in the reply. |
+| `canfar ps --debug` | Warn about missing and unreadable values in the reply. |
+| `canfar create KIND IMAGE --debug` | Print the request before sending it. |
 
 Other leaves do not use `--debug` as a logging switch. Use a root control,
 for example:

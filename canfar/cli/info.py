@@ -125,7 +125,7 @@ def _display(session_info: dict[str, Any], debug: bool = False) -> None:
 
 
 def get_info(session_ids: SessionIds, debug: WarningsOption = False) -> None:
-    """Get detailed information about one or more sessions."""
+    """Show the details of Sessions."""
     emit_cli_active_server_banner()
 
     async def fetch() -> list[dict[str, Any]]:

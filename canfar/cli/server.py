@@ -29,7 +29,7 @@ if TYPE_CHECKING:
 
 server = typer.Typer(
     name="server",
-    help="Manage science platform servers.",
+    help="List Servers and select the active one.",
     no_args_is_help=True,
 )
 
@@ -109,7 +109,7 @@ def _render_server_list_table(servers: list[Server]) -> None:
 def server_list_command(
     output_format: OutputOption = None,
 ) -> None:
-    """List servers for the active Identity Provider."""
+    """List the Servers of the active Identity Provider."""
     mode = resolve_mode(output_format)
 
     try:
@@ -147,9 +147,9 @@ def server_list_command(
 
 @server.command("use")
 def server_use_command(
-    selector: Annotated[str, typer.Argument(help="Server name or URI.")],
+    selector: Annotated[str, typer.Argument(help="Name or URI of the Server.")],
 ) -> None:
-    """Select the active server by name or URI."""
+    """Select the active Server."""
     emit_cli_active_server_banner()
     try:
         use(selector)

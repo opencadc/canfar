@@ -178,73 +178,73 @@ _HELP_OPTIONS = {"help_option_names": ["-h", "--help"]}
 _COMMANDS: dict[str, _LazyCommand] = {
     "login": _LazyCommand(
         "canfar.cli.login:login_command",
-        "Login to CANFAR Science Platform.",
-        "Auth Management",
+        "Log in to an Identity Provider and select a Server.",
+        "Authentication and Servers",
     ),
     "auth": _LazyCommand(
         "canfar.cli.auth:auth",
-        "Manage authentication providers.",
-        "Auth Management",
+        "Manage your Authentication Records.",
+        "Authentication and Servers",
         group=True,
         options={"no_args_is_help": False},
     ),
     "server": _LazyCommand(
         "canfar.cli.server:server",
-        "Manage science platform servers.",
-        "Auth Management",
+        "List Servers and select the active one.",
+        "Authentication and Servers",
         group=True,
         options={"no_args_is_help": True},
     ),
     "data": _LazyCommand(
         "canfar.cli.data:data",
-        "Operate on configured data sources. Beta.",
-        "Data Management",
+        "Work with files in remote storage. This command is in beta.",
+        "Data",
         group=True,
     ),
     "create": _LazyCommand(
         "canfar.cli.create:creation",
-        "Launch a new session.",
-        "Session Management",
+        "Create a Session.",
+        "Sessions",
         options={
             "cls": _CreateCommand,
             "context_settings": {**_HELP_OPTIONS, "allow_interspersed_args": True},
             "no_args_is_help": True,
         },
     ),
-    "ps": _LazyCommand("canfar.cli.ps:show", "Show sessions.", "Session Management"),
+    "ps": _LazyCommand("canfar.cli.ps:show", "List your Sessions.", "Sessions"),
     "events": _LazyCommand(
         "canfar.cli.events:get_events",
-        "List events for sessions.",
-        "Session Management",
+        "Show the events of Sessions.",
+        "Sessions",
     ),
     "info": _LazyCommand(
-        "canfar.cli.info:get_info", "Show session info", "Session Management"
+        "canfar.cli.info:get_info", "Show the details of Sessions.", "Sessions"
     ),
     "open": _LazyCommand(
         "canfar.cli.open:open_sessions",
-        "Open sessions in a browser",
-        "Session Management",
+        "Open Sessions in your web browser.",
+        "Sessions",
         options={"context_settings": _HELP_OPTIONS, "no_args_is_help": True},
     ),
     "logs": _LazyCommand(
-        "canfar.cli.logs:get_logs", "Show session logs", "Session Management"
+        "canfar.cli.logs:get_logs", "Show the logs of Sessions.", "Sessions"
     ),
     "renew": _LazyCommand(
         "canfar.cli.renew:renew_sessions",
-        "Renew sessions by ID.",
-        "Session Management",
+        "Renew interactive Sessions before they expire.",
+        "Sessions",
         options={"no_args_is_help": True},
     ),
     "delete": _LazyCommand(
         "canfar.cli.delete:delete_sessions",
-        "Delete sessions by ID.",
-        "Session Management",
+        "Delete Sessions by ID.",
+        "Sessions",
         options={"no_args_is_help": True},
     ),
     "prune": _LazyCommand(
         "canfar.cli.prune:prune_sessions",
-        "Delete sessions by criteria.",
-        "Session Management",
+        "Delete Sessions by name, kind, and status.",
+        "Sessions",
         options={
             "cls": _LeafUsageCommand,
             "context_settings": _HELP_OPTIONS,
@@ -252,34 +252,38 @@ _COMMANDS: dict[str, _LazyCommand] = {
         },
     ),
     "stats": _LazyCommand(
-        "canfar.cli.stats:get_stats", "Show cluster stats", "Cluster Information"
+        "canfar.cli.stats:get_stats",
+        "Show the load of the platform and its resource limits.",
+        "Platform",
     ),
     "image": _LazyCommand(
         "canfar.cli.image:image",
-        "Manage images",
-        "Image Management",
+        "List Container Images.",
+        "Container Images",
         group=True,
         options={"no_args_is_help": True},
     ),
     "registry": _LazyCommand(
         "canfar.cli.registry:registry",
-        "Manage container registry credentials.",
-        "Image Management",
+        "Manage your credentials for Container Registries.",
+        "Container Images",
         group=True,
         options={"no_args_is_help": True},
     ),
     "config": _LazyCommand(
         "canfar.cli.config:config",
-        "Manage client config",
-        "Client Info",
+        "Show or change the client configuration.",
+        "Client",
         group=True,
         options={"no_args_is_help": True},
     ),
     "version": _LazyCommand(
-        "canfar.cli.version:callback", "View client info", "Client Info"
+        "canfar.cli.version:callback", "Show the version of the client.", "Client"
     ),
     "feedback": _LazyCommand(
-        "canfar.cli.feedback:callback", "Find help and share feedback.", "Client Info"
+        "canfar.cli.feedback:callback",
+        "Print the link for help, feedback, and bug reports.",
+        "Client",
     ),
 }
 """Commands of ``canfar``, in the order of its help. Each loads on first use."""
@@ -308,7 +312,9 @@ def callback(
     log_level: Annotated[
         LoggingLevel | None,
         typer.Option(
-            "--log-level", case_sensitive=False, help="Set the logging level."
+            "--log-level",
+            case_sensitive=False,
+            help="Show log messages of this level and above.",
         ),
     ] = None,
     verbose: Annotated[
@@ -316,12 +322,14 @@ def callback(
         typer.Option(
             "-v",
             count=True,
-            help="Show progress with -v, and debugging detail with -vv.",
+            help="Show progress. Use -vv for debugging details.",
         ),
     ] = 0,
     log_file: Annotated[
         Path | None,
-        typer.Option("--log-file", help="Write JSON Lines logs to this file."),
+        typer.Option(
+            "--log-file", help="Also write the log to this file, as JSON Lines."
+        ),
     ] = None,
 ) -> None:
     """Set up logging, and print the help when there is no command."""
@@ -355,7 +363,7 @@ def callback(
 
 cli: typer.Typer = typer.Typer(
     name="canfar",
-    help="CANFAR Science Platform",
+    help="Run Sessions and manage files on the CANFAR Science Platform.",
     no_args_is_help=False,
     add_completion=True,
     pretty_exceptions_show_locals=True,

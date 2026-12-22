@@ -36,9 +36,9 @@ def _load(mode: output.OutputMode) -> Configuration:
         )
 
 
-@config.command("show", help="Display client configuration")
+@config.command("show")
 def show(output_format: OutputOption = None) -> None:
-    """Display client configuration."""
+    """Show the configuration."""
     mode = begin(output_format)
     cfg = _load(mode)
     if not CONFIG_PATH.exists():
@@ -65,10 +65,10 @@ def _format_value(value: object) -> str:
 
 @config.command("get")
 def get(
-    key: str = typer.Argument(..., help="Config key to get in dot notation."),
+    key: str = typer.Argument(..., help="Name of the setting, such as console.width."),
     output_format: OutputOption = None,
 ) -> None:
-    """Retrieve a config value.
+    """Show one setting.
 
     canfar config get console.width
     canfar config get active.server
@@ -96,10 +96,10 @@ def get(
 
 @config.command("set")
 def set_value(
-    key: str = typer.Argument(..., help="Config key to set in dot notation."),
-    value: str = typer.Argument(..., help="Value to set."),
+    key: str = typer.Argument(..., help="Name of the setting, such as console.width."),
+    value: str = typer.Argument(..., help="New value, written as YAML."),
 ) -> None:
-    """Set a config value.
+    """Change one setting.
 
     canfar config set console.width 130
     canfar config set active.authentication cadc
@@ -115,8 +115,8 @@ def set_value(
         raise typer.Exit(1) from err
 
 
-@config.command("path", help="Local path of config")
+@config.command("path")
 def path() -> None:
-    """Local path of config."""
+    """Show the path of the configuration file."""
     emit_cli_active_server_banner()
     get_console().print(f"[green]{CONFIG_PATH}[/green]")

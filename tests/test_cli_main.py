@@ -41,10 +41,10 @@ COMMANDS = [
     *("config get", "config set", "config path", "data", "version", "feedback"),
 ]
 DEBUG = {
-    "version": "Show detailed information for bug reports.",
-    "info": "Show Session response warnings.",
-    "ps": "Show Session response warnings.",
-    "create": "Print parsed Session request details.",
+    "version": "Show more details, for bug reports.",
+    "info": "Warn about missing and unreadable values in the reply.",
+    "ps": "Warn about missing and unreadable values in the reply.",
+    "create": "Print the request before sending it.",
 }
 
 
@@ -80,7 +80,7 @@ def test_usage_of_commands_with_trailing_arguments(monkeypatch):
     assert f"kind <{'|'.join(get_args(Creatable))}>" in create
     usage = "Usage: canfar prune [OPTIONS] PREFIX KIND STATUS COMMAND [ARGS]..."
     assert prune.startswith(usage)
-    assert "default shows Pending and Running" in plain(run("ps", "--help").stdout)
+    assert "The default is Pending and Running." in plain(run("ps", "--help").stdout)
 
 
 def test_groups_without_a_subcommand_show_usage():
@@ -163,7 +163,7 @@ def test_plugins_are_listed_without_importing_them(install):
     assert "Extensions" in text
     assert "plug Demo extension." in text
     assert "bare Installed extension." in text
-    assert "version View client info" in text
+    assert "version Show the version of the client." in text
     assert {"plug", "bare", "version"} <= set(offered)
     assert run("version").exit_code == 0
     assert not {DEMO, "missing_plugin"} & set(sys.modules)
