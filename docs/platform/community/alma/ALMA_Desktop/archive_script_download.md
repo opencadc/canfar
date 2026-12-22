@@ -1,5 +1,5 @@
 # Using scripts to download ALMA archive data
 
-For bulk archive downloads, follow the [archive URL-list instructions](../../../storage/transfers.md#download-an-archive-url-list) or the archive's supplied download script. Then continue with [staging ALMA data](../index.md#2-stage-the-archive-data). Download scripts retrieve inputs; CASA reduction scripts process those inputs.
+To download many files of the archive in a Session, see [Download a list of URLs](../../../storage/transfers.md#url-list). Then continue with [Copy the delivery to `/arc`](../index.md#2-stage-the-archive-data).
 
-Return to the [ALMA workflow](../index.md).
+Back to [the ALMA workflow](../index.md).

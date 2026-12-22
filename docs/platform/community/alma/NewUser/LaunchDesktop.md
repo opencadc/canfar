@@ -1,7 +1,5 @@
 # Launching a Desktop session
 
-The instructions for this task are now maintained in the guide below.
+[Desktop](../../../sessions/desktop.md) says how to launch a Desktop Session and start an application.
 
-[Start a Desktop Session](../../../sessions/desktop.md).
-
-[Return to the ALMA workflow](../index.md).
+Back to [the ALMA workflow](../index.md).

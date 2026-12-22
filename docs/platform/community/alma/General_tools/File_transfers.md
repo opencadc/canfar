@@ -1,7 +1,5 @@
 # File transfer overview
 
-The instructions for this task are now maintained in the guide below.
+[Copy files](../../../storage/transfers.md) covers each way to move data: the browser, the command line, and a list of URLs.
 
-[Upload and download files](../../../storage/transfers.md).
-
-[Return to the ALMA workflow](../index.md).
+Back to [the ALMA workflow](../index.md).

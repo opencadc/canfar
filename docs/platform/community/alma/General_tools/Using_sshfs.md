@@ -6,8 +6,6 @@
 
 # Using SSHFS
 
-The older SSHFS instructions are retired. Use the browser or authenticated client transfers described in the maintained guide.
+CANFAR retired the SSHFS instructions. [Copy files](../../../storage/transfers.md) has the ways that work now: the browser and the client.
 
-[Use supported data-transfer methods](../../../storage/transfers.md).
-
-[Return to the ALMA workflow](../index.md).
+Back to [the ALMA workflow](../index.md).

@@ -1,5 +1,5 @@
 # Direct URL downloads
 
-For a list of archive download URLs, use the [archive URL-list instructions](../../../storage/transfers.md#download-an-archive-url-list). They cover saving downloads in persistent storage and checking the archive's authentication requirements.
+[Download a list of URLs](../../../storage/transfers.md#url-list) says how to download from archive addresses directly into your storage.
 
-Return to the [ALMA workflow](../index.md).
+Back to [the ALMA workflow](../index.md).

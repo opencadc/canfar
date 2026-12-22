@@ -1,7 +1,5 @@
 # Using VOS Tools
 
-The instructions for this task are now maintained in the guide below.
+[The vostools commands](../../../storage/vospace.md#vostools) are on the page about VOSpace Services.
 
-[Access VOSpace storage](../../../storage/vospace.md).
-
-[Return to the ALMA workflow](../index.md).
+Back to [the ALMA workflow](../index.md).

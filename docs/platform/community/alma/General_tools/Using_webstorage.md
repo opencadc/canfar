@@ -6,8 +6,6 @@
 
 # Using web storage
 
-The instructions for this task are now maintained in the guide below.
+[Copy files in your browser](../../../storage/transfers.md#browser) covers uploads and downloads with Storage Management. For a list of download addresses, see [Download a list of URLs](../../../storage/transfers.md#url-list).
 
-[Transfer files in your browser](../../../storage/transfers.md#transfer-files-in-your-browser).
-
-[Return to the ALMA workflow](../index.md).
+Back to [the ALMA workflow](../index.md).

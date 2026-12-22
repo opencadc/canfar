@@ -4,8 +4,6 @@
 
 # Uploading files in a Notebook session
 
-The instructions for this task are now maintained in the guide below.
+[Work with files in a Notebook](../../../sessions/notebook.md#work-with-files) covers uploads in JupyterLab. For large files, see [Copy files](../../../storage/transfers.md).
 
-[Work with files in a Notebook](../../../sessions/notebook.md#work-with-files).
-
-[Return to the ALMA workflow](../index.md).
+Back to [the ALMA workflow](../index.md).

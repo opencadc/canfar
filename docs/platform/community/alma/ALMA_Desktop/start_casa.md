@@ -1,7 +1,5 @@
 # Starting CASA in a Desktop session
 
-The instructions for this task are now maintained in the guide below.
+CASA is in the **AstroSoftware** menu of a Desktop Session. [Start CASA with its windows](../../CASA_and_more.md#start-casa-with-its-windows) has the steps.
 
-[Start CASA in a Desktop Session](../index.md#3-start-casa-in-a-desktop-session).
-
-[Return to the ALMA workflow](../index.md).
+Back to [the ALMA workflow](../index.md).

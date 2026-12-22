@@ -7,8 +7,6 @@
 
 # CASA container images
 
-The instructions for this task are now maintained in the guide below.
+[CASA and related software](../../CASA_and_more.md) says where the CASA versions are, and has [the known problems](../../CASA_and_more.md#known-issues) and the documentation of each package. The older notes on single packages are no longer part of these pages.
 
-[Choose a compatible CASA environment](../../CASA_and_more.md).
-
-[Return to the ALMA workflow](../index.md).
+Back to [the ALMA workflow](../index.md).

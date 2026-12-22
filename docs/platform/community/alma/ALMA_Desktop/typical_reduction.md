@@ -1,7 +1,5 @@
 # Typical ALMA data reduction workflow
 
-The instructions for this task are now maintained in the guide below.
+[ALMA data: from the archive to an image](../index.md#workflow) has the five steps of a reduction.
 
-[Follow the ALMA reduction workflow](../index.md#workflow).
-
-[Return to the ALMA workflow](../index.md).
+Back to [the ALMA workflow](../index.md).
