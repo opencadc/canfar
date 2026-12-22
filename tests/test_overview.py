@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import httpx2
 import pytest
 
 from canfar.overview import Overview
@@ -34,3 +35,22 @@ def test_availability_is_read_from_the_unversioned_address(serve, body, availabl
     with Overview() as overview:
         assert overview.availability() is available
         assert overview.asynclient.base_url == f"{OVERVIEW}/"
+
+
+@pytest.mark.usefixtures("config_path")
+@pytest.mark.parametrize("path", ["skaha", "skaha/v1", "skaha/v0/"])
+def test_overview_uses_the_callers_transport_and_address(path):
+    """Only a version at the end is removed, not a host that starts with v."""
+    requests = []
+
+    class _Transport(httpx2.BaseTransport):
+        def handle_request(self, request):
+            requests.append(str(request.url))
+            return httpx2.Response(200)
+
+    overview = Overview(
+        url=f"https://vm.example/{path}", token="token", transport=_Transport()
+    )
+
+    assert overview.availability() is False
+    assert requests == ["https://vm.example/skaha/availability"]

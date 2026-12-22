@@ -3,11 +3,10 @@
 from __future__ import annotations
 
 import logging
-from typing import Self
+import re
 
 from defusedxml import ElementTree
 from httpx2 import URL
-from pydantic import model_validator
 
 from canfar.client import HTTPClient
 
@@ -27,12 +26,9 @@ class Overview(HTTPClient):
         True
     """
 
-    @model_validator(mode="after")
-    def _update_base_url(self) -> Self:
-        """Point both clients at the unversioned overview endpoint."""
-        base = URL(str(self.client.base_url).split("/v", maxsplit=1)[0])
-        self.client.base_url = self.asynclient.base_url = base
-        return self
+    def _get_base_url(self) -> URL:
+        """Return the Server's address without its API version."""
+        return URL(re.sub(r"/v[\d.]+/?$", "", str(super()._get_base_url())))
 
     def availability(self) -> bool:
         """Check if the server backend is available.
