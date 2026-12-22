@@ -241,6 +241,7 @@ link = "mailto:support@canfar.net"
 separator = '[\s\u200b\-_,:!=\[\]()"`/]+|\.(?!\d)|&[lg]t;|(?!\b)(?=[A-Z][a-z])'
 
 [project.plugins.git-revision-date-localized]
+ignored_commits_file = ".git-blame-ignore-revs"
 type = "date"
 enable_creation_date = true
 fallback_to_build_date = true
