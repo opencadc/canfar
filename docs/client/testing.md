@@ -3,98 +3,171 @@ icon: lucide/flask-conical
 ---
 
 <div id="overview"></div>
+<div id="testing"></div>
 
-# Testing
+# Run the tests
 
-CANFAR uses [pytest](https://pytest.org/). Tests mirror the `canfar/` module
-layout and include deterministic unit/contract tests plus
-Authentication-dependent integration tests.
+Run the fast tests that every pull request must pass, one test file, or the slow tests that launch real Sessions.
+Only the slow tests need a CANFAR account.
 
 <span id="test-configuration"></span>
+<span id="prerequisites"></span>
 
-## Prerequisites
-
-Install the project environment with `uv`. Full integration coverage requires a
-valid CANFAR Authentication Record and X.509 certificate/configuration. Do not
-run that suite against a real account unless the test workflow is explicitly
-intended to create or clean up platform resources.
+First [set up the repository](../contributing.md#set-up). Run every command from its top folder.
 
 <span id="running-tests"></span>
 <span id="basic-test-execution"></span>
 <span id="unit-tests"></span>
 <span id="development-workflow"></span>
+<span id="local-validation"></span>
+
+## Run the fast tests
+
+```bash
+uv run pytest tests -m "not slow"
+```
+
+The fast tests need no account. They do not use your own login either. `tests/conftest.py` replaces your home
+folder with an empty temporary folder, and removes the `CANFAR_` variables of your shell for each test.
+
+By default, [pytest](https://pytest.org/) runs the tests in parallel and measures coverage. For a shorter run, add `--no-cov -q`.
+
 <span id="troubleshooting"></span>
 <span id="test-failures"></span>
 
-## Local validation
+Some tests of command output fail in a shell that sets `NO_COLOR` or `FORCE_COLOR`. The shell of a coding agent
+often sets both. If such tests fail, unset both variables and run the tests again.
 
-The default local test gate excludes slow tests and avoids external
-Authentication:
+## Run one test file
 
-```bash
-uv run --no-sync pytest tests -m "not slow" --no-cov -q \
-  -o cache_dir=/tmp/canfar-pytest-cache
-```
-
-Useful focused checks include:
+A test file has the name of a module or of a topic: `canfar/cli/create.py` has `tests/test_cli_create.py`, and the
+commands `ps`, `info`, `delete`, and `prune` share `tests/test_cli_sessions.py`.
 
 ```bash
-uv run --no-sync pytest tests/test_sessions.py tests/test_storage.py \
-  tests/test_config.py -q
-uv run --no-sync ruff check . --no-cache
-uv run ty check canfar
-uv run --group docs zensical build --strict
+uv run pytest tests/test_cli_create.py --no-cov -q
 ```
 
-The documentation build is the check for broken navigation, Markdown, and
-generated Python API pages.
+## Run one check
+
+| Check | Command |
+| --- | --- |
+| Lint | `uv run ruff check .` |
+| Types | `uv run ty check canfar` |
+| Documentation | `uv run --group docs zensical build --clean --strict` |
+| Every hook | `uv run pre-commit run --all-files` |
+
+The strict build fails on a link or an API name that it cannot resolve.
+[Write documentation](../contributing.md#write-documentation) lists the tests that compare the pages with the code.
 
 <span id="test-categories"></span>
-
-## Test markers
-
-Use markers to select known test categories:
-
-```bash
-uv run --no-sync pytest -m integration
-uv run --no-sync pytest -m slow
-```
-
-Integration and slow tests may contact CANFAR services and require valid
-credentials. `-m "not slow"` is the deterministic default; it is not a claim
-that every test marked `integration` is safe without Authentication.
-
+<span id="test-markers"></span>
 <span id="integration-tests"></span>
-<span id="continuous-integration"></span>
-
 <span id="slow-tests"></span>
+<span id="full-suite"></span>
 <span id="authentication-issues"></span>
 <span id="slow-test-timeouts"></span>
 
-## Full suite
+## Run the slow tests
 
-Run the full suite only in an environment prepared for the credentialed gate:
+The slow tests use a real Science Platform Server. They launch two `headless` Sessions with names that start with
+`contract-`, read their logs and events, and delete them. They also list the images, read the limits and the
+availability of the Server, run `canfar ps` and `canfar stats`, and list the storage `arc`. Use an account only
+if tests may launch and delete Sessions with it.
 
-```bash
-uv run --no-sync pytest
-```
+!!! warning "The slow tests need a home folder with a login"
 
-The full run includes Authentication-dependent tests, Session lifecycle work,
-and network operations. A local failure can therefore indicate missing
-credentials or unavailable Science Platform infrastructure rather than a
-library regression.
+    Without `CANFAR_TEST_HOME`, they run in the empty temporary folder and find no login. Most of them then fail.
+    They do not use a login in your own home folder.
+
+1. Create a home folder for the tests, and log in there. Your own configuration stays as it is.
+
+    ```bash
+    export CANFAR_TEST_HOME="$(mktemp -d)"
+    HOME="$CANFAR_TEST_HOME" uv run --no-sync canfar login cadc
+    ```
+
+2. Run the slow tests.
+
+    ```bash
+    uv run pytest -m slow --no-cov
+    ```
+
+3. Delete the folder, which holds your certificate.
+
+    ```bash
+    rm -rf "$CANFAR_TEST_HOME"
+    unset CANFAR_TEST_HOME
+    ```
+
+To run every test, fast and slow, leave out `-m slow`. A failure of a slow test can mean a missing login or a
+Server that does not answer, and not an error in the client.
+
+Two markers select the tests:
+
+| Marker | Tests |
+| --- | --- |
+| `slow` | Contact CANFAR, or take long. `-m "not slow"` leaves them out. |
+| `integration` | Contact CANFAR. Each of them is `slow` too. |
+
+<span id="continuous-integration"></span>
+
+## What continuous integration runs
+
+| Event | Tests |
+| --- | --- |
+| Pull request to `main` or `feat/interfaces` | Every hook, then the fast tests |
+| Push to `main` that changes a file outside `docs/` | Every hook, then the fast tests |
+| Push to `main` that changes `canfar/` or `tests/` | Every test, with a login |
+
+The tests run with Python 3.11 to 3.15. A run fails when the tests cover less than 75% of the code.
 
 <span id="writing-tests"></span>
-
 <span id="test-methodology"></span>
+<span id="adding-tests"></span>
 
-## Adding tests
+## Add a test
 
-- Mirror the source module path under `tests/`.
-- Mark network or long-running tests with `integration` and/or `slow`.
-- Prefer observable public seams such as `httpx2.MockTransport`, `CliRunner`,
-  and the public Configuration editor.
-- Use the shared fixtures in `tests/conftest.py`: `config_path` gives a test its
-  own configuration file and default login, `serve` answers its HTTP requests and
-  fails on any other, and `call` runs it once through `Session` and once through
-  `AsyncSession`.
+- Put the test in the file that already tests the module or its topic.
+- Test what a user can observe. Call commands with `CliRunner`, answer HTTP requests with `httpx2.MockTransport`,
+  and change settings with the public configuration editor.
+- Give a test that contacts CANFAR both markers, `slow` and `integration`. Continuous integration leaves out
+  only `slow` tests, so a test with `integration` alone runs on every pull request.
+
+`tests/conftest.py` has these fixtures:
+
+| Fixture | Gives the test |
+| --- | --- |
+| `config_path` | Its own configuration file and certificate path. A test that builds a `Configuration` needs it. |
+| `api` | Clients that use a test Server with a token. Its value is the address of the API. |
+| `serve` | Answers to HTTP requests through `httpx2.MockTransport`, from one handler or from a dictionary by URL. With a dictionary, a request to another URL fails the test. |
+| `certificate` | The path of the default certificate. The file does not exist until the test writes it. |
+| `call` | A function that calls one method of a new client. The test runs once with `Session` and once with `AsyncSession`. |
+
+This test of `Images.fetch()` uses `api` and `serve`:
+
+```python
+from canfar.images import Images
+
+
+def test_images_are_listed(api, serve):
+    image = "images.canfar.net/skaha/astroml:latest"
+    requests = serve({f"{api}/image": [{"id": image, "types": ["notebook"]}]})
+
+    with Images() as images:
+        assert images.fetch() == [image]
+    assert len(requests) == 1
+```
+
+This test saves a setting. With `config_path`, it writes a temporary file and not your own configuration:
+
+```python
+from canfar.models.config import Configuration
+
+
+def test_a_setting_is_saved(config_path):
+    config = Configuration()
+    config.editor.set("console.width", 132)
+    config.editor.save()
+
+    assert "width: 132" in config_path.read_text(encoding="utf-8")
+```

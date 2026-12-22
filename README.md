@@ -11,14 +11,14 @@
 ```bash
 pip install canfar --upgrade
 canfar login cadc
-canfar create notebook skaha/astroml:latest
-canfar ps -o json
-# assumes jq is installed
-SESSION_ID=$(canfar ps -o json | jq -r '.[0].id')
-canfar open "$SESSION_ID"
+canfar create notebook skaha/astroml:latest  # prints the Session ID
+canfar ps                                    # repeat until the status is Running
+canfar open SESSION_ID
 ```
 
 ```python
+import time
+
 from canfar.sessions import Session
 
 with Session() as session:
@@ -27,6 +27,8 @@ with Session() as session:
         kind="notebook",
         image="skaha/astroml:latest",
     )
+    while any(info["status"] == "Pending" for info in session.info(ids)):
+        time.sleep(5)
     session.connect(ids)
 ```
 
