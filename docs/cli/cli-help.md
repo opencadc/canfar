@@ -194,9 +194,8 @@ the registry, so a wrong secret shows up as an image-pull failure in
 
 `--private` sends a saved credential in the `X-Skaha-Registry-Auth` header of
 each replica's create request, and on no other request. Public images need no
-credential. With no credential for the host, the launch still runs and the
-header is omitted. A private image must name
-its registry host: the first segment contains `.` or `:`, or is `localhost`.
+credential. A private image must name its registry host: the first segment
+contains `.` or `:`, or is `localhost`.
 The client does not add `images.canfar.net` to a private short name, so
 `canfar create notebook skaha/astroml --private` fails and suggests
 `images.canfar.net/skaha/astroml:latest`. Create never prompts for a secret.
