@@ -26,12 +26,6 @@
   background: var(--md-accent-fg-color);
 }
 
-/* An empty paragraph that only keeps an old anchor alive takes no room. */
-.md-typeset p:has(> span[id]:empty) {
-  height: 0;
-  margin: 0;
-}
-
 /* The hidden link of a long heading must not wrap onto a line of its own. */
 .md-typeset .headerlink {
   position: absolute;
@@ -57,6 +51,11 @@
 
 .md-typeset td code {
   word-break: normal;
+}
+
+/* An option such as --log-level stays on one line. */
+.md-typeset table:has(th:nth-child(3)) td:first-child code {
+  white-space: nowrap;
 }
 
 /* Phones: long names fit, and tables give their text enough room. */

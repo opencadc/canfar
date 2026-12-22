@@ -336,9 +336,10 @@ def _slug(heading: str) -> str:
 def _anchors(page: Path) -> set[str]:
     """Return every anchor of one Markdown page."""
     text = page.read_text(encoding="utf-8")
-    explicit = re.findall(r'id="([^"]+)"', text) + re.findall(r"\{#([^}\s]+)", text)
+    explicit = re.findall(r'id="([^"]+)"|\{\s*#([^}\s]+)', text)
     headings = re.findall(r"^#{1,6}\s+(.+?)\s*#*$", _prose(text), flags=re.MULTILINE)
-    return {*explicit, *(_slug(heading) for heading in headings)}
+    own = {_slug(heading) for heading in headings if "{" not in heading}
+    return own | {name for pair in explicit for name in pair if name}
 
 
 def _doc_page(url: str) -> tuple[Path | None, str]:
