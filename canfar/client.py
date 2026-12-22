@@ -117,6 +117,7 @@ class HTTPClient(BaseSettings):
         env_nested_delimiter="__",
         case_sensitive=False,
         extra="ignore",
+        hide_input_in_errors=True,
     )
 
     token: SecretStr | None = Field(

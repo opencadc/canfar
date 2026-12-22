@@ -134,12 +134,16 @@ async def test_only_async_pool_waits_have_no_deadline(timeout):
 
 
 def test_invalid_settings_are_rejected(certificate):
-    """A runtime credential needs a URL, and a certificate must be readable."""
+    """A runtime credential needs a URL, and a certificate must be readable.
+
+    The error does not show the token.
+    """
     with pytest.raises(ValidationError):
         HTTPClient(url="ws-uv.canfar.net")
-    for credential in ({"token": "token"}, {"certificate": certificate}):
-        with pytest.raises(ValueError, match="Server URL must be provided"):
+    for credential in ({"token": "invented"}, {"certificate": certificate}):
+        with pytest.raises(ValueError, match="Server URL must be provided") as caught:
             HTTPClient(**credential)
+        assert "invented" not in str(caught.value)
     with pytest.raises(FileNotFoundError):
         HTTPClient(certificate="/nonexistent/path.pem", url=API)
     certificate.chmod(0)

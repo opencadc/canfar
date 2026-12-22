@@ -32,7 +32,8 @@ saved, and each program picks up the token that another one refreshed.
 
 In development builds, an invalid launch option or `CANFAR_*` variable takes
 one line per problem. Earlier clients print a long traceback, which can show
-the value of `CANFAR_TOKEN`.
+the value of `CANFAR_TOKEN`. In Python, an error about a client setting, such as
+a `token` without a `url`, no longer shows the values that you passed.
 
 <span id="private-container-images"></span>
 
