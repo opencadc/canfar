@@ -83,9 +83,12 @@ def _each(files: list[Path], extract: Callable[[str], list[str]]) -> Any:
 
 
 def _blocks(text: str, *languages: str) -> list[str]:
-    """Return the source of every fenced code block in one of the languages."""
+    """Return the source of every fenced code block in one of the languages.
+
+    ``%%writefile`` saves a notebook cell as a file and is no Python, so it is left out.
+    """
     return [
-        textwrap.dedent(block["source"])
+        re.sub(r"\A%%writefile .*\n", "", textwrap.dedent(block["source"]))
         for block in _FENCED.finditer(text)
         if block["language"].lower() in languages
     ]

@@ -27,7 +27,7 @@ def stripe(
     """Yield every ``total``-th item, starting at the item of this replica.
 
     With 3 replicas, the first gets items 1, 4, 7 and so on, and the second gets
-    items 2, 5, 8. Use it when neighbouring items take a similar time.
+    items 2, 5, 8. Slow items that are next to each other go to different replicas.
 
     Args:
         iterable: The items to share. Every replica must see them in the same order.

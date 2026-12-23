@@ -4,13 +4,17 @@ from __future__ import annotations
 
 import ast
 import asyncio
+import os
 import re
+import subprocess
+import sys
 import time
 import traceback
 from typing import TYPE_CHECKING, Any
 
 import pytest
 
+from canfar.helpers import distributed
 from tests.helpers.platform import Platform
 from tests.test_skills import DOCS, ROOT, _blocks
 
@@ -75,3 +79,71 @@ def test_python_examples_run(
             assert not error.name.startswith("canfar"), source  # noqa: PT017
         except Exception:  # noqa: BLE001
             pytest.fail(f"{source}\n{traceback.format_exc(limit=-2)}")
+
+
+def test_headless_practice_script_prints_what_the_page_shows(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """The first cell makes the data, and the second one is the script."""
+    page = (DOCS / "platform/sessions/batch.md").read_text(encoding="utf-8")
+    for cell in _blocks(page, "python")[:2]:
+        exec(cell, {})  # noqa: S102
+    assert capsys.readouterr().out == _blocks(page, "text")[0]
+
+
+def test_headless_shell_scripts_keep_the_error_of_a_failed_run(tmp_path: Path) -> None:
+    """Each ``run.sh`` saves the output, and fails when the script in it fails."""
+    page = (DOCS / "platform/sessions/batch.md").read_text(encoding="utf-8")
+    scripts = [block for block in _blocks(page, "bash") if block.startswith("#!")]
+    assert len(scripts) == 3
+    path = os.pathsep.join([f"{sys.prefix}/bin", os.defpath])
+    for script in scripts:
+        command = script.replace("/arc/projects/PROJECT", str(tmp_path))
+        first, *others = re.findall(r"\w+\.py", script)
+        for name in others:
+            (tmp_path / name).touch()
+        for code, last_line in enumerate(["Done", "ValueError: bad file"]):
+            source = ["print('Done')", "raise ValueError('bad file')"][code]
+            (tmp_path / first).write_text(source)
+            run = subprocess.run(  # noqa: S603
+                ["bash", "-c", command],  # noqa: S607
+                env={"PATH": path},
+                capture_output=True,
+                text=True,
+                check=False,
+                timeout=60,
+            )
+            [saved] = tmp_path.glob("run*.log")
+            log = saved.read_text()
+            saved.unlink()
+            assert (run.returncode, run.stdout) == (code, log)
+            assert log.splitlines()[-1] == last_line
+
+
+def test_helpers_pictures_show_what_stripe_and_chunk_return() -> None:
+    """The tiles of ten files and three replicas agree with the functions."""
+    page = (DOCS / "client/helpers.md").read_text(encoding="utf-8")
+    printed = ["1", "2", "3"]
+    for name in ("stripe", "chunk"):
+        shares = [
+            list(getattr(distributed, name)(range(1, 11), replica=replica, total=3))
+            for replica in (1, 2, 3)
+        ]
+        printed = [
+            f"{line} {share}" for line, share in zip(printed, shares, strict=True)
+        ]
+        files = page.split(f"{{ #{name} }}")[1].split("\n## ")[0]
+        minutes = page.split(f"<code>{name}</code>: the run ends after ")[1]
+        minutes = minutes.split("</table>")[0]
+        totals = [sum(share) for share in shares]
+        assert [
+            [int(n) for n in re.findall(r"\d+", row)]
+            for row in re.findall(r"^\| Replica \d (.*)$", files, re.MULTILINE)
+        ] == shares
+        assert [
+            [int(n) for n in re.findall(r">(\d+)<", row)]
+            for row in re.findall(r"<th>Replica \d</th>(.*)", minutes)
+        ] == shares
+        assert [int(n) for n in re.findall(r"(\d+) min\b", minutes)] == totals
+        assert minutes.startswith(f"{max(totals)} minutes")
+    assert "\n".join(printed) in page

@@ -76,9 +76,90 @@
     word-break: break-word !important;
   }
 
-  .md-typeset table:not([class]):has(th:nth-child(3)) {
+  .md-typeset table:not([class], .canfar-replicas *):has(th:nth-child(3)) {
     min-width: 30rem;
   }
+}
+
+/* Pictures made of tables: each cell is a tile, and a replica keeps its colour in all of them.
+   Colour-blind readers can tell the three colours of each scheme apart. */
+.canfar-tiles {
+  --md-typeset-table-color: transparent;
+  --md-typeset-table-color--light: transparent;
+  --tile-1: #005493;
+  --ink-1: #fff;
+  --tile-2: #c98500;
+  --ink-2: #0b0b0b;
+  --tile-3: #0a8268;
+  --ink-3: #fff;
+}
+
+[data-md-color-scheme="slate"] .canfar-tiles {
+  --tile-1: #338ced;
+  --ink-1: #0b0b0b;
+  --tile-2: #d28e05;
+  --tile-3: #00a888;
+  --ink-3: #0b0b0b;
+}
+
+.md-typeset .canfar-tiles table:not([class]) {
+  table-layout: fixed;
+  border-spacing: 2px;
+}
+
+.md-typeset .canfar-tiles table:not([class]) :is(th, td) {
+  min-width: 0;
+  padding: .15rem 0;
+  font-weight: 400;
+  text-align: center;
+  background: var(--md-default-fg-color--lightest);
+  border-radius: .2rem;
+}
+
+.md-typeset .canfar-tiles table:not([class]) :is(th:first-child, td:first-child, :empty, .off) {
+  background: none;
+}
+
+.md-typeset .canfar-tiles table:not([class]) :is(th, td):first-child {
+  text-align: left;
+}
+
+.canfar-tiles :is(col, th, td):first-child:not([colspan]) {
+  width: 4.4rem;
+}
+
+.canfar-minutes col:last-child {
+  width: 2.6rem;
+}
+
+@media screen and (max-width: 44.984375em) {
+  .md-typeset .canfar-replicas table:not([class]) {
+    border-spacing: 1px;
+  }
+
+  .canfar-replicas :is(col, th, td):first-child:not([colspan]) {
+    width: 3rem;
+  }
+}
+
+.md-typeset .canfar-minutes table:not([class]) td.off {
+  padding-left: .3rem;
+  text-align: left;
+}
+
+.md-typeset .canfar-replicas tr:nth-child(1) td:not(:first-child, :empty, .off) {
+  color: var(--ink-1);
+  background: var(--tile-1);
+}
+
+.md-typeset .canfar-replicas tr:nth-child(2) td:not(:first-child, :empty, .off) {
+  color: var(--ink-2);
+  background: var(--tile-2);
+}
+
+.md-typeset .canfar-replicas tr:nth-child(3) td:not(:first-child, :empty, .off) {
+  color: var(--ink-3);
+  background: var(--tile-3);
 }
 
 /* Icons in headings and cards. */
@@ -98,6 +179,56 @@
 /* Three cards share one row. */
 .md-typeset .cards:has(> ul > li:nth-child(3):last-child) {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+}
+
+/* Steps: an icon for each one, joined by a line where they fit side by side. */
+.md-typeset .canfar-steps > ol {
+  display: grid;
+  gap: 1rem;
+  margin: 1.2rem 0 1.6rem;
+  text-align: center;
+  list-style: none;
+}
+
+.md-typeset .canfar-steps > ol > li {
+  position: relative;
+  margin: 0;
+}
+
+.md-typeset .canfar-steps li > p {
+  margin: 0;
+}
+
+.md-typeset .canfar-steps li > p:first-child {
+  font-weight: 700;
+}
+
+.md-typeset .canfar-steps .twemoji {
+  --md-icon-size: 1.2rem;
+
+  display: grid;
+  place-items: center;
+  width: 2.4rem;
+  height: 2.4rem;
+  margin: 0 auto .4rem;
+  color: var(--md-default-bg-color);
+  background: var(--md-accent-fg-color);
+  border-radius: 50%;
+}
+
+@media screen and (min-width: 45em) {
+  .md-typeset .canfar-steps > ol {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .canfar-steps li + li::before {
+    position: absolute;
+    top: 1.2rem;
+    right: calc(50% + 1.7rem);
+    width: calc(100% - 2.4rem);
+    border-top: .05rem solid var(--md-default-fg-color--lighter);
+    content: "";
+  }
 }
 
 /* Cards with one link each: a click anywhere on the card follows it. */
