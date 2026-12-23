@@ -4,7 +4,7 @@ icon: lucide/arrow-left-right
 
 <div id="data-transfers"></div>
 
-# Copy files to and from CANFAR
+# Copy Files to and from CANFAR
 
 Upload a few files in your browser, or copy whole directories with `canfar data` from a terminal. Both reach the
 home and project directories that a Session shows under `/arc`, and Vault.
@@ -335,6 +335,7 @@ These points keep the work safe and fast:
 <span id="error-handling-and-recovery"></span>
 <span id="common-transfer-issues"></span>
 <span id="authentication-errors"></span>
+<span id="related-guides"></span>
 
 ## If a copy fails
 
@@ -349,9 +350,3 @@ Vault, choose a name that ARC does not have yet.
 For other problems, the support page has [Permission denied](../support/index.md#permission-denied),
 [Something is slow](../support/index.md#slow), and [Files are missing](../support/index.md#missing-files). For an
 outage, or an error that does not go away, [write to support](../support/index.md#contact).
-
-<span id="related-guides"></span>
-
-## Next steps
-
-- [Groups and permissions](../permissions.md) lets your project read what you copied.

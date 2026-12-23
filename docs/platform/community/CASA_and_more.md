@@ -5,7 +5,7 @@ icon: lucide/telescope
 <div id="casa-containers-and-adjacent-software"></div>
 <div id="casa-and-adjacent-astronomy-software"></div>
 
-# CASA and related software
+# CASA & Related Software
 
 CASA with its windows, such as `plotms`, runs as an application of a Desktop Session. Launch a Desktop, and start
 the CASA version that you need from its **AstroSoftware** menu.
@@ -76,7 +76,3 @@ The maintainers of an image can move a tag to a new build. Note the image and it
 - [UVMultiFit](https://github.com/onsala-space-observatory/UVMultiFit)
 - [Galario](https://mtazzari.github.io/galario/)
 - [Starlink](https://starlink.eao.hawaii.edu/starlink/)
-
-## Next steps
-
-- [Reduce ALMA data](alma/index.md), from the archive to an image.

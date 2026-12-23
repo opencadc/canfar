@@ -3,12 +3,17 @@ icon: lucide/database
 ---
 
 <div id="data-access"></div>
+<div id="scientific-tools"></div>
+<div id="astropy"></div>
+<div id="numpy"></div>
+<div id="pandas"></div>
+<div id="dask"></div>
 
-# Read and write remote files in Python
+# Remote Files in Python
 
 `canfar.storage.filesystem()` opens ARC, Vault, or another storage of your configuration as a file system object in
 Python. Its methods are those of [fsspec](https://filesystem-spec.readthedocs.io/), so
-[pandas, Dask, and Zarr can read from it](../platform/storage/filesystem.md).
+[pandas, NumPy, Astropy, Dask, and Zarr can read from it](../platform/storage/filesystem.md).
 
 !!! info "`canfar.storage` is in beta"
 
@@ -298,15 +303,3 @@ async def main() -> None:
 
 asyncio.run(main())
 ```
-
-<span id="scientific-tools"></span>
-<span id="astropy"></span>
-<span id="numpy"></span>
-<span id="pandas"></span>
-<span id="dask"></span>
-
-## Next steps
-
-- [pandas, Dask and Zarr](../platform/storage/filesystem.md) has one recipe for each of pandas, NumPy, Astropy, Dask,
-  and Zarr.
-- [Data commands](../cli/data.md) does the same work from a terminal.

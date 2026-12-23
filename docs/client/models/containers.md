@@ -1,4 +1,4 @@
-# Container Image models
+# Container Image Models
 
 ::: canfar.models.containers
     options:

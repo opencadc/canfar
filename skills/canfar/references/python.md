@@ -10,7 +10,7 @@ The default HTTP `timeout` is 30 seconds. See
 semantics and the async client's wait for connection capacity.
 Clients from v1.5.0 onward use native `httpx2` clients; import HTTP exceptions
 and test transports from `httpx2`. See the
-[upgrade guide](https://www.opencadc.org/canfar/edge/client/migration/#update-http-client-imports).
+[Upgrade Guide](https://www.opencadc.org/canfar/edge/client/migration/#update-http-client-imports).
 
 ```python
 from canfar.sessions import Session
@@ -102,9 +102,9 @@ record for that client and are never persisted; supply them from the CI secret
 store.
 
 Setup and selection are in
-[Log in and select a Server](https://www.opencadc.org/canfar/edge/cli/authentication-contexts/#python),
+[Login](https://www.opencadc.org/canfar/edge/cli/authentication-contexts/#python),
 matching sync and async operations in
-[Common tasks in Python](https://www.opencadc.org/canfar/edge/client/examples/), and the
+[Common Tasks in Python](https://www.opencadc.org/canfar/edge/client/examples/), and the
 full references in [Session](https://www.opencadc.org/canfar/edge/client/session/),
 [AsyncSession](https://www.opencadc.org/canfar/edge/client/async_session/),
 and [HTTPClient](https://www.opencadc.org/canfar/edge/client/client/).

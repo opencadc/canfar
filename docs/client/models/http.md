@@ -1,4 +1,4 @@
-# Server models
+# Server Models
 
 ::: canfar.models.http
     options:

@@ -1,4 +1,4 @@
-# Session kinds and states
+# Session Kinds & States { #session-kinds-and-states }
 
 ::: canfar.models.types
     options:

@@ -46,7 +46,7 @@ Each kind adds its own requirements:
 | --- | --- | --- | --- |
 | `notebook` | Its own script, which runs `jupyter lab`. The `ENTRYPOINT` of the image has no effect. | 8888 | `bash`, and `jupyter lab` on the `PATH` |
 | `headless` | Your command, which replaces the `ENTRYPOINT`. Without a command, the `ENTRYPOINT` and `CMD` of the image. | None | The command and what it needs |
-| `contributed` | The `ENTRYPOINT` of the image | 5000 | A web application that answers at the path `/`. See [Contributed applications](../sessions/contributed.md). |
+| `contributed` | The `ENTRYPOINT` of the image | 5000 | A web application that answers at the path `/`. See [Contributed Applications](../sessions/contributed.md). |
 | `carta` | The `ENTRYPOINT` of the image | 6901 | CARTA, served under the path in the variable `SKAHA_SESSION_URL_PATH` |
 | `firefly` | The `ENTRYPOINT` of the image | 8080 | Firefly, served under the path in the variable `baseURL`, which is `/session/firefly/SESSION_ID/` |
 | `desktop-app` | Its own script, which opens an `xterm` window in the Desktop Session | None | `bash`, `xterm`, and an X11 application |
@@ -179,18 +179,12 @@ Change step 3 for the other kinds:
   `http://localhost:5000/` in your browser.
 - **`desktop-app`.** Check that `xterm` and your program are on the `PATH`. The windows need a Desktop Session.
 
-Your storage and your groups exist only on the platform. After the push, launch one Session with a small input
-before you launch many.
-
 <span id="publishing-to-harbor-registry"></span>
 <span id="registry-authentication"></span>
 <span id="pushing-images"></span>
 <span id="publish-and-launch"></span>
 <span id="troubleshooting"></span>
 <span id="related-guides"></span>
-
-## Next steps
-
-- [Push the image and label it](registry.md#push), so that the Server can launch it.
-- [Launch a new image before the Server lists it](registry.md#private), with a registry credential.
-- [Find out why a Session of your image fails](../support/index.md#failed).
+Your storage and your groups exist only on the platform, so the last test runs there.
+[Push the image and label it](registry.md#push), and launch one Session with a small input before you launch many.
+If the Session fails, [find the cause](../support/index.md#failed).

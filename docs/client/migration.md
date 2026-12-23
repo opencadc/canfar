@@ -1,10 +1,11 @@
 ---
 icon: lucide/milestone
+status: hidden
 ---
 
 <div id="summary-of-changes"></div>
 
-# Upgrade the CANFAR client
+# Upgrade the CANFAR Client
 
 Move your commands, scripts, and configuration file from an older release to the newest one. Run `canfar version`
 to see which release you have, then follow the sections for it.
@@ -16,7 +17,7 @@ to see which release you have, then follow the sections for it.
 | v1.0 to v1.3 | [Replace the configuration file](#recover-a-legacy-configuration), which the new client refuses, then the row for v1.4 |
 | The package `skaha` | [Migrate from the older skaha package](#migrate-from-the-older-skaha-package), then the row for v1.4 |
 
-[What's new](updates.md) explains the changes that concern you, including those that no release has yet.
+[What's New](updates.md) explains the changes that concern you, including those that no release has yet.
 
 ## Upgrade from v1.5 to v1.6
 
@@ -34,7 +35,7 @@ Follow these steps in order:
     cp -p ~/.canfar/config.yaml ~/.canfar/config-v1.5.yaml
     ```
 
-3. [Install the new release](get-started.md#install), and run a command:
+3. [Upgrade the client](updates.md#upgrade), and run a command:
 
     ```bash
     canfar version

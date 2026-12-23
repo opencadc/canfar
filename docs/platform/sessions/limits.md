@@ -4,7 +4,7 @@ icon: lucide/gauge
 
 <div id="session-limits-and-resources"></div>
 
-# Resources and limits
+# Resources & Limits
 
 Each Science Platform Server limits the cores, the memory, and the GPUs of a Session. It also limits how long a
 Session lives and how many Sessions you can have. The values here are the defaults of the open-source
@@ -194,7 +194,8 @@ command save its state under `/arc`, so that a stop does not cost you the whole 
 
 By default, the Server keeps a finished Session for 1 day, and a `headless` one for 1 hour. Then the Session, its
 logs, and its events are gone, and `canfar ps --all` does not list it any more. If the Server stops a Session at the
-end of its lifetime, the logs are gone at once. Let a long command write its log under `/arc`.
+end of its lifetime, the logs are gone at once. Let a long command
+[write its log under `/arc`](batch.md#keep-log).
 
 <span id="managing-your-active-session-quota"></span>
 
@@ -327,4 +328,4 @@ A Session is `Pending` until the Server has room for it. How long it waits depen
 <span id="related-guides"></span>
 
 For a symptom such as `Killed`, a full `/scratch`, or a refused launch, see
-[Troubleshooting and support](../support/index.md).
+[Troubleshooting & Support](../support/index.md).

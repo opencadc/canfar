@@ -1,4 +1,4 @@
-# Issue trackers: Jira and GitHub Issues
+# Issue Trackers: Jira & GitHub Issues { #issue-trackers-jira-and-github-issues }
 
 You can track issues, product requirements documents (PRDs), specifications, and implementation decisions through
 either route:
@@ -26,7 +26,7 @@ either route:
   unrelated existing labels.
 - Read the description, acceptance criteria, linked work, and relevant decisions before you implement an issue from
   either tracker.
-- Translate canonical triage roles through [Triage labels](triage-labels.md). Inspect the available Jira
+- Translate canonical triage roles through [Triage Labels](triage-labels.md). Inspect the available Jira
   transitions or GitHub labels before you update triage.
 - If access to the selected tracker is unavailable, request the relevant issue text or prepare a clearly marked
   local draft. Report publication as pending. Do not silently switch trackers, and do not claim that a local draft

@@ -39,33 +39,33 @@ Built on
 
 -   :lucide-monitor-play: [Sessions](platform/sessions/index.md)
 
-    Launch notebooks, desktops, and astronomy applications.
+    Launch notebooks & other apps.
 
--   :lucide-database: [Storage and data](platform/storage/index.md)
+-   :lucide-database: [Storage & Data](platform/storage/index.md)
 
     Save, copy, and share your files.
 
--   :lucide-zap: [Batch processing](platform/sessions/batch.md)
+-   :lucide-monitor-off: [Headless Sessions](platform/sessions/batch.md)
 
-    Run a script without a browser, once or in many copies.
+    Run large-scale processing jobs.
 
--   :lucide-package: [Software and images](platform/containers/index.md)
+-   :lucide-package: [Software & Images](platform/containers/index.md)
 
     Choose a Container Image, or build your own.
 
--   :lucide-square-terminal: [Command line](cli/quick-start.md)
+-   :lucide-square-terminal: [Command Line](client/get-started.md)
 
     Launch your first Session from a terminal.
 
--   :material-language-python: [Python client](client/home.md)
+-   :material-language-python: [Python Client](client/examples.md)
 
     Automate your work from Python.
 
--   :lucide-life-buoy: [Troubleshooting and support](platform/support/index.md)
+-   :lucide-life-buoy: [Troubleshooting & Support](platform/support/index.md)
 
-    Find the cause of a problem, or ask for help.
+    Get help from our staff.
 
--   :lucide-book-marked: [Publish data with a DOI](platform/doi.md)
+-   :lucide-book-marked: [Publish Data with a DOI](platform/doi.md)
 
     Give the data of a paper a citable address.
 

@@ -21,6 +21,29 @@
   border-bottom: .1rem solid var(--md-accent-fg-color);
 }
 
+/* A page with `status: hidden` shows in the menu only while it is open. */
+.md-status--hidden,
+.md-nav__item:not(.md-nav__item--active):has(> .md-nav__link > .md-status--hidden) {
+  display: none;
+}
+
+/* In a group with an icon, the pages without one line up with the name of the group. */
+.md-nav__container:has(svg) + .md-nav > .md-nav__list > .md-nav__item > .md-nav__link:not(:has(svg)) {
+  padding-left: calc(.8rem + 1.3em);
+}
+
+@media screen and (min-width: 76.25em) {
+  /* The sidebar starts with the name of its tab. */
+  .md-nav--lifted > .md-nav__list > .md-nav__item--active > .md-nav__link {
+    display: flex;
+  }
+
+  /* A page below a section, such as Troubleshooting, stands apart from it. */
+  .md-nav__item--section + .md-nav__item:not(.md-nav__item--section) {
+    margin-top: .8rem;
+  }
+}
+
 /* The theme draws the loading bar in the colour of the page. */
 .md-progress {
   background: var(--md-accent-fg-color);

@@ -57,7 +57,7 @@ For a rerunnable directory copy, create the destination parent first and pass
 that existing directory to `cp -R`, as above. The source directory name is
 appended to it. Rerun the same command to resume: recursive copy skips only
 files whose contents match and replaces files whose contents differ. See
-[Data commands](https://www.opencadc.org/canfar/edge/cli/data/).
+[Data Commands](https://www.opencadc.org/canfar/edge/cli/data/).
 
 Use `canfar -v data cp` to report completed transfers and verified recursive
 copy skips on stderr. Add `--log-file PATH` before `data` to save the same
@@ -86,10 +86,10 @@ repeated reads, stage one copy with `get_file()` (to `/scratch` in a Session)
 and work on that.
 
 Staging, caching, and scientific-library recipes are in
-[Remote files in Python](https://www.opencadc.org/canfar/edge/client/data/) and
-[pandas, Dask and Zarr](https://www.opencadc.org/canfar/edge/platform/storage/filesystem/);
-command details in [Data commands](https://www.opencadc.org/canfar/edge/cli/data/);
+[Remote Files in Python](https://www.opencadc.org/canfar/edge/client/data/) and
+[Pandas, Dask & Zarr](https://www.opencadc.org/canfar/edge/platform/storage/filesystem/);
+command details in [Data Commands](https://www.opencadc.org/canfar/edge/cli/data/);
 browser uploads and downloads in
-[Copy files](https://www.opencadc.org/canfar/edge/platform/storage/transfers/);
+[Copy Files](https://www.opencadc.org/canfar/edge/platform/storage/transfers/);
 sharing and legacy `vos` tools in
 [VOSpace](https://www.opencadc.org/canfar/edge/platform/storage/vospace/).

@@ -1,5 +1,5 @@
 ---
-title: Sessions overview
+title: Sessions Overview
 ---
 
 <div id="interactive-sessions"></div>
@@ -32,8 +32,8 @@ field of the launch form.
 | `desktop` | CASA and other programs with windows | A Linux desktop | [Desktop Sessions](desktop.md) |
 | `carta` | Images and spectral cubes | CARTA | [CARTA Sessions](carta.md) |
 | `firefly` | Tables and images | Firefly | [Firefly Sessions](firefly.md) |
-| `contributed` | Web applications from the community | The page of the application | [Contributed applications](contributed.md) |
-| `headless` | Scripts and pipelines that run without you | No window. You read the logs. | [Batch processing](batch.md) |
+| `contributed` | Web applications from the community | The page of the application | [Contributed Applications](contributed.md) |
+| `headless` | Scripts and pipelines that run without you | No window. You read the logs. | [Headless Sessions](batch.md) |
 
 The first five kinds are interactive and open in your browser. The Science Portal launches and shows only these.
 For a `headless` Session, use the command line or Python.
@@ -106,18 +106,12 @@ Each launch combines three choices.
 
 <span id="api-access-to-sessions"></span>
 <span id="session-apis"></span>
+<span id="related-guides"></span>
 
 ## Sessions from a program
 
 The client has every Session operation as a [CLI command](../../cli/cli-help.md) and as a method of the Python
 class [Session](../../client/session.md), synchronous and asynchronous. The Python methods return plain lists and
-dictionaries. [Common tasks in Python](../../client/examples.md) has examples that run.
+dictionaries. [Common Tasks in Python](../../client/examples.md) has examples that run.
 
 Some applications have an API of their own when the Session is `Running`, which their documentation describes.
-
-<span id="related-guides"></span>
-
-## Next steps
-
-- [Launch and manage Sessions](manage.md): launch, open, renew, and delete a Session.
-- [Resources and limits](limits.md): how much you can request, and how long a Session lasts.

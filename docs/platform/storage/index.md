@@ -1,7 +1,7 @@
 <div id="canfar-storage-systems"></div>
 <div id="storage"></div>
 
-# Storage and data
+# Storage & Data
 
 Files that you save under `/arc` stay when a Session ends, and files in `/scratch` are deleted with it. Vault and
 other VOSpace Services hold data that you share, publish, or reach from outside a Session.
@@ -31,8 +31,8 @@ other VOSpace Services hold data that you share, publish, or reach from outside 
 <span id="data-sharing-and-collaboration"></span>
 
 Work in `/scratch` when you need a fast local disk, keep results under `/arc`, and share or publish through a VOSpace
-Service. The steps are in [Copy files](transfers.md), [Groups and permissions](../permissions.md), and
-[Publish data with a DOI](../doi.md).
+Service. The steps are in [Copy Files](transfers.md), [Groups & Permissions](../permissions.md), and
+[Publish Data with a DOI](../doi.md).
 
 These details matter when you choose a place:
 
@@ -55,6 +55,10 @@ Vault as a directory. [Copy the file to `/scratch`](transfers.md#scratch) first,
 
 A read from a VOSpace Service is a download, and not every service can
 [send only a part of a file](../../client/data.md#ranges).
+
+<span id="troubleshooting-common-issues"></span>
+If a file is missing or a command is refused, find your symptom in
+[Troubleshooting & Support](../support/index.md).
 
 <span id="checking-quotas-and-requesting-more-space"></span>
 
@@ -112,6 +116,7 @@ Three rules apply:
 - **An identifier is a name in your configuration.** It is not a URL scheme, and `local` is the only reserved name.
 
 <span id="concurrent-sessions-and-shared-storage"></span>
+<span id="related-guides"></span>
 
 ## Many Sessions and one file { #concurrent }
 
@@ -128,11 +133,3 @@ replicas:
   half-written file.
 - **Databases in `/scratch`.** Keep an SQLite database in `/scratch` while it is in use, and copy an export to `/arc`.
   File locks on a shared network file system are slow, and two Sessions can corrupt one database.
-
-<span id="related-guides"></span>
-<span id="troubleshooting-common-issues"></span>
-
-## Next steps
-
-- [Download CADC archive data](archives.md) brings observations from the CADC archives into your project.
-- [Troubleshooting and support](../support/index.md) lists storage problems by symptom.

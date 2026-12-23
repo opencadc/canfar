@@ -5,7 +5,7 @@ icon: lucide/folder-tree
 <div id="filesystem-access"></div>
 <div id="filesystem-and-python-tools"></div>
 
-# Read remote files with pandas, Dask, and Zarr
+# Read Remote Files with Pandas, Dask & Zarr
 
 pandas, NumPy, Astropy, Dask, and Zarr read files in ARC and Vault through the file system object of
 `canfar.storage`. This page has one recipe for each package.
@@ -212,7 +212,7 @@ h5py also accepts the open file. CASA and programs in C or C++ open a file by it
 <span id="linking-and-shortcuts"></span>
 <span id="storage-space-issues"></span>
 
-The directories of ARC and their quotas are in [Storage and data](index.md#locations).
+The directories of ARC and their quotas are in [Storage & Data](index.md#locations).
 
 <span id="sshfs-remote-filesystem-access"></span>
 <span id="prerequisites"></span>
@@ -236,7 +236,7 @@ The directories of ARC and their quotas are in [Storage and data](index.md#locat
 <span id="automated-workflows"></span>
 <span id="git-repository-sync"></span>
 
-SSHFS mounts of ARC are not supported. [Copy files](transfers.md#terminal) has the commands that replace them.
+SSHFS mounts of ARC are not supported. [Copy Files](transfers.md#terminal) has the commands that replace them.
 
 <span id="access-control-and-permissions"></span>
 <span id="understanding-arc-permissions"></span>
@@ -248,14 +248,10 @@ SSHFS mounts of ARC are not supported. [Copy files](transfers.md#terminal) has t
 <span id="user-and-group-information"></span>
 <span id="permission-denied-errors"></span>
 
-[Groups and permissions](../permissions.md) explains who can read a file, and how to change that.
+[Groups & Permissions](../permissions.md) explains who can read a file, and how to change that.
 
 <span id="troubleshooting"></span>
 <span id="common-issues-and-solutions"></span>
 <span id="diagnostic-commands"></span>
 <span id="related-guides"></span>
-
-## Next steps
-
-- [Remote files in Python](../../client/data.md) has every method of the file system, the ranges, and the caches.
-- [Troubleshooting and support](../support/index.md) lists storage problems by symptom.
+[Troubleshooting & Support](../support/index.md) lists storage problems by symptom.

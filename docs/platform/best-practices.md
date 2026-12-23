@@ -4,7 +4,7 @@ icon: lucide/list-checks
 
 <div id="best-practices-for-astronomy-pipelines-on-canfar-science-platform"></div>
 
-# Best practices for research workflows
+# Best Practices for Research Workflows
 
 Build a workflow that you and your colleagues can run again with the same result. Develop in an interactive Session,
 check the command on a small input, and run the same command in a `headless` Session.
@@ -19,8 +19,8 @@ A command that runs without you has these properties:
 - **No directory is assumed.** A `headless` command starts in your home directory. Give complete paths.
 - **Each run has a record.** Record the Container Image, the resource request, the inputs, and the revision of the
   code.
-- **Progress goes to the log.** Print progress and errors, so that `canfar logs` shows them. Write what you need
-  later to a file under `/arc`.
+- **Progress goes to the log.** Print progress and errors, so that `canfar logs` shows them. If you need the
+  log later, [save it to a file](sessions/batch.md#keep-log).
 - **Replicas do not overlap.** Give each replica its own output names, and its own inputs with `REPLICA_ID` and
   `REPLICA_COUNT` or with the [distributed helpers](../client/helpers.md). `REPLICA_ID` starts at 1.
 
@@ -118,6 +118,7 @@ When you [build your own image](containers/build.md), follow these rules:
 - Make the image work without administrator rights. The Server always runs the command as your user.
 
 <span id="saving-results"></span>
+<span id="related-guides"></span>
 
 ## Checkpoint long workflows
 
@@ -133,10 +134,4 @@ canfar events SESSION_ID
 canfar logs SESSION_ID
 ```
 
-<span id="related-guides"></span>
-
-## Next steps
-
-- [Batch processing](sessions/batch.md): run the command on many inputs with replicas.
-- [Resources and limits](sessions/limits.md): see what you can ask for, and how the Server schedules it.
-- [A Session failed](support/index.md#failed): find the cause when a run ends early.
+[A launch or a Session fails](support/index.md#failed) lists the common causes.

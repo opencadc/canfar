@@ -5,7 +5,7 @@ icon: lucide/satellite-dish
 <div id="alma-resources"></div>
 <div id="alma-analysis-workflow"></div>
 
-# ALMA data: from the archive to an image
+# ALMA Data: from the Archive to an Image
 
 Copy an ALMA delivery to CANFAR, calibrate and image it with CASA in a Desktop Session, and look at the result in
 CARTA. You can do each step in the browser. The command line is an option for the copies.
@@ -135,9 +135,4 @@ The files under `/arc` stay, and each later Desktop, Notebook, or CARTA Session 
 <span id="general-tools"></span>
 <span id="tips-tricks"></span>
 <span id="related-documentation"></span>
-
-## Next steps
-
-- [Find your symptom](../../support/index.md) if a step fails.
-- [CASA and related software](../CASA_and_more.md) has the versions, the known problems, and the documentation.
-- [Share the project directory with your group](../../permissions.md#give-access).
+If a step fails, find your symptom in [Troubleshooting & Support](../../support/index.md).

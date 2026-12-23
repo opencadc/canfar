@@ -2,7 +2,7 @@
 icon: lucide/puzzle
 ---
 
-# Contributed applications
+# Contributed Applications
 
 A Contributed Session runs a web application that the community provides, such as the code editor VS Code, the
 reactive notebook marimo, or a terminal in the browser. Launch one of them, or offer an application of your own.

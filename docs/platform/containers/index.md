@@ -2,7 +2,7 @@
 <div id="container-images"></div>
 <div id="technical-details"></div>
 
-# Software and images
+# Software & Images
 
 A Container Image holds the software of a Session: the system libraries, the astronomy packages, and the
 application that starts. Choose a listed image, or add the software that you miss.
@@ -75,7 +75,7 @@ file that you write outside your storage is gone when the Session ends. Three wa
 | You need | Do this | How long it stays |
 | --- | --- | --- |
 | A Python package | [Install it into your home directory](../sessions/notebook.md#packages), or into an environment under `/arc`. This needs no root. | Until you remove it, in every Session with the same Python version |
-| A compiler, a library, or a tool that the Alliance provides | Load a module of the [Alliance software (CVMFS)](../cvmfs.md), on a Server that mounts it. | In the shell that loaded it |
+| A compiler, a library, or a tool that the Alliance provides | Load a module of the Alliance from [CVMFS](../cvmfs.md), on a Server that mounts it. | In the shell that loaded it |
 | A system package, or the same software for every run and every collaborator | [Build your own image](build.md). | In each Session of that image |
 
 Keep software that must stay the same in an image. Keep your scripts and your settings under `/arc`.
@@ -90,20 +90,13 @@ An image holds no data. Each Session mounts [your storage](../storage/index.md#l
 files and `/scratch` is gone with the Session.
 
 <span id="user-context-and-permissions"></span>
-
-## What a Server requires of an image
-
-An image must come from a registry that the Server trusts, work as your user without root, and start what its
-kind expects. See [What the Server requires](build.md#requirements).
-
 <span id="resource-and-security-considerations"></span>
 <span id="build-time-vs-runtime"></span>
 <span id="build-time"></span>
 <span id="build-and-publish"></span>
 <span id="related-guides"></span>
 
-## Next steps
+## What a Server requires of an image
 
-- [Build your own image](build.md) and test it on your computer.
-- [Push it to the Container Registry and label it](registry.md#push), so that the Server lists it.
-- [Launch an image that needs a credential](registry.md#private).
+An image must come from a registry that the Server trusts, work as your user without root, and start what its
+kind expects. See [What the Server requires](build.md#requirements).

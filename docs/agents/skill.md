@@ -1,7 +1,7 @@
-# The CANFAR skill
+# The CANFAR Skill
 
 `skills/canfar/` is the one skill published for the coding agents of users. Users install it with
-`npx skills add opencadc/canfar --skill canfar`. See [Use CANFAR with a coding agent](../platform/agent-skill.md) for
+`npx skills add opencadc/canfar --skill canfar`. See [Use CANFAR with a Coding Agent](../platform/agent-skill.md) for
 installation and invocation in each agent. The skill is separate from `AGENTS.md`, which guides agents that work on
 this repository.
 

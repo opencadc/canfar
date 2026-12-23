@@ -22,48 +22,50 @@ agents/reviews/**
 
 # A page also needs a place in the llms.txt sections below.
 # tests/test_docs_site.py reports pages that are missing from either list.
+# With `status: hidden` in its front matter, a page shows in the menu only while it is open.
+# A group that opens and closes takes its icon from its index page.
 nav = [
   { "Home" = "index.md" },
   { "Platform" = [
-    { "Platform overview" = "platform/index.md" },
-    { "Get started" = "platform/get-started.md" },
-    { "How CANFAR works" = "platform/concepts.md" },
-    { "Agent skill" = "platform/agent-skill.md" },
+    { "Platform Overview" = "platform/index.md" },
+    { "Get Started" = "platform/get-started.md" },
+    { "How CANFAR Works" = "platform/concepts.md" },
+    { "Agent Skill" = "platform/agent-skill.md" },
     { "Sessions" = [
       { "Sessions" = "platform/sessions/index.md" },
-      { "Launch and manage" = "platform/sessions/manage.md" },
+      { "Launch & Manage" = "platform/sessions/manage.md" },
       { "Notebooks" = "platform/sessions/notebook.md" },
       { "Desktop" = "platform/sessions/desktop.md" },
       { "CARTA" = "platform/sessions/carta.md" },
       { "Firefly" = "platform/sessions/firefly.md" },
-      { "Contributed applications" = "platform/sessions/contributed.md" },
-      { "Batch processing" = "platform/sessions/batch.md" },
-      { "Resources and limits" = "platform/sessions/limits.md" },
+      { "Contributed" = "platform/sessions/contributed.md" },
+      { "Headless" = "platform/sessions/batch.md" },
+      { "Resources & Limits" = "platform/sessions/limits.md" },
     ] },
-    { "Storage and data" = [
-      { "Storage and data" = "platform/storage/index.md" },
-      { "Copy files" = "platform/storage/transfers.md" },
-      { "Groups and permissions" = "platform/permissions.md" },
-      { "VOSpace and vostools" = "platform/storage/vospace.md" },
-      { "CADC archive data" = "platform/storage/archives.md" },
-      { "Publish data with a DOI" = "platform/doi.md" },
+    { "Storage & Data" = [
+      { "Storage & Data" = "platform/storage/index.md" },
+      { "Copy Files" = "platform/storage/transfers.md" },
+      { "Groups & Permissions" = "platform/permissions.md" },
+      { "VOSpace & vostools" = "platform/storage/vospace.md" },
+      { "CADC Archive" = "platform/storage/archives.md" },
+      { "Publish Data with a DOI" = "platform/doi.md" },
     ] },
-    { "Software and images" = [
-      { "Software and images" = "platform/containers/index.md" },
-      { "Build an image" = "platform/containers/build.md" },
+    { "Software & Images" = [
+      { "Software & Images" = "platform/containers/index.md" },
+      { "Build an Image" = "platform/containers/build.md" },
       { "Container Registry" = "platform/containers/registry.md" },
-      { "Alliance software (CVMFS)" = "platform/cvmfs.md" },
+      { "CVMFS" = "platform/cvmfs.md" },
     ] },
-    { "Astronomy workflows" = [
-      { "Astronomy workflows" = "platform/community/index.md" },
-      { "Best practices" = "platform/best-practices.md" },
+    { "Astronomy Workflows" = [
+      { "Astronomy Workflows" = "platform/community/index.md" },
+      { "Best Practices" = "platform/best-practices.md" },
       { "CASA" = "platform/community/CASA_and_more.md" },
       { "ALMA" = "platform/community/alma/index.md" },
     ] },
-    { "Troubleshooting and support" = [
-      { "Troubleshooting and support" = "platform/support/index.md" },
+    { "Troubleshooting & Support" = [
+      { "Troubleshooting & Support" = "platform/support/index.md" },
       { "FAQ" = "platform/support/faq.md" },
-      { "Community and feedback" = "platform/community/guidelines.md" },
+      { "Community & Feedback" = "platform/community/guidelines.md" },
     ] },
     { "Releases" = [
       { "CANFAR Releases" = "releases/releases.md" },
@@ -73,36 +75,36 @@ nav = [
       { "2025.2" = "releases/2025-2.md" },
       { "2025.1" = "releases/2025-1.md" },
     ] },
-    { "Cloud (legacy)" = "platform/cloud.md" },
+    { "Cloud (Legacy)" = "platform/cloud.md" },
   ] },
   { "Client" = [
-    { "Client overview" = "client/home.md" },
+    { "Get Started" = "client/get-started.md" },
     { "What's New" = [
       { "Updates" = "client/updates.md" },
-      { "Upgrade guide" = "client/migration.md" },
-    ] },
-    { "Get started" = [
-      { "Install and log in" = "client/get-started.md" },
-      { "First Session with the CLI" = "cli/quick-start.md" },
-      { "First Session in Python" = "client/quick-start.md" },
+      { "Upgrade Guide" = "client/migration.md" },
     ] },
     { "Guides" = [
-      { "Log in and select a Server" = "cli/authentication-contexts.md" },
-      { "Common tasks in Python" = "client/examples.md" },
-      { "Batch pipeline in Python" = "client/advanced-examples.md" },
-      { "Remote files in Python" = "client/data.md" },
-      { "pandas, Dask and Zarr" = "platform/storage/filesystem.md" },
+      { "Login" = "cli/authentication-contexts.md" },
+      { "Common Tasks" = "client/examples.md" },
+      { "Batch Processing" = "client/advanced-examples.md" },
+      { "Accessing Files" = [
+        { "Accessing Files" = "client/files/index.md" },
+        { "Remote Files" = "client/data.md" },
+        { "Pandas, Dask & Zarr" = "platform/storage/filesystem.md" },
+      ] },
       { "Logging" = "cli/logging.md" },
-      { "CLI extensions" = "cli/extensions.md" },
-      { "SRCNet workshop" = "demos/srcnet-workshop.md" },
+    ] },
+    { "Presentations" = [
+      { "SRCNet Workshop" = "demos/srcnet-workshop.md" },
     ] },
     { "Reference" = [
-      { "CLI commands" = "cli/cli-help.md" },
-      { "Data commands" = "cli/data.md" },
-      { "Settings and variables" = "client/configuration.md" },
+      { "CLI Commands" = "cli/cli-help.md" },
+      { "Data Commands" = "cli/data.md" },
       { "Python API" = [
+        { "Python API" = "client/api/index.md" },
         { "Session" = "client/session.md" },
         { "AsyncSession" = "client/async_session.md" },
+        { "Helpers" = "client/helpers.md" },
         { "Images" = "client/images.md" },
         { "Context" = "client/context.md" },
         { "Overview" = "client/overview.md" },
@@ -111,11 +113,11 @@ nav = [
         { "canfar.server" = "client/server.md" },
         { "canfar.storage" = "client/storage.md" },
         { "Exceptions" = "client/exceptions.md" },
-        { "Helpers" = "client/helpers.md" },
       ] },
-      { "Models" = [
-        { "Session requests" = "client/models/session.md" },
-        { "Kinds and states" = "client/models/types.md" },
+      { "Data Models" = [
+        { "Data Models" = "client/models/index.md" },
+        { "Session Requests" = "client/models/session.md" },
+        { "Kinds & States" = "client/models/types.md" },
         { "Container Images" = "client/models/containers.md" },
         { "Servers" = "client/models/http.md" },
         { "Authentication Records" = "client/models/auth.md" },
@@ -123,31 +125,35 @@ nav = [
         { "Configuration" = "client/models/config.md" },
         { "Registries" = "client/models/registry.md" },
       ] },
+      { "Settings & Variables" = "client/configuration.md" },
     ] },
-    { "Troubleshooting and bug reports" = "client/bug-reports.md" },
+    { "Troubleshooting" = "client/bug-reports.md" },
+    { "Advanced" = [
+      { "CLI Extensions" = "cli/extensions.md" },
+    ] },
   ] },
   { "Deployments" = "https://www.opencadc.org/deployments/" },
   { "Contribute" = [
     { "Contributing" = "contributing.md" },
-    { "Run the tests" = "client/testing.md" },
-    { "Agent guidance" = [
-      { "CANFAR skill" = "agents/skill.md" },
+    { "Run the Tests" = "client/testing.md" },
+    { "Agent Guidance" = [
+      { "CANFAR Skill" = "agents/skill.md" },
       { "Architecture" = "agents/architecture.md" },
-      { "Domain docs" = "agents/domain.md" },
-      { "Issue trackers" = "agents/issue-tracker.md" },
-      { "Triage statuses" = "agents/triage-labels.md" },
-      { "Community triage" = "agents/community.md" },
-      { "Upstream provenance" = "agents/upstream-provenance.md" },
+      { "Domain Docs" = "agents/domain.md" },
+      { "Issue Trackers" = "agents/issue-tracker.md" },
+      { "Triage Statuses" = "agents/triage-labels.md" },
+      { "Community Triage" = "agents/community.md" },
+      { "Upstream Provenance" = "agents/upstream-provenance.md" },
     ] },
-    { "Code of conduct" = "conduct.md" },
-    { "Security issues" = "security.md" },
+    { "Code of Conduct" = "conduct.md" },
+    { "Security Issues" = "security.md" },
     { "License" = "license.md" },
     { "Changelog" = "changelog.md" },
-    { "OpenSSF report" = "https://scorecard.dev/viewer/?uri=github.com/opencadc/canfar" },
+    { "OpenSSF Report" = "https://scorecard.dev/viewer/?uri=github.com/opencadc/canfar" },
   ] },
   { "About" = [
     { "Organization" = "about/home.md" },
-    { "Terms of reference" = "about/terms.md" },
+    { "Terms of Reference" = "about/terms.md" },
     { "Partners" = "about/partners.md" },
     { "Acknowledgement" = "about/acknowledgement.md" },
   ] },
@@ -260,7 +266,7 @@ strict = false  # A new page has no date before its first commit.
   "platform/sessions/manage.md",
   "platform/sessions/*.md",
 ]
-"Platform: Storage and data" = [
+"Platform: Storage & Data" = [
   "platform/storage/index.md",
   "platform/storage/transfers.md",
   "platform/permissions.md",
@@ -268,42 +274,41 @@ strict = false  # A new page has no date before its first commit.
   "platform/storage/archives.md",
   "platform/doi.md",
 ]
-"Platform: Software and images" = ["platform/containers/index.md", "platform/containers/*.md", "platform/cvmfs.md"]
-"Platform: Astronomy workflows" = [
+"Platform: Software & Images" = ["platform/containers/index.md", "platform/containers/*.md", "platform/cvmfs.md"]
+"Platform: Astronomy Workflows" = [
   "platform/community/index.md",
   "platform/best-practices.md",
   "platform/community/CASA_and_more.md",
   "platform/community/alma/*.md",
 ]
-"Platform: Troubleshooting and support" = [
+"Platform: Troubleshooting & Support" = [
   "platform/support/index.md",
   "platform/support/faq.md",
   "platform/community/guidelines.md",
 ]
 "Platform: Releases" = ["releases/releases.md", "releases/*.md"]
 "Client" = [
-  "client/home.md",
+  "client/get-started.md",
   "client/updates.md",
   "client/migration.md",
-  "client/get-started.md",
-  "cli/quick-start.md",
-  "client/quick-start.md",
   "client/bug-reports.md",
 ]
 "Client: Guides" = [
   "cli/authentication-contexts.md",
   "client/examples.md",
   "client/advanced-examples.md",
+  "client/files/index.md",
   "client/data.md",
   "platform/storage/filesystem.md",
   "cli/logging.md",
-  "cli/extensions.md",
-  "demos/srcnet-workshop.md",
 ]
+"Client: Presentations" = ["demos/srcnet-workshop.md"]
 "Client: Reference" = ["cli/cli-help.md", "cli/data.md", "client/configuration.md"]
 "Client: Python API" = [
+  "client/api/index.md",
   "client/session.md",
   "client/async_session.md",
+  "client/helpers.md",
   "client/images.md",
   "client/context.md",
   "client/overview.md",
@@ -312,9 +317,9 @@ strict = false  # A new page has no date before its first commit.
   "client/server.md",
   "client/storage.md",
   "client/exceptions.md",
-  "client/helpers.md",
 ]
-"Client: Models" = ["client/models/session.md", "client/models/*.md"]
+"Client: Data Models" = ["client/models/index.md", "client/models/session.md", "client/models/*.md"]
+"Client: Advanced" = ["cli/extensions.md"]
 "Contribute" = [
   "contributing.md",
   "client/testing.md",
@@ -325,6 +330,12 @@ strict = false  # A new page has no date before its first commit.
   "changelog.md",
 ]
 "About" = ["about/home.md", "about/*.md"]
+
+# Old addresses of pages that are part of another page now. A link keeps its anchor.
+[project.plugins.redirects.redirect_maps]
+"cli/quick-start.md" = "client/get-started.md"
+"client/agents.md" = "platform/agent-skill.md"
+"client/quick-start.md" = "client/get-started.md"
 
 [project.plugins.autorefs]
 strip_title_tags = true

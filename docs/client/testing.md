@@ -5,7 +5,7 @@ icon: lucide/flask-conical
 <div id="overview"></div>
 <div id="testing"></div>
 
-# Run the tests
+# Run the Tests
 
 Run the fast tests that every pull request must pass, one test file, or the slow tests that launch real Sessions.
 Only the slow tests need a CANFAR account.

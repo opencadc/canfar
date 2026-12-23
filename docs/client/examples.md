@@ -5,13 +5,13 @@ icon: lucide/code
 <div id="python-client-examples"></div>
 <div id="examples"></div>
 
-# Common tasks in Python
+# Common Tasks in Python
 
 Launch Sessions from Python, wait until they run, find them, read their events and logs, handle a failed launch, and
 clean up. Each recipe is a complete script, for `Session` and for `AsyncSession`.
 
-Both clients have the same methods and return the same values. Use `AsyncSession` in a program that already uses
-`async` and `await`.
+[`Session`](session.md) and [`AsyncSession`](async_session.md) have the same methods and return the same values. Use
+`AsyncSession` in a program that already uses `async` and `await`.
 
 !!! note "Before you start"
     - [Install the client and log in](get-started.md).
@@ -403,6 +403,8 @@ Replica 2 failed: name can only contain alpha-numeric chars and '-'
 The client sends every request before it raises, so the other replicas run. `error.results` holds the IDs of the
 Sessions that the Server did create, and `error.errors` the error of each failed replica, by replica number from 1. A
 timeout has no `response`, which is why the recipe looks for it first.
+[A launch or a Session fails](../platform/support/index.md#failed) lists the reasons of the Server for a refused
+launch.
 
 Some failures raise under both policies. A value that the client refuses raises `pydantic.ValidationError`, and the
 client sends nothing. A missing or expired login raises an error of `canfar.exceptions.context`, such as
@@ -487,7 +489,7 @@ A second run of this script launches nothing. It prints the Sessions of the firs
 
 - **Wait longer.** A request waits 30 seconds by default. Set `timeout` from 1 to 300, or `CANFAR_TIMEOUT`.
 - **Some replicas are missing.** Do not launch the same name again, because each launch starts all replicas. Launch
-  the missing work under a new name, as the [Batch pipeline in Python](advanced-examples.md) does with a worker that
+  the missing work under a new name, as [Batch Processing in Python](advanced-examples.md) does with a worker that
   skips finished results.
 - **The check has a limit.** It sees a finished `headless` Session for one hour after its end, by default.
 
@@ -641,10 +643,3 @@ For an image in a private project, save a credential for its registry once, in a
 The client refuses `PROJECT/IMAGE:TAG` without its host when `private=True`. Without a credential, or
 [the variables that can replace it](../platform/containers/registry.md#private), the launch raises
 `RegistryCredentialsRequired` before any request. If you pass a `CreateRequest`, set `private=True` on the request.
-
-## Next steps
-
-- [Batch pipeline in Python](advanced-examples.md) combines these recipes into a run that survives failures.
-- [Session](session.md) and [AsyncSession](async_session.md) list every method and argument.
-- [A launch or a Session fails](../platform/support/index.md#failed) lists the reasons of the Server for a refused
-  launch.

@@ -3,7 +3,7 @@ icon: lucide/file-text
 description: CANFAR is a consortium that provides data storage, access, and processing for university groups and centres engaged in astronomy research.
 ---
 
-# Terms of reference
+# Terms of Reference
 
 ## Purpose
 

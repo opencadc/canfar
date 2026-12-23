@@ -137,4 +137,4 @@ A large cube can need much memory, storage, and network traffic. These steps hel
 <span id="connection-issues"></span>
 <span id="troubleshooting"></span>
 
-For problems, see [Troubleshooting and support](../support/index.md).
+For problems, see [Troubleshooting & Support](../support/index.md).

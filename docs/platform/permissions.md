@@ -6,7 +6,7 @@ icon: lucide/lock-keyhole
 <div id="api-integration-examples"></div>
 <div id="accounts-groups-and-permissions"></div>
 
-# Groups and permissions
+# Groups & Permissions
 
 A group lets the accounts of a project share a directory. Create the group, add your colleagues, and give the group
 read or write access to the directory.
@@ -207,6 +207,7 @@ Do not repeat an operation that deletes or overwrites while the owner or the pat
 <span id="harbor-permission-levels"></span>
 <span id="harbor-access-management"></span>
 <span id="working-with-harbor"></span>
+<span id="related-guides"></span>
 
 ## Access that a group does not give
 
@@ -221,11 +222,3 @@ Three kinds of access have their own rules:
 - <span id="session-resources"></span>**Cores, memory, and GPUs.** The Server checks a request for resources
   against [its limits](sessions/limits.md#server-limits) when it accepts a Session. The request changes no
   permission and no membership.
-
-<span id="related-guides"></span>
-
-## Next steps
-
-- [Storage locations](storage/index.md#locations): see which directory is for which data, and how much space a
-  project has.
-- [Copy files](storage/transfers.md): bring data into the directory that you now share.

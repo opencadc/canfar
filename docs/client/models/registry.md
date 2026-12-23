@@ -1,4 +1,4 @@
-# Registry models
+# Registry Models
 
 ::: canfar.models.registry
     options:

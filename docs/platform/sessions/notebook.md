@@ -5,7 +5,7 @@ icon: lucide/notebook-text
 # Notebook Sessions
 
 A Notebook Session runs JupyterLab on CANFAR and shows it in your browser. Use it to explore data, to test a
-reduction, and to prepare a script for [batch processing](batch.md).
+reduction, and to prepare a script for a [`headless` Session](batch.md).
 
 <span id="overview"></span>
 <span id="creating-a-notebook-session"></span>
@@ -121,7 +121,7 @@ When you need system packages, the same software for a team, or a run that other
 
 <span id="accessing-cvmfs-software"></span>
 
-Some Servers also offer compiled software that needs no install, the [Alliance software (CVMFS)](../cvmfs.md).
+Some Servers also offer compiled software of the Alliance that needs no install, through [CVMFS](../cvmfs.md).
 
 <span id="file-management"></span>
 <span id="uploading-files"></span>
@@ -172,4 +172,4 @@ A kernel that does not start can point to a problem with the image or with the r
 `canfar logs SESSION_ID`, or with **View session logs** on the card in the portal. The logs exist as soon as the
 container has started, even while the Session is still `Pending`.
 
-For other problems, see [Troubleshooting and support](../support/index.md).
+For other problems, see [Troubleshooting & Support](../support/index.md).

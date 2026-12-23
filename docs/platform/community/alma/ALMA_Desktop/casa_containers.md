@@ -7,6 +7,6 @@
 
 # CASA container images
 
-[CASA and related software](../../CASA_and_more.md) says where the CASA versions are, and has [the known problems](../../CASA_and_more.md#known-issues) and the documentation of each package. The older notes on single packages are no longer part of these pages.
+[CASA & Related Software](../../CASA_and_more.md) says where the CASA versions are, and has [the known problems](../../CASA_and_more.md#known-issues) and the documentation of each package. The older notes on single packages are no longer part of these pages.
 
 Back to [the ALMA workflow](../index.md).

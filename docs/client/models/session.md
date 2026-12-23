@@ -1,4 +1,4 @@
-# Session models
+# Session Models
 
 ::: canfar.models.session
     options:

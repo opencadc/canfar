@@ -4,7 +4,7 @@ icon: lucide/presentation
 
 <div id="from-interactive-notebooks-to-batch-processing-with-canfar"></div>
 
-# SRCNet workshop: from a notebook to many replicas
+# SRCNet Workshop: from a Notebook to Many Replicas
 
 In this workshop we log in to a Science Platform Server of the SKA Regional Centre Network (SRCNet) and launch a
 Jupyter notebook. Then we run a script as a batch job and share its work between two replicas. We type the commands
@@ -12,7 +12,7 @@ on our own computer and write the scripts in the notebook.
 
 !!! note "Before you start"
     - You need an SRCNet account, and Python 3.11 or later on your computer.
-    - To work only in your browser, follow [Get started](../platform/get-started.md). That way needs no client.
+    - To work only in your browser, follow [Get Started](../platform/get-started.md). That way needs no client.
 
 <span id="cli-setup"></span>
 <span id="step-0-prerequisites"></span>
@@ -221,6 +221,7 @@ canfar create --name echo --replicas 2 headless skaha/astroml:latest -- python /
 These are two separate Sessions, `echo-1` and `echo-2`. The Server decides when each of them runs, and that depends
 on the free resources. Keep the IDs, and check the status and the output of each Session. If the client reports fewer
 IDs than replicas, a part of the work did not start.
+[Headless Sessions](../platform/sessions/batch.md#replicas) explains replicas and their limits.
 
 Both replicas ran the same script and printed the same line.
 
@@ -318,6 +319,9 @@ Use your own IDs in the second command, and run it when the Sessions have ended.
 Sessions, a launch failed. [Handle a failed launch](../client/examples.md#handle-failures) shows how to get the
 reason.
 
+A real run also checks every result and launches missing work again.
+[Batch Processing in Python](../client/advanced-examples.md) shows how.
+
 <span id="step-4-clean-up"></span>
 
 ## 10. Clean up
@@ -359,10 +363,3 @@ The command takes several IDs.
 
     Clean up.
     <script src="https://asciinema.org/a/eQHnbK2Y5qnVogwELX1UUpUf3.js" id="asciicast-eQHnbK2Y5qnVogwELX1UUpUf3" async="true"></script> <!-- pragma: allowlist secret -->
-
-## Next steps
-
-- [Batch pipeline in Python](../client/advanced-examples.md) adds what a real run needs: a check of every result, a
-  new attempt for missing work, and clean-up.
-- [Batch processing](../platform/sessions/batch.md#replicas) explains replicas and their limits.
-- [Select a Server](../cli/authentication-contexts.md#select-a-server) changes to another Server of SRCNet.

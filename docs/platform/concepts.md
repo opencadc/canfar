@@ -11,7 +11,7 @@ icon: lucide/lightbulb
 <div id="understanding-platform-connections"></div>
 <div id="platform-concepts"></div>
 
-# How CANFAR works
+# How CANFAR Works
 
 CANFAR keeps three things apart: the Session that computes, the Container Image that holds the software, and the
 storage that holds your files. Each has its own lifetime. Files and packages get lost when you expect one of them to
@@ -168,6 +168,10 @@ the same service as ARC, mounted at `/arc`, beside the object storage Vault. The
 On another Server, the help of `canfar data ls` lists your Storage Identifiers. No command reports the mount paths,
 so list `/` in a Session to see them.
 
+<span id="related-concepts"></span>
+<span id="recommended-learning-path"></span>
+<span id="advanced-platform-usage"></span>
+
 ## Glossary { #glossary }
 
 These pages use one name for each thing.
@@ -220,7 +224,7 @@ Science Portal
 Storage Management
 :   The web page where you see, [upload, download](storage/transfers.md#browser), and share files.
 
-[Client](../client/home.md)
+[Client](../client/get-started.md)
 :   The Python package `canfar` with its command line.
 
 Operator
@@ -228,13 +232,3 @@ Operator
 
 Project administrator
 :   A person who manages the group of a project and [decides who is a member](permissions.md#add-members).
-
-<span id="related-concepts"></span>
-<span id="recommended-learning-path"></span>
-<span id="advanced-platform-usage"></span>
-
-## Next steps
-
-- [Get started](get-started.md): launch a notebook, save a result, and delete the Session in the browser.
-- [Sessions](sessions/index.md): choose a kind, and learn the states of a Session.
-- [Storage and data](storage/index.md): decide where each file belongs.

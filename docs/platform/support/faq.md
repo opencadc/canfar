@@ -2,7 +2,7 @@
 icon: lucide/circle-question-mark
 ---
 
-# Frequently asked questions
+# Frequently Asked Questions
 
 Short answers about access, login, Sessions, storage, and images on the CANFAR Science Platform, each with a link
 to the details.
@@ -58,7 +58,7 @@ Use `notebook` for Python, `desktop` for programs with windows, `carta` for imag
 and catalogues. Use `contributed` for other web applications, and `headless` for scripts without a window.
 [Kinds of Session](../sessions/index.md#kinds) compares them.
 
-[Resources and limits](../sessions/limits.md#lifetime) says how long a Session runs and
+[Resources & Limits](../sessions/limits.md#lifetime) says how long a Session runs and
 [how many you can have](../sessions/limits.md#number). To launch Sessions from a program, see
 [the Python examples](../../client/examples.md#launch).
 
@@ -83,7 +83,7 @@ With `-o json` or `-o yaml` it prints the IDs as a list for a script. When the l
 and exits with the code 1.
 
 [`canfar create`](../../cli/cli-help.md#canfar-create) lists the options, and
-[Run one script](../sessions/batch.md#run-one-script) explains the command after `--`.
+[Headless Sessions](../sessions/batch.md#3-launch-the-script) explains the command after `--`.
 
 <span id="how-much-storage-do-i-get-and-where-should-i-put-data"></span>
 <span id="how-do-i-transfer-large-datasets"></span>
@@ -95,7 +95,7 @@ Save what you want to keep under `/arc/home/USERNAME` or `/arc/projects/PROJECT`
 `/scratch` is fast and temporary, and the Server deletes it with the Session.
 [Where files live](../storage/index.md#locations) compares the locations.
 
-To move data, see [Copy files](../storage/transfers.md). To see how much you use, see
+To move data, see [Copy Files](../storage/transfers.md). To see how much you use, see
 [See your quota](../storage/index.md#quota).
 
 ## How do I use storage from Python?
@@ -125,7 +125,7 @@ longer.
 [label it](../containers/registry.md#label). A Server launches an image only from a registry that it trusts, and
 lists it only with a label for the kind.
 
-To find an image, or to add software without a new image, see [Software and images](../containers/index.md).
+To find an image, or to add software without a new image, see [Software & Images](../containers/index.md).
 
 <span id="platform"></span>
 <span id="collaboration-and-sharing"></span>
@@ -147,9 +147,9 @@ To find an image, or to add software without a new image, see [Software and imag
 
 ## How do I get help?
 
-Find your symptom on [Troubleshooting and support](index.md). If the checks do not help, write to
+Find your symptom on [Troubleshooting & Support](index.md). If the checks do not help, write to
 [support@canfar.net](mailto:support@canfar.net) with [the details in the list](index.md#contact), and without
 passwords, tokens, certificates, or private data.
 
 For a question that others can read, or an idea, see [Where to post](../community/guidelines.md#where-to-post).
-[CLI commands](../../cli/cli-help.md) lists each command.
+[CLI Commands](../../cli/cli-help.md) lists each command.

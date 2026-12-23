@@ -4,13 +4,15 @@ icon: lucide/bot
 
 <div id="canfar-agent-skill"></div>
 
-# Use CANFAR with a coding agent
+# Use CANFAR with a Coding Agent
 
 Let a coding agent, such as Claude Code or Codex, launch Sessions, plan batch work, copy data, and answer questions
 about CANFAR for you. The `canfar` skill gives the agent the instructions for these tasks. Its source is in the
 [CANFAR repository](https://github.com/opencadc/canfar/tree/main/skills/canfar).
 
 The agent uses the tools and the permissions of the environment in which it runs.
+
+<span id="get-the-skill"></span>
 
 ## Install the skill
 

@@ -4,7 +4,7 @@ icon: lucide/rocket
 
 <div id="getting-started-with-canfar"></div>
 
-# Get started
+# Get Started
 
 We launch a notebook on CANFAR, read a file from your computer in it, save a result, and delete the Session.
 You need only a web browser, and the steps take about 15 minutes once you have access.
@@ -50,7 +50,7 @@ If the card stays `Pending`, select **View launch info** on the card to see
 [what the Session waits for](support/index.md#pending).
 
 A Session is a computer that CANFAR runs for you, and the image is its software.
-[How CANFAR works](concepts.md) explains both.
+[How CANFAR Works](concepts.md) explains both.
 
 <span id="understanding-your-workspace"></span>
 <span id="3-upload-data-and-save-your-work"></span>
@@ -119,13 +119,8 @@ Closing the browser tab does not end the Session. It runs until you delete it or
     uploaded. Your next Session finds them at the same place.
 
 <span id="need-help"></span>
-If a step does not work, find the symptom in [Troubleshooting and support](support/index.md).
+If a step does not work, find the symptom in [Troubleshooting & Support](support/index.md).
 
 <span id="4-automate-your-analysis-optional"></span>
-
-## Next steps
-
-- [Launch and manage Sessions](sessions/manage.md): choose memory and cores, and renew a Session.
-- [Kinds of Session](sessions/index.md#kinds): work in a desktop, CARTA, Firefly, or a contributed application, or
-  run a script without a browser.
-- [First Session with the CLI](../cli/quick-start.md): do the same steps from a terminal, as a start for automation.
+<span id="next-steps"></span>
+To do the same steps from a terminal or from Python, [get started with the client](../client/get-started.md).

@@ -1,7 +1,7 @@
 <div id="getting-help-and-support"></div>
 <div id="support"></div>
 
-# Troubleshooting and support
+# Troubleshooting & Support
 
 Find the symptom that you see, run the checks, and apply the fix. If that does not help,
 [write to CANFAR support](#contact).
@@ -142,7 +142,7 @@ canfar events SESSION_ID
 
 Read the logs soon. By default, the Server removes a `headless` Session with its logs and events 1 hour after it
 ends, and an interactive Session after 1 day. The logs of a Session that reached the end of its lifetime are gone at
-once.
+once. The next time, [let the command save its output](../sessions/batch.md#keep-log).
 
 | The logs or events show | Do this |
 | --- | --- |

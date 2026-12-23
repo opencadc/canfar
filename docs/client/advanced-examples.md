@@ -1,10 +1,11 @@
 ---
+title: Batch Processing in Python
 icon: lucide/workflow
 ---
 
 <div id="advanced-examples"></div>
 
-# Batch pipeline in Python
+# Batch Processing in Python
 
 Run one script over many files in `headless` Sessions, check every result, and launch the missing work again until all
 results exist. The pipeline survives a failed launch, a lost answer of the Server and a stopped script.
@@ -175,8 +176,8 @@ For inputs in remote storage, [copy the files](data.md#local-copy) first, or
 ## 3. Submit and monitor an attempt
 
 Save the controller as `submit.py` and run it with `python submit.py`. Each run is one attempt with `REPLICAS`
-Sessions. For the first attempt of a new pipeline, set `REPLICAS = 1`. Then launch two replicas, then more. Replicas
-are separate requests, and they need not start together.
+Sessions. For the first attempt of a new pipeline, set `REPLICAS = 1`. Then launch two replicas, then more.
+[Replicas](../platform/sessions/batch.md#replicas) are separate requests, and they need not start together.
 
 ```python title="submit.py" hl_lines="9 20 21 22 23 27 28 46 47"
 import json
@@ -313,6 +314,7 @@ it until you know the cause, then delete that one file. A result that exists onl
 Check the science of your own reduction yourself.
 
 <span id="cleanup-a-batch"></span>
+<span id="related-guides"></span>
 
 ## 5. Save results and clean up
 
@@ -350,11 +352,3 @@ Still listed: []
 recorded Sessions. An ID that stays in the list belongs to a Session that has not ended. Run
 `python submit.py` to wait for it. `canfar ps --all --kind headless` shows every Session of the run that the Server
 still lists, even one whose launch timed out. By default, a finished one stays in the list for 1 hour. Do not delete by a short start of a name here, because it can match Sessions of another run.
-
-<span id="related-guides"></span>
-
-## Next steps
-
-- [Common tasks in Python](examples.md#handle-failures) has the single recipes, for `Session` and `AsyncSession`.
-- [Batch processing](../platform/sessions/batch.md#replicas) explains replicas, their limits and their results.
-- [Remote files in Python](data.md) reads inputs that are not under `/arc`.

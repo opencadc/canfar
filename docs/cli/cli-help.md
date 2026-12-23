@@ -4,7 +4,7 @@ icon: lucide/square-terminal
 
 <div id="cli-reference"></div>
 
-# CLI commands
+# CLI Commands
 
 The `canfar` command launches and manages Sessions, copies files, and keeps your logins and settings.
 
@@ -70,7 +70,7 @@ the script for it.
 
 ## Authentication and Servers
 
-[Log in and select a Server](authentication-contexts.md) shows these commands as tasks.
+[Login](authentication-contexts.md) shows these commands as tasks.
 
 <span id="login"></span>
 
@@ -207,7 +207,7 @@ The data commands have been in beta since v1.5.0. Their help says so, and their 
 
 ## Sessions
 
-[Launch and manage Sessions](../platform/sessions/manage.md) shows these commands as tasks.
+[Launch & Manage Sessions](../platform/sessions/manage.md) shows these commands as tasks.
 
 <span id="create"></span>
 
@@ -248,7 +248,7 @@ canfar create [OPTIONS] KIND IMAGE [-- CMD [ARGS]...]
 - **Your command starts after `--`.** Everything after it belongs to your command, also words that look like
   options of `canfar`. `canfar create headless skaha/astroml:latest -- python run.py --debug` passes `--debug` to
   the script. Put `-o` before `--`. The Server splits the command at each space, so
-  [an argument with spaces breaks apart](../platform/sessions/batch.md#run-one-script).
+  [an argument with spaces breaks apart](../platform/sessions/batch.md#put-several-steps-into-a-script-file).
 - **Only `headless` takes a command and `--env`.** For every other kind, the command fails with exit code 1.
 - **[Replicas](../platform/sessions/batch.md#replicas).** `--replicas 3 --name reduce` launches `reduce-1`,
   `reduce-2` and `reduce-3`.
@@ -564,7 +564,7 @@ canfar feedback
 
 The command prints `https://github.com/opencadc/canfar/issues/new/choose` and nothing else. It needs no login,
 reads no configuration, opens no browser and sends nothing.
-[Troubleshooting and bug reports](../client/bug-reports.md#report) says what to write.
+[Troubleshooting](../client/bug-reports.md#report) says what to write.
 
 <span id="machine-output-contract"></span>
 

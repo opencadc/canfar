@@ -4,7 +4,7 @@ icon: lucide/book-marked
 
 <div id="data-publication-service-dois"></div>
 
-# Publish data with a DOI
+# Publish Data with a DOI
 
 Give the data of a paper a landing page and a Digital Object Identifier (DOI) that readers can cite. You request the
 DOI, upload the data, and publish. Publication makes the data public, and you cannot undo it.
@@ -146,6 +146,8 @@ Use the address in **Landing Page URL** in your paper, and cite the data set as 
 the landing page and the data directory that the service shows are the source of truth. Do not copy the address of
 a sample DOI.
 
+To thank CANFAR in the paper, use the wording of the [Acknowledgement](../about/acknowledgement.md).
+
 Published files are never changed. A correction adds files, such as an erratum or a corrected table. To add them,
 contact [CANFAR support](mailto:support@canfar.net).
 
@@ -153,6 +155,7 @@ The form has no **Update** button after publication. If the reference to the jou
 arrive later, ask support to add them to the published record.
 
 <span id="deleting-unpublished-dois"></span>
+<span id="related-guides"></span>
 
 ## Delete a DOI that you did not publish
 
@@ -163,9 +166,3 @@ arrive later, ask support to add them to the published record.
 
 On the page of the DOI, select **Delete**. The button disappears when you select **Publish**. You cannot delete a
 published DOI.
-
-<span id="related-guides"></span>
-
-## Next steps
-
-- [Acknowledgement](../about/acknowledgement.md): thank CANFAR in the paper with the agreed wording.

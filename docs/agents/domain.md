@@ -1,4 +1,4 @@
-# Domain docs
+# Domain Docs
 
 Read the domain documentation before architecture, diagnosis, test design, implementation planning, or
 issue-writing work.
@@ -7,7 +7,7 @@ issue-writing work.
 
 - `CONTEXT.md` at the repository root is the domain glossary for CANFAR.
 - Specifications, product requirements documents (PRDs), and implementation decisions are in the selected Jira or
-  GitHub work item. See [Issue trackers](issue-tracker.md). Follow the links between trackers, and respect the
+  GitHub work item. See [Issue Trackers](issue-tracker.md). Follow the links between trackers, and respect the
   identified authoritative record for each piece of work.
 - The records under `docs/agents/adrs/` give supporting decision context. Read the records that are relevant to the
   change. Verify their implementation and release claims against the current code and the relevant tracker records.

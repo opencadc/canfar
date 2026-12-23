@@ -2,7 +2,7 @@
 icon: lucide/settings
 ---
 
-# Settings and environment variables
+# Settings & Environment Variables
 
 The client takes its settings from `CANFAR_*` environment variables, from one YAML file, and from the arguments of
 the Python clients.
@@ -175,7 +175,7 @@ file and prints a line such as `Migrating canfar client config v2 → v3` on sta
 keys that no longer exist: `cores`, `ram`, `gpus` and `status` of each Server, `console.file`, and the `registry`
 block with its credential. Run `canfar registry login` again after it.
 
-An older client cannot read a file that a newer client wrote. The [upgrade guide](migration.md) has the steps.
+An older client cannot read a file that a newer client wrote. The [Upgrade Guide](migration.md) has the steps.
 
 ## Keys { #keys }
 

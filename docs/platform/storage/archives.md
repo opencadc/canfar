@@ -4,7 +4,7 @@ icon: lucide/archive
 
 <div id="cadc-archive-data"></div>
 
-# Download CADC archive data
+# Download CADC Archive Data
 
 Download observations from the archives of the Canadian Astronomy Data Centre (CADC) into your project directory with
 `cadcget`, and find them with `cadc-tap`. The archives hold data of telescopes such as CFHT, JCMT, and Gemini.
@@ -129,6 +129,7 @@ These options and rules apply to a query:
   forces a query without a login.
 
 <span id="use-the-python-api"></span>
+<span id="related-guides"></span>
 
 ## Download from Python
 
@@ -150,9 +151,3 @@ client.cadcget("CFHT/806045o.fits.fz", dest="/arc/projects/PROJECT/raw/")
 
 `StorageInventoryClient()` without an argument works without a login. `dest` takes a file name, an existing
 directory, or a file object that is open for writing.
-
-<span id="related-guides"></span>
-
-## Next steps
-
-- [Groups and permissions](../permissions.md) lets your project read what you downloaded.

@@ -1,4 +1,4 @@
-# Community triage and release updates
+# Community Triage & Release Updates { #community-triage-and-release-updates }
 
 The [community guidelines](../platform/community/guidelines.md) describe the public workflow. This page is the
 maintainer procedure. Keep substantive decisions in the original public conversation or its linked implementation

@@ -12,6 +12,6 @@ scientific engagement.
 | To find | Read |
 | --- | --- |
 | The partner organizations of CANFAR | [Partners](partners.md) |
-| The purpose and the mission of CANFAR | [Terms of reference](terms.md) |
+| The purpose and the mission of CANFAR | [Terms of Reference](terms.md) |
 | The text to cite in a publication | [Acknowledgement](acknowledgement.md) |
 | Help with a Science Platform Server | [Contact CANFAR support](../platform/support/index.md#contact) |

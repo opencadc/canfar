@@ -1,4 +1,4 @@
-# Upstream provenance
+# Upstream Provenance
 
 `canfar` installs its storage dependencies from PyPI. Both distributions come from
 [opencadc/fsspec-tools](https://github.com/opencadc/fsspec-tools). Update this record when their requirements or
@@ -28,7 +28,7 @@ transitive dependency in `uv.lock`.
 - `uv.lock` records registry versions and artifact hashes. Use the lockfile to reproduce development installs, and
   review the upstream changes when you update it.
 - `vosfs` v0.8.0 added HTTP `Range` requests. The `vault` byte endpoint honours them, and Cavern behind `arc` does
-  not. Behaviour therefore differs per Storage Identifier. See [Remote files in Python](../client/data.md).
+  not. Behaviour therefore differs per Storage Identifier. See [Remote Files in Python](../client/data.md).
 
 ## History
 
@@ -39,7 +39,7 @@ transitive dependency in `uv.lock`.
 - `v0.9.0` with `fsspec-cli-v0.8.0`: upstream simplification of both packages.
 - `v0.10.0` with `fsspec-cli-v0.9.0`: verified resumption of recursive copies, and restored shell listings. A
   recursive copy skips a destination file only after it matches content checksums or compares staged bytes. Size
-  alone is not enough. See [Data commands](../cli/data.md).
+  alone is not enough. See [Data Commands](../cli/data.md).
 - `v0.11.0` with `fsspec-cli-v0.10.0`: transfer logging per file, and fewer requests for tree and bulk operations.
   See [Logging](../cli/logging.md).
 - `d6e2a44e3433bcff2e8f61437f10f2ce9f902a72`: both packages come from `shinybrar/vostools`. The distribution of the

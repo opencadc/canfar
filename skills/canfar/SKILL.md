@@ -28,7 +28,7 @@ Three states mark progress. Claim only the one you observed:
    | Listing, copying, or reading files on `arc`, `vault`, or another Storage Identifier | [references/data.md](references/data.md) |
    | How the platform works: storage, images, permissions, DOI, CVMFS, support | [Platform questions](#platform-questions) below |
    | Giving feedback, reporting a problem, or following the roadmap | [Community feedback](#community-feedback) below |
-   | An installed CLI extension | [CLI extensions](https://www.opencadc.org/canfar/edge/cli/extensions/) and that extension's help |
+   | An installed CLI extension | [CLI Extensions](https://www.opencadc.org/canfar/edge/cli/extensions/) and that extension's help |
 
    A platform question or feedback request needs only its linked page.
    Extension requests use step 2 and the extension's page and help; follow

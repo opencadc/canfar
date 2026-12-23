@@ -1,4 +1,4 @@
-# Configuration models
+# Configuration Models
 
 These models describe every key of your configuration file, and `ConfigurationEditor` changes and saves it.
 [Change a setting](../configuration.md#edit) shows how, and [Keys](../configuration.md#keys) explains each key.

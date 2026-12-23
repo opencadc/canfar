@@ -2,7 +2,7 @@
 icon: lucide/puzzle
 ---
 
-# CLI extensions
+# CLI Extensions
 
 A Python package can add a command of its own to `canfar`.
 

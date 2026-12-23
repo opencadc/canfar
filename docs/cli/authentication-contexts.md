@@ -4,7 +4,7 @@ icon: lucide/key-round
 
 <div id="authentication-and-servers"></div>
 
-# Log in and select a Server
+# Login & Server Selection
 
 Log in to an Identity Provider (IDP), select the Science Platform Server that runs your Sessions, and manage your saved
 logins. A program can use a token instead of a saved login.
@@ -219,6 +219,12 @@ The storage of the CADC, `arc` and `vault`, always uses your `cadc` login, even 
     `canfar auth show` does not prove that you logged in. Its `Expiry` is `N/A` until `canfar login cadc` or
     `canfar server use` has saved the end of a certificate.
 
+<span id="configuration-shape"></span>
+<span id="configuration"></span>
+<span id="the-configuration-file"></span>
+The client saves the logins, the Servers and the selection in `~/.canfar/config.yaml`.
+[Settings & Variables](../client/configuration.md#file) shows this file.
+
 <span id="machine-output-rules"></span>
 For a program, add `-o json` or `-o yaml` to `canfar auth show` or `canfar auth ls`. This
 [machine output](cli-help.md#machine-output) holds the IDP, its name, the mode, the expiry, the active state and the
@@ -334,10 +340,3 @@ Replace `TOKEN` with your token. These rules apply:
   the token, by the [order of credentials](../client/client.md#credentials).
 - Unset both variables before you log in to another IDP. The login commands
   [send them to every Server that they ask](../client/configuration.md#variables).
-
-## Next steps
-
-- [First Session with the CLI](quick-start.md) launches a notebook with your new login.
-- [CLI commands](cli-help.md#canfar-login) lists every option of `canfar login`, `canfar auth` and `canfar server`.
-- <span id="configuration-shape"></span><span id="configuration"></span><span id="the-configuration-file"></span>[Settings and variables](../client/configuration.md#file)
-  shows `~/.canfar/config.yaml`, where the client saves your logins, the Servers and the selection.

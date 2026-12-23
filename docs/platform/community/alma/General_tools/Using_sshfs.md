@@ -6,6 +6,6 @@
 
 # Using SSHFS
 
-CANFAR retired the SSHFS instructions. [Copy files](../../../storage/transfers.md) has the ways that work now: the browser and the client.
+CANFAR retired the SSHFS instructions. [Copy Files](../../../storage/transfers.md) has the ways that work now: the browser and the client.
 
 Back to [the ALMA workflow](../index.md).

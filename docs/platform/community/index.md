@@ -1,7 +1,7 @@
 <div id="canfar-community-resources"></div>
 <div id="community-workflows"></div>
 
-# Astronomy workflows
+# Astronomy Workflows
 
 Workflows for one instrument or one software package, from the data to the result. They build on the general pages
 about [Sessions](../sessions/index.md), [storage](../storage/index.md), and
@@ -9,7 +9,7 @@ about [Sessions](../sessions/index.md), [storage](../storage/index.md), and
 
 <div class="grid cards canfar-links" markdown>
 
--   :lucide-list-checks: [Best practices](../best-practices.md)
+-   :lucide-list-checks: [Best Practices](../best-practices.md)
 
     Rules for a workflow that you can repeat and automate.
 
@@ -26,4 +26,4 @@ about [Sessions](../sessions/index.md), [storage](../storage/index.md), and
 To share your own workflow, post it in
 [Show and tell](https://github.com/opencadc/canfar/discussions/categories/show-and-tell), or send it to
 [support@canfar.net](mailto:support@canfar.net). For questions and feedback, see
-[Community and feedback](guidelines.md).
+[Community & Feedback](guidelines.md).

@@ -31,11 +31,12 @@ def _targets(entries: list[dict[str, Any]]) -> Iterator[str]:
 
 
 FILES = [path.relative_to(ROOT / "docs") for path in (ROOT / "docs").rglob("*.md")]
+# Published release notes link to this page, which shows client/get-started.md.
+SECOND_ADDRESS = "client/home.md"
 PAGES = [
     page
     for page in sorted(path.as_posix() for path in FILES)
-    # client/agents.md only sends readers of its old address to the new page.
-    if not _matches(page, [*PROJECT["exclude_docs"].split(), "client/agents.md"])
+    if not _matches(page, [*PROJECT["exclude_docs"].split(), SECOND_ADDRESS])
 ]
 TEXT = {page: (ROOT / "docs" / page).read_text(encoding="utf-8") for page in PAGES}
 WRITTEN = [page for page in PAGES if not _matches(page, ["releases/*", "changelog.md"])]

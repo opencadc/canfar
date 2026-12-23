@@ -4,7 +4,7 @@ icon: lucide/bug
 
 <div id="bug-reports"></div>
 
-# Troubleshoot the client and report bugs
+# Troubleshoot the Client & Report Bugs
 
 Find the message that the `canfar` client printed, and follow its repair. If the problem remains, report it, and
 remove private data from what you attach.
@@ -17,7 +17,7 @@ remove private data from what you attach.
     also holds the `--env` values of each launch there.
 
 For a Session that stays `Pending`, does not open, or lost its files, see
-[Troubleshooting and support](../platform/support/index.md).
+[Troubleshooting & Support](../platform/support/index.md).
 
 ## Find your message
 
@@ -315,5 +315,5 @@ privately.
 ## After you report
 
 The team reviews feedback weekly. It may ask a question, link your report to existing work, or create an issue
-from a discussion. [Community and feedback](../platform/community/guidelines.md) says how the team follows a report up to its
+from a discussion. [Community & Feedback](../platform/community/guidelines.md) says how the team follows a report up to its
 release.

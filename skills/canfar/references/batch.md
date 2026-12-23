@@ -214,9 +214,9 @@ quote it, and a short prefix also matches the user's other runs, so use the
 full request name.
 
 The complete manifest, worker, submit, verify, and cleanup scripts are in
-[Batch pipeline in Python](https://www.opencadc.org/canfar/edge/client/advanced-examples/).
+[Batch Processing in Python](https://www.opencadc.org/canfar/edge/client/advanced-examples/).
 Helper edge cases are in [Helpers](https://www.opencadc.org/canfar/edge/client/helpers/),
-pipeline sizing in [Best practices](https://www.opencadc.org/canfar/edge/platform/best-practices/),
+pipeline sizing in [Best Practices](https://www.opencadc.org/canfar/edge/platform/best-practices/),
 lifetime and deadlines in
-[Resources and limits](https://www.opencadc.org/canfar/edge/platform/sessions/limits/), and symptoms such as
+[Resources & Limits](https://www.opencadc.org/canfar/edge/platform/sessions/limits/), and symptoms such as
 `Killed` on the [support page](https://www.opencadc.org/canfar/edge/platform/support/).

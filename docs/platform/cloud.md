@@ -5,7 +5,7 @@ icon: lucide/cloud
 <div id="legacy-cloud-platform-openstack-vms"></div>
 <div id="legacy-cloud-workflows"></div>
 
-# Cloud (legacy)
+# Cloud (Legacy)
 
 Read this only if you still own a virtual machine (VM) of the older CANFAR Cloud, which runs on OpenStack. The cloud
 is not recommended for new work. Use a [Session](sessions/index.md) of the Science Platform instead.

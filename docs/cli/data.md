@@ -2,7 +2,7 @@
 icon: lucide/database
 ---
 
-# Data commands
+# Data Commands
 
 `canfar data` lists, reads, copies, and deletes files on your computer and in CANFAR storage. Look up here how to
 write a path, what each command and option does, and how `cp` treats existing files.
@@ -12,8 +12,8 @@ write a path, what each command and option does, and how `cp` treats existing fi
     The commands have been in the client since v1.5.0. Your storage permissions apply as before.
     [Tell us what works and what does not](../platform/community/guidelines.md#give-feedback-on-the-data-beta).
 
-For the steps of a task, see [Copy files](../platform/storage/transfers.md). For Python, see
-[Remote files in Python](../client/data.md).
+For the steps of a task, see [Copy Files](../platform/storage/transfers.md). For Python, see
+[Remote Files in Python](../client/data.md).
 
 <span id="sources-and-operands"></span>
 <span id="install-and-authenticate"></span>
@@ -200,4 +200,4 @@ canfar data test -e arc:/projects/PROJECT/cube.fits \
 <span id="cache-byte-ranges"></span>
 
 `canfar data` keeps no copy of remote files for later commands. To cache files or read byte ranges in a program, see
-[Remote files in Python](../client/data.md#cache).
+[Remote Files in Python](../client/data.md#cache).

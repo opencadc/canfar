@@ -115,6 +115,19 @@ Launch a listed image by the tag in the list. A name with another tag, or with a
 You need an image that [passes the test on your computer](build.md#test), and a registry project that gives your
 account permission to push. If you have no such project, [write to CANFAR support](../support/index.md#contact).
 
+<span id="vulnerability-scanning"></span>
+<span id="scanning-process"></span>
+<span id="vulnerability-reports"></span>
+<span id="addressing-vulnerabilities"></span>
+<span id="storage-management"></span>
+<span id="repository-cleanup"></span>
+<span id="performance-optimization"></span>
+<span id="registry-performance"></span>
+<span id="storage-integration"></span>
+<span id="large-image-size"></span>
+<span id="image-contents"></span>
+[Keep the image small and reproducible](build.md#keep-the-image-reproducible), with pinned versions and no data.
+
 1. Open `https://images.canfar.net/`, the web page of the registry, which runs Harbor. Select
    **LOGIN VIA OIDC PROVIDER**, and log in with your CADC account.
 2. Open **User Profile** in the menu at the top right, and copy the **CLI secret**.
@@ -248,20 +261,3 @@ writes them to the file. `canfar registry ls` shows them with the source `env`.
 
 Without a saved credential and without both variables, a launch with `--private` fails before it sends a request.
 The error starts with `No container registry credential for images.canfar.net`.
-
-<span id="vulnerability-scanning"></span>
-<span id="scanning-process"></span>
-<span id="vulnerability-reports"></span>
-<span id="addressing-vulnerabilities"></span>
-<span id="storage-management"></span>
-<span id="repository-cleanup"></span>
-<span id="performance-optimization"></span>
-<span id="registry-performance"></span>
-<span id="storage-integration"></span>
-<span id="large-image-size"></span>
-<span id="image-contents"></span>
-
-## Next steps
-
-- [Keep the image small and reproducible](build.md#keep-the-image-reproducible), with pinned versions and no data.
-- [Launch and manage Sessions](../sessions/manage.md#launch) with the image.

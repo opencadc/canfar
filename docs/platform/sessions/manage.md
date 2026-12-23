@@ -2,7 +2,7 @@
 icon: lucide/circle-play
 ---
 
-# Launch and manage Sessions
+# Launch & Manage Sessions
 
 Launch a Session, find out why it waits, open it, renew it, and delete it, in the browser, on the command line, or
 from Python.
@@ -239,8 +239,3 @@ For Sessions that failed, write `Failed` in place of `Completed`.
 
 An empty name matches every Session, so `canfar prune "" headless Completed` deletes all your `Completed` `headless`
 Sessions. `canfar prune` can also match a [pattern](../../cli/cli-help.md#canfar-prune).
-
-## Next steps
-
-- [Resources and limits](limits.md): choose memory and cores, and see how long Sessions last.
-- [Batch processing](batch.md): run a script without a browser, or many copies of it.

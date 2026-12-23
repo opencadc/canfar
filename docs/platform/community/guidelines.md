@@ -4,7 +4,7 @@ icon: lucide/messages-square
 
 <div id="get-help-and-shape-canfar"></div>
 
-# Community and feedback
+# Community & Feedback
 
 Ask a question, report a problem, or propose an idea in the place where the right people see it. You do not need
 to write code, and you do not need to know which part of CANFAR is at fault.

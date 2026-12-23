@@ -1,4 +1,4 @@
-# Selection model
+# Selection Model
 
 ::: canfar.models.active
     options:

@@ -26,6 +26,7 @@ Most tasks need no vostools:
 | Work with files of ARC in a Session | The paths under `/arc` |
 | Copy, list, and inspect from a terminal | [`canfar data`](transfers.md#terminal) |
 | Read and write from Python | [`canfar.storage`](../../client/data.md) |
+| <span id="integration-with-archives"></span>Download from the CADC archives | [`cadcget`](archives.md). vostools and `canfar data` do not reach them. |
 | Give a group access | [Storage Management](../permissions.md#give-access), or `vchmod` |
 | Send only the new and changed files of a local directory | `vsync` |
 | Delete a directory with its files from a terminal | `vrm -R` |
@@ -69,7 +70,7 @@ Four things follow for your work:
 <span id="caching-strategy"></span>
 <span id="caching-and-local-mirrors"></span>
 
-From Python, [Remote files in Python](../../client/data.md) opens a service, reads
+From Python, [Remote Files in Python](../../client/data.md) opens a service, reads
 [parts of a large file](../../client/data.md#ranges), and keeps [a cache](../../client/data.md#cache).
 
 <span id="legacy-vostools"></span>
@@ -197,11 +198,22 @@ The arguments mean this:
 - `g+r` lets the group read, and `g+w` lets it write. Each replaces the groups that were set before, so name every
   group that keeps its access. `g+rw` takes two names, the group that reads and then the group that writes.
 - `o+r` makes the path public, and `o-r` takes that back.
+  <span id="data-publication"></span>To publish the data of a paper with an identifier that readers can cite,
+  [get a DOI](../doi.md).
 - `-R` applies the change to everything below a directory.
 - To name several groups, pass them as one argument in quotes with spaces between them, such as `"GROUP1 GROUP2"`.
   The limit is three groups.
 
+<span id="troubleshooting"></span>
+<span id="common-issues"></span>
+<span id="debugging-and-diagnostics"></span>
+<span id="troubleshooting_1"></span>
+<span id="common-issues_1"></span>
+If a command is refused, go through [Permission denied](../support/index.md#permission-denied).
+
 <span id="metadata-management"></span>
+<span id="related-storage-docs"></span>
+<span id="related-guides"></span>
 
 ### Links, locks, and properties
 
@@ -218,19 +230,3 @@ Each command does one thing:
   `vlock --verbose PATH` prints `True` or `False` for the state.
 - `vtag` sets a property of your own on a file or a directory. `vtag PATH` lists the properties, and
   `vtag PATH quality --remove` deletes one.
-
-<span id="data-publication"></span>
-<span id="integration-with-archives"></span>
-<span id="troubleshooting"></span>
-<span id="common-issues"></span>
-<span id="debugging-and-diagnostics"></span>
-<span id="troubleshooting_1"></span>
-<span id="common-issues_1"></span>
-<span id="related-storage-docs"></span>
-<span id="related-guides"></span>
-
-## Next steps
-
-- [Publish data with a DOI](../doi.md) makes the data of a paper public, with an identifier that readers can cite.
-- [Download CADC archive data](archives.md) covers the archives, which vostools and `canfar data` do not reach.
-- [Permission denied](../support/index.md#permission-denied) helps when a command is refused.

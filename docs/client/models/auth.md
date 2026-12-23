@@ -1,4 +1,4 @@
-# Login models
+# Login Models
 
 ::: canfar.models.auth
     options:

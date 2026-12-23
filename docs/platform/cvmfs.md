@@ -4,7 +4,7 @@ icon: lucide/library
 
 <div id="software-repositories-cvmfs"></div>
 
-# Use Alliance software from CVMFS
+# Use Alliance Software from CVMFS
 
 Load compilers, libraries, and tools of the Digital Research Alliance of Canada in a Session without installing them.
 They come from the [CernVM File System (CVMFS)](https://cvmfs.readthedocs.io/en/stable/), a read-only file system
@@ -87,6 +87,7 @@ canfar create headless skaha/astroml:latest -- bash /arc/projects/PROJECT/run.sh
 <span id="pros-and-trade-offs-user-perspective"></span>
 <span id="advanced-cvmfs-containers-hybrid-model"></span>
 <span id="platform-evolution"></span>
+<span id="related-guides"></span>
 
 ## Choose where software lives
 
@@ -104,12 +105,3 @@ Before you build on CVMFS, know its limits:
   under `/cvmfs`.
 - **An image does not get it.** A version that CVMFS publishes is not installed in a Container Image.
 - **A cache is no record.** Do not rely on a private cache on one node to get the same software again.
-
-<span id="related-guides"></span>
-
-## Next steps
-
-- [Ways to add software](containers/index.md#add-software): compare an image, an environment, and a package in your
-  home directory.
-- [Build an image](containers/build.md): fix the software of a workflow for every run.
-- [Batch processing](sessions/batch.md): run the script on many inputs.

@@ -7,14 +7,29 @@ icon: lucide/sparkles
 <div id="stay-updated"></div>
 <div id="where-these-changes-landed"></div>
 
-# What's new in the client
+# What's New in the Client
 
 The latest release of the client is [v1.6.0](https://github.com/opencadc/canfar/releases/tag/v1.6.0), of
-November 30, 2026. Each section names what one release changed for you, and what to do about it.
+November 30, 2026. Each section names what one release changed for you, and what to do about it. Platform releases,
+such as [2026.3](../releases/2026-3.md), have their own numbers.
 
-Run `canfar version` to see which release you have. Check the help of a command and the Python API as well as the
-version. The [upgrade guide](migration.md) has the steps for scripts and configuration files of older releases.
-Platform releases, such as [2026.3](../releases/2026-3.md), have their own numbers.
+## Upgrade the client { #upgrade }
+
+!!! danger "The first run of v1.6.0 deletes a registry credential of v1.5"
+
+    Before you upgrade from v1.5 or older, follow the [Upgrade Guide](migration.md). It has the steps for your scripts
+    and your configuration file.
+
+Run `canfar version` to see which release you have. Then use the command for the way that you installed the client.
+
+| You installed with | Upgrade with |
+| --- | --- |
+| `pip install canfar` | `pip install --upgrade canfar`, in the same environment |
+| `uv tool install canfar` | `uv tool upgrade canfar` |
+| `pipx install canfar` | `pipx upgrade canfar` |
+| `uv add canfar` | `uv sync --upgrade-package canfar`, in the project |
+
+After an upgrade, check the help of a command and the Python API as well as the version.
 
 <span id="unreleased-changes-after-v152"></span>
 
@@ -22,8 +37,7 @@ Platform releases, such as [2026.3](../releases/2026-3.md), have their own numbe
 
 !!! info "Not released yet"
 
-    Only the development branch has these changes. To try them,
-    [install the development branch](get-started.md#install).
+    Only the development branch has these changes. To try them, [install the development branch](#development).
 
 Three changes concern scripts that read an exit status:
 
@@ -56,6 +70,27 @@ The other changes protect your logins and make errors shorter:
 - Programs that run at the same time can share one OpenID Connect (OIDC) login. A token refresh no longer undoes
   settings that another program saved, and each program uses the token that another one refreshed.
 - `canfar login cadc` makes the certificate file private before it writes the key into it.
+
+<span id="development"></span>
+
+??? note "Try the development branch"
+
+    To test unreleased changes, use a separate checkout with its own environment. You need Git and uv.
+
+    ```bash title="On your computer"
+    git clone --branch main https://github.com/opencadc/canfar.git canfar-preview
+    cd canfar-preview
+    uv sync
+    source .venv/bin/activate
+    canfar --help
+    ```
+
+    The line with `activate` is for a shell on macOS or Linux. In another shell, put `uv run` before each command in
+    the checkout, as in `uv run canfar ps`. A checkout can print the version of the last release. To see whether a
+    feature is there, read the help of its command, such as `canfar create --help`.
+
+    The checkout uses your normal `~/.canfar/config.yaml` and can upgrade it. An older client then cannot read the
+    file. Read the [Upgrade Guide](migration.md) first.
 
 ## v1.6.0
 
@@ -187,7 +222,7 @@ The Session clients gained three features, and three older calls became stricter
 
 ### Update scripts and configuration
 
-Several commands and settings have new names. The upgrade guide has the old and the new form of each:
+Several commands and settings have new names. The Upgrade Guide has the old and the new form of each:
 
 - [`-o json` and `-o yaml` replace `--json` and `--yaml`](migration.md#update-command-lines). The data goes to
   standard output, and every message to standard error. `canfar create --dry-run` shows the request, and does not
