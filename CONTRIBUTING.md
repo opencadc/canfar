@@ -71,7 +71,7 @@ Python 3.11 to 3.15, and fails when they cover less than 75% of the code.
 
 Tests with the marker `slow` use a real Server and need a CANFAR account. CI runs them after a change of
 `canfar/` or `tests/` reaches `main`. To run one test file or the slow tests, see
-[Run the tests](https://www.opencadc.org/canfar/edge/client/testing/).
+[Run the Tests](https://www.opencadc.org/canfar/edge/client/testing/).
 
 <span id="contributing-to-documentation"></span>
 <span id="documentation"></span>
@@ -97,12 +97,14 @@ The strict build fails on a link or an API name that it cannot resolve. Each kin
 | `info` | A feature is in beta or not released. |
 | `quote` | The reader copies the text to cite. |
 
-Three more rules apply:
+Five more rules apply:
 
+- **Menu labels and page titles** are in Title Case, with `&` for "and". Headings inside a page are in sentence case.
 - **Tabs** have one of these labels: `Portal`, `CLI`, `Python`, `Async Python`, `macOS`, `Linux`, `Windows`, or the
   name of a coding agent.
 - **Headings** that other pages link to have a fixed id, such as `## Renew a Session { #renew }`. Keep the id
   when you change the heading.
+- **Links** stand in the text where the reader needs them. Do not end a page with a list such as "Next steps".
 - **Examples** work as shown, and use the image `skaha/astroml:latest`.
 
 These fast tests compare the pages with the code:
