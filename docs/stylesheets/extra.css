@@ -36,6 +36,37 @@
   opacity: 1;
 }
 
+/* The bar with the copyright slides in when the pointer reaches the bottom edge of the window.
+   A touch screen has no pointer, so there the bar stays at the end of the page. */
+@media screen and (hover: hover) {
+  .md-footer-meta {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 3;
+    background: linear-gradient(var(--md-default-fg-color--lightest) 0 0) var(--md-default-bg-color);
+    transform: translateY(100%);
+  }
+
+  .md-footer-meta::before {
+    position: absolute;
+    inset: auto 0 100%;
+    height: .4rem;
+    content: "";
+  }
+
+  /* The delay keeps the bar away when the pointer only passes the edge. */
+  .md-footer-meta:is(:hover, :focus-within) {
+    transform: none;
+    transition-delay: .3s;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .md-footer-meta {
+    transition: transform .2s;
+  }
+}
+
 /* Tables are as wide as the text around them. */
 .md-typeset__table {
   min-width: 100%;
