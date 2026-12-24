@@ -16,7 +16,7 @@ from fsspec.asyn import get_loop, sync
 from fsspec.implementations.asyn_wrapper import AsyncFileSystemWrapper
 from fsspec.implementations.local import LocalFileSystem
 
-from canfar.client import HTTPClient
+from canfar.client import HTTPClient, runtime_credential
 from canfar.exceptions.context import AuthContextError, AuthRequiredError
 from canfar.models.config import Configuration
 from canfar.models.http import LOCAL
@@ -88,7 +88,7 @@ async def _resolve(
             token=token,
             certificate=certificate,
         )
-        credential = await client._materialize_credentials()  # noqa: SLF001
+        credential = await runtime_credential(client)
     except AuthRequiredError:
         # The upstream data CLI renders exception text, without structured hints.
         reason = f"Credential cannot be used. Run 'canfar login {idp}'."

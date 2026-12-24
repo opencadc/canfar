@@ -31,7 +31,7 @@ from pydantic import (
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from canfar import __version__
-from canfar.auth import oidc, x509
+from canfar.auth import x509
 from canfar.exceptions.context import AuthContextError, AuthRequiredError
 from canfar.hooks.httpx import auth, debug, errors, expiry
 from canfar.models.auth import (
@@ -249,6 +249,11 @@ class HTTPClient(BaseSettings):
         return self._transport
 
     @property
+    def refresh_lock(self) -> asyncio.Lock:
+        """The lock that lets only one async request at a time renew the token."""
+        return self._refresh_lock
+
+    @property
     def client(self) -> Client:
         """The ``httpx2.Client`` for synchronous requests, opened on first use.
 
@@ -382,22 +387,6 @@ class HTTPClient(BaseSettings):
             )
         return credential
 
-    async def _refresh_oidc(self) -> OIDCCredential | None:
-        """Return the saved OIDC record, and refresh it if its token has expired.
-
-        Only one request at a time runs this, so concurrent requests share one
-        refresh.
-        """
-        async with self._refresh_lock:
-            credential, parameters = auth._refresh(self)  # noqa: SLF001
-            if credential is None or parameters is None:
-                return credential
-            with auth._refresh_errors(credential):  # noqa: SLF001
-                refreshed = await oidc.refresh(*parameters)
-                return oidc._persist(  # noqa: SLF001
-                    self.config, credential, refreshed
-                )
-
     @classmethod
     def build(
         cls,
@@ -436,23 +425,6 @@ class HTTPClient(BaseSettings):
             **{key: value for key, value in supplied.items() if value is not None},
             **extra,
         )
-
-    async def _materialize_credentials(self) -> RuntimeCredential:
-        """Return a token or a certificate path that is ready to use."""
-        if _has_runtime_token(self.token):
-            return RuntimeCredential(token=self.token.get_secret_value())
-        if self.certificate is not None:
-            return RuntimeCredential(certificate=x509.valid(self.certificate))
-
-        credential = self.authentication_record
-        if isinstance(credential, X509Credential) and credential.path is not None:
-            certificate = x509.inspect(credential.path)["path"]
-            return RuntimeCredential(certificate=str(certificate))
-        credential = await self._refresh_oidc()
-        if credential is None or credential.token.access is None:
-            msg = "No saved credential to materialize."
-            raise ValueError(msg)
-        return RuntimeCredential(token=credential.token.access.get_secret_value())
 
     def _get_base_url(self) -> URL:
         """Return ``url``, or else the address and version of the active Server."""
@@ -585,3 +557,24 @@ class HTTPClient(BaseSettings):
         client, self._asynclient = self._asynclient, None
         if client is not None:
             await client.aclose()
+
+
+async def runtime_credential(client: HTTPClient) -> RuntimeCredential:
+    """Return the token or the certificate path of ``client``, ready to use.
+
+    This refreshes an expired OIDC token first.
+    """
+    if _has_runtime_token(client.token):
+        return RuntimeCredential(token=client.token.get_secret_value())
+    if client.certificate is not None:
+        return RuntimeCredential(certificate=x509.valid(client.certificate))
+
+    credential = client.authentication_record
+    if isinstance(credential, X509Credential) and credential.path is not None:
+        certificate = x509.inspect(credential.path)["path"]
+        return RuntimeCredential(certificate=str(certificate))
+    credential = await auth.current_record(client)
+    if credential is None or credential.token.access is None:
+        msg = "No saved credential to materialize."
+        raise ValueError(msg)
+    return RuntimeCredential(token=credential.token.access.get_secret_value())

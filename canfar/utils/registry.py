@@ -217,7 +217,7 @@ async def workers(
 
     The result is ``None`` when the saved credential does not work.
     """
-    from canfar.client import HTTPClient  # noqa: PLC0415
+    from canfar.client import HTTPClient, runtime_credential  # noqa: PLC0415
 
     base_config = config or Configuration()
     client = HTTPClient.build(
@@ -229,7 +229,7 @@ async def workers(
     certificate: Path | None = None
     if client.uses_runtime_credentials or client.authentication_record is not None:
         try:
-            credential = await client._materialize_credentials()  # noqa: SLF001
+            credential = await runtime_credential(client)
         except (
             AuthContextError,
             AuthExpiredError,

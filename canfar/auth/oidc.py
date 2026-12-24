@@ -269,7 +269,9 @@ def _username(response: Response) -> str | None:
     return response.json().get("preferred_username")
 
 
-def _refresh(credential: OIDCCredential) -> tuple[str, str, str, str] | None:
+def refresh_parameters(
+    credential: OIDCCredential,
+) -> tuple[str, str, str, str] | None:
     """Return what ``refresh`` needs, or ``None`` for a record that it cannot renew."""
     url, client, token = credential.endpoints.token, credential.client, credential.token
     if (
@@ -288,7 +290,7 @@ def _refresh(credential: OIDCCredential) -> tuple[str, str, str, str] | None:
     )
 
 
-def _persist(
+def persist(
     config: Configuration, credential: OIDCCredential, refreshed: dict[str, Any]
 ) -> OIDCCredential:
     """Check the new tokens, and save them without changing other settings.

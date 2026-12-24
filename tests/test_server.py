@@ -486,12 +486,12 @@ def test_capability_enrichment_runs_concurrently_off_event_loop(serve):
     materialize = AsyncMock(return_value=RuntimeCredential(token="current-token"))
     with (
         patch("canfar._server_discovery._discovered_to_server", side_effect=convert),
-        patch("canfar.client.HTTPClient._materialize_credentials", materialize),
+        patch("canfar.client.runtime_credential", materialize),
     ):
         servers = discover("srcnet", config=config, save=False)
 
     assert [server.name for server in servers] == ["one", "two"]
-    materialize.assert_awaited_once_with()
+    materialize.assert_awaited_once()
     assert len({id(item) for item in configs}) == 3
 
 
