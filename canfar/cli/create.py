@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING, Annotated, Any, NoReturn
 import typer
 from httpx2 import HTTPError
 from rich.markup import escape
-from typer.core import TyperOption
+from typer.core import TyperCommand, TyperOption
 
 from canfar.cli import output
 from canfar.cli.machine import OutputOption, begin, maximum
@@ -27,7 +27,7 @@ from canfar.utils import funny
 from canfar.utils.console import get_console
 
 if TYPE_CHECKING:
-    from typer._click.core import Parameter
+    from typer._click.core import Context, Parameter
 
     from canfar.models.http import ResourceRange
 
@@ -82,6 +82,19 @@ def apply_server_limits(params: list[Parameter]) -> None:
     _narrow(options["gpu"], resources.gpus, _MAX_GPUS)
     options["cpu"].help = _with_default(_CPU_HELP, resources.flexible.cores)
     options["memory"].help = _with_default(_MEMORY_HELP, resources.flexible.ram)
+
+
+class CreateCommand(TyperCommand):
+    """The ``create`` command, with the limits of the active Server in its options."""
+
+    def get_usage(self, ctx: Context) -> str:
+        """Return a usage line that shows the ``--`` before the command."""
+        return f"Usage: {ctx.command_path} [OPTIONS] KIND IMAGE [-- CMD [ARGS]...]"
+
+    def parse_args(self, ctx: Context, args: list[str]) -> list[str]:
+        """Apply the saved limits before Typer checks the options or prints the help."""
+        apply_server_limits(self.params)
+        return super().parse_args(ctx, args)
 
 
 def _narrow(option: TyperOption, bounds: ResourceRange | None, maximum: int) -> None:

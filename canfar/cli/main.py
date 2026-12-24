@@ -107,29 +107,10 @@ class _RootTyperGroup(TyperGroup):
             self._listing = False
 
 
-_LEAF_USAGE = {
-    "create": "Usage: canfar create [OPTIONS] KIND IMAGE [-- CMD [ARGS]...]",
-    "prune": "Usage: canfar prune [OPTIONS] PREFIX KIND STATUS COMMAND [ARGS]...",
-}
-
-
-class _LeafUsageCommand(TyperCommand):
-    """Command whose usage line can show its own syntax."""
-
-    def get_usage(self, ctx: ClickContext) -> str:
-        """Return the usage line in ``_LEAF_USAGE``, or else the one from Typer."""
-        return _LEAF_USAGE.get(self.name or "") or super().get_usage(ctx)
-
-
-class _CreateCommand(_LeafUsageCommand):
-    """The ``create`` command, with the limits of the active Server in its options."""
-
-    def parse_args(self, ctx: ClickContext, args: list[str]) -> list[str]:
-        """Apply the saved limits before Typer checks the options or prints the help."""
-        from canfar.cli.create import apply_server_limits  # noqa: PLC0415
-
-        apply_server_limits(self.params)
-        return super().parse_args(ctx, args)
+def _attribute(target: str) -> Any:
+    """Import a module, and return the attribute that ``module:attribute`` names."""
+    module, _, name = target.partition(":")
+    return getattr(import_module(module), name)
 
 
 @dataclass(frozen=True)
@@ -142,6 +123,7 @@ class _LazyCommand:
         help: Short help, which ``canfar --help`` shows without loading the module.
         panel: Panel of ``canfar --help`` that lists the command.
         group: Whether ``target`` is a Typer application with subcommands.
+        cls: ``module:attribute`` of the class of the command, if it has its own.
         options: More arguments for ``Typer.command`` or ``Typer.add_typer``.
     """
 
@@ -149,6 +131,7 @@ class _LazyCommand:
     help: str
     panel: str
     group: bool = False
+    cls: str | None = None
     options: dict[str, Any] = field(default_factory=dict)
 
     def summary(self, name: str) -> TyperCommand:
@@ -160,14 +143,15 @@ class _LazyCommand:
         if isinstance(self.target, EntryPoint):
             target = self.target.load()
         else:
-            module, _, attribute = self.target.partition(":")
-            target = getattr(import_module(module), attribute)
+            target = _attribute(self.target)
         host = typer.Typer(rich_markup_mode="rich")
         settings: dict[str, Any] = {
             "help": self.help,
             "rich_help_panel": self.panel,
             **self.options,
         }
+        if self.cls is not None:
+            settings["cls"] = _attribute(self.cls)
         if self.group:
             host.add_typer(target, name=name, **settings)
         else:
@@ -207,8 +191,8 @@ _COMMANDS: dict[str, _LazyCommand] = {
         "canfar.cli.create:creation",
         "Create a Session.",
         "Sessions",
+        cls="canfar.cli.create:CreateCommand",
         options={
-            "cls": _CreateCommand,
             "context_settings": {**_HELP_OPTIONS, "allow_interspersed_args": True},
             "no_args_is_help": True,
         },
@@ -247,11 +231,8 @@ _COMMANDS: dict[str, _LazyCommand] = {
         "canfar.cli.prune:prune_sessions",
         "Delete Sessions by name, kind, and status.",
         "Sessions",
-        options={
-            "cls": _LeafUsageCommand,
-            "context_settings": _HELP_OPTIONS,
-            "no_args_is_help": True,
-        },
+        cls="canfar.cli.prune:PruneCommand",
+        options={"context_settings": _HELP_OPTIONS, "no_args_is_help": True},
     ),
     "stats": _LazyCommand(
         "canfar.cli.stats:get_stats",

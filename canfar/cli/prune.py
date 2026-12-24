@@ -3,14 +3,27 @@
 from __future__ import annotations
 
 import asyncio
-from typing import Annotated, get_args
+from typing import TYPE_CHECKING, Annotated, get_args
 
 import typer
+from typer.core import TyperCommand
 
 from canfar.cli import output
 from canfar.models.types import Pruneable, Status
 from canfar.sessions import AsyncSession
 from canfar.utils.console import emit_cli_active_server_banner, get_console
+
+if TYPE_CHECKING:
+    from typer._click.core import Context
+
+
+class PruneCommand(TyperCommand):
+    """The ``prune`` command, with its own usage line."""
+
+    def get_usage(self, ctx: Context) -> str:
+        """Return the usage line."""
+        syntax = "[OPTIONS] PREFIX KIND STATUS COMMAND [ARGS]..."
+        return f"Usage: {ctx.command_path} {syntax}"
 
 
 def prune_sessions(
