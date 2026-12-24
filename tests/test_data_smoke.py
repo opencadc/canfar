@@ -21,11 +21,7 @@ def _skip(reason: str) -> NoReturn:
 
 def _require_live_credentials() -> None:
     """Skip unless the saved configuration has a credential for the storage."""
-    try:
-        config = Configuration()  # ty: ignore[missing-argument]
-    except Exception:  # noqa: BLE001 - optional environment preflight.
-        _skip("configuration is unavailable")
-
+    config = Configuration()
     try:
         server = next(
             (server for server in config.servers.values() if "arc" in server.storage),
