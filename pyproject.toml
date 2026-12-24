@@ -199,9 +199,15 @@ ignore = [
     "S105",    # Possible hardcoded password
     "S106",    # Possible hardcoded password
     "S108",    # Probable insecure usage of temporary file/directory
+    "TID253",  # Import of a module that the package must load late
 ]
 "docs/**/*.py" = ["INP001"]
 "canfar/models/session.py" = ["N815"]
+
+[tool.ruff.lint.flake8-tidy-imports]
+# Import these inside the function that needs them. Authlib adds 0.1 s to each command
+# that uses the network, and canfar.storage loads the configuration.
+banned-module-level-imports = ["authlib", "canfar.storage"]
 
 [tool.ruff.lint.isort]
 known-first-party = ["canfar"]

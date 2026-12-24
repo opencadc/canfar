@@ -160,7 +160,7 @@ def _map_poll_errors() -> Generator[None, None, None]:
     A 4xx reply that is not a JSON object counts as a malformed token reply. A 5xx reply
     counts as a failed login, because it raises before anything parses it.
     """
-    from authlib.integrations.base_client.errors import OAuthError  # noqa: PLC0415
+    from authlib.integrations.base_client.errors import OAuthError
 
     try:
         yield
@@ -191,7 +191,7 @@ def _backoff(interval: int, error: Exception) -> int:
 @contextmanager
 def _map_refresh_errors() -> Generator[None, None, None]:
     """Turn errors of a token refresh into ones with a fixed text and no secret."""
-    from authlib.integrations.base_client.errors import OAuthError  # noqa: PLC0415
+    from authlib.integrations.base_client.errors import OAuthError
 
     try:
         yield
@@ -465,7 +465,7 @@ async def refresh(url: str, identity: str, secret: str, token: str) -> dict[str,
             refresh token.
         ValueError: The request failed, or the reply has no access token.
     """
-    from authlib.integrations.httpx_client import AsyncOAuth2Client  # noqa: PLC0415
+    from authlib.integrations.httpx_client import AsyncOAuth2Client
 
     with _map_refresh_errors():
         async with AsyncOAuth2Client(
@@ -476,7 +476,7 @@ async def refresh(url: str, identity: str, secret: str, token: str) -> dict[str,
 
 def sync_refresh(url: str, identity: str, secret: str, token: str) -> dict[str, Any]:
     """Exchange a refresh token as :func:`refresh` does, with synchronous requests."""
-    from authlib.integrations.httpx_client import OAuth2Client  # noqa: PLC0415
+    from authlib.integrations.httpx_client import OAuth2Client
 
     with (
         _map_refresh_errors(),
@@ -502,7 +502,7 @@ async def authenticate_credential(
     itself. ``device_flow`` replaces it. ``on_authenticated`` gets the username. Without
     ``timeout``, the default of the HTTP library applies.
     """
-    from authlib.integrations.httpx_client import AsyncOAuth2Client  # noqa: PLC0415
+    from authlib.integrations.httpx_client import AsyncOAuth2Client
 
     options: dict[str, Any] = {} if timeout is None else {"timeout": Timeout(timeout)}
     flow = device_flow or partial(authflow, on_challenge=on_challenge)
@@ -541,7 +541,7 @@ def sync_authenticate_credential(
     on_challenge: ChallengePresenter | None = None,
 ) -> OIDCCredential:
     """Fill the record as :func:`authenticate_credential`, with synchronous requests."""
-    from authlib.integrations.httpx_client import OAuth2Client  # noqa: PLC0415
+    from authlib.integrations.httpx_client import OAuth2Client
 
     endpoints = credential.endpoints
     with SyncClient() as client:

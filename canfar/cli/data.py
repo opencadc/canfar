@@ -32,7 +32,7 @@ _LOCAL_HINT = (
 
 def group() -> TyperGroup:
     """Return the ``fss_cli`` commands with the storage and the help text of CANFAR."""
-    from canfar.storage import _sources  # noqa: PLC0415
+    from canfar.storage import _sources
 
     sources = _sources()
     commands = get_group(
