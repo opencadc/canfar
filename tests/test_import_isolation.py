@@ -107,7 +107,8 @@ def test_imports_ignore_saved_configuration_and_global_state(tmp_path, content):
 
 
 def test_config_package_does_not_need_the_configuration_model():
-    source = Path("canfar/models/config.py").read_text()
+    package = Path(__file__).parents[1] / "canfar"
+    source = (package / "models/config.py").read_text(encoding="utf-8")
     assert not re.search(
         r"^\s+(from|import) canfar\.config\.editor", source, re.MULTILINE
     )
