@@ -35,7 +35,6 @@ if TYPE_CHECKING:
         | json.JSONDecodeError
         | HTTPError
     )
-    """Session boundary exceptions shared by ``create`` and ``ps``."""
 
 OUTPUT_CONFLICT_EXIT_CODE = 2
 """Exit code for conflicting machine output flags."""
