@@ -8,7 +8,7 @@ import ssl
 from datetime import UTC, datetime
 from email.utils import formatdate
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, Self
+from typing import TYPE_CHECKING, Any, Self, TypeGuard
 
 from httpx2 import (
     URL,
@@ -49,7 +49,7 @@ if TYPE_CHECKING:
 log = logging.getLogger(__name__)
 
 
-def _has_runtime_token(token: SecretStr | None) -> bool:
+def _has_runtime_token(token: SecretStr | None) -> TypeGuard[SecretStr]:
     """Return whether ``token`` holds a non-empty text."""
     return token is not None and bool(token.get_secret_value())
 
@@ -362,8 +362,8 @@ class HTTPClient(BaseSettings):
         if self.certificate is not None:
             log.debug("Creating runtime SSL context with: %s", self.certificate)
             options["verify"] = self._get_ssl_context(self.certificate)
-        elif isinstance(credential, X509Credential):
-            options["verify"] = self._saved_ssl_context(credential)
+        elif isinstance(credential, X509Credential) and credential.path is not None:
+            options["verify"] = self._saved_ssl_context(credential.idp, credential.path)
         return options
 
     def _resolved_authentication_record(self) -> AuthenticationCredential | None:
@@ -440,14 +440,12 @@ class HTTPClient(BaseSettings):
     async def _materialize_credentials(self) -> RuntimeCredential:
         """Return a token or a certificate path that is ready to use."""
         if _has_runtime_token(self.token):
-            assert self.token is not None
             return RuntimeCredential(token=self.token.get_secret_value())
         if self.certificate is not None:
             return RuntimeCredential(certificate=x509.valid(self.certificate))
 
         credential = self.authentication_record
-        if isinstance(credential, X509Credential):
-            assert credential.path is not None
+        if isinstance(credential, X509Credential) and credential.path is not None:
             certificate = x509.inspect(credential.path)["path"]
             return RuntimeCredential(certificate=str(certificate))
         credential = await self._refresh_oidc()
@@ -490,18 +488,17 @@ class HTTPClient(BaseSettings):
         msg = f"{needs}; got {type(self.transport).__name__}"
         raise TypeError(msg)
 
-    def _saved_ssl_context(self, credential: X509Credential) -> ssl.SSLContext:
+    def _saved_ssl_context(self, idp: str, path: Path) -> ssl.SSLContext:
         """Load a saved certificate, or raise an error that names its IDP."""
-        assert credential.path is not None
         try:
-            x509.valid(credential.path)
-            return self._get_ssl_context(credential.path)
+            x509.valid(path)
+            return self._get_ssl_context(path)
         except FileNotFoundError as err:
             reason = "X.509 certificate has not been issued."
-            raise AuthRequiredError(credential.idp, reason) from err
+            raise AuthRequiredError(idp, reason) from err
         except (OSError, ValueError) as err:
             reason = "X.509 certificate cannot be used."
-            raise AuthContextError(credential.idp, reason) from err
+            raise AuthContextError(idp, reason) from err
 
     def _event_hooks(
         self, asynchronous: bool, credential: AuthenticationCredential | None
