@@ -8,7 +8,7 @@ import secrets
 
 
 @functools.lru_cache(maxsize=1)
-def _load_wordlist() -> tuple[str, ...]:
+def surnames() -> tuple[str, ...]:
     """Load the surnames, in lowercase ASCII, from the packaged file."""
     path = importlib.resources.files("canfar.utils") / "data" / "scientists.txt"
     text = path.read_text(encoding="utf-8")
@@ -17,4 +17,4 @@ def _load_wordlist() -> tuple[str, ...]:
 
 def name() -> str:
     """Return the surname of a random scientist, in lowercase ASCII."""
-    return secrets.choice(_load_wordlist())
+    return secrets.choice(surnames())

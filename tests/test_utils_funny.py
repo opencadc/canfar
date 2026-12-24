@@ -8,7 +8,7 @@ from canfar.utils import funny
 
 
 def test_names_are_surnames_that_sessions_can_use():
-    surnames = funny._load_wordlist()  # noqa: SLF001
+    surnames = funny.surnames()
 
     assert len(surnames) == len(set(surnames)) == 256
     assert all(re.fullmatch("[a-z]{2,16}", surname) for surname in surnames)
