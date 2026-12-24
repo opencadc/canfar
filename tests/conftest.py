@@ -26,6 +26,9 @@ os.environ["CANFAR_TEST_HOME"] = _REQUESTED_TEST_HOME
 os.environ["HOME"] = _REQUESTED_TEST_HOME
 ISOLATED_HOME.mkdir(parents=True, exist_ok=True)
 
+pytest_plugins = ["tests.helpers.fixtures"]
+"""Fixtures that import ``canfar``. pytest loads them after the home is set above."""
+
 
 @pytest.fixture(autouse=True)
 def isolate_canfar_environment(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -39,48 +42,11 @@ def isolate_canfar_environment(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 @pytest.fixture
-def config_path(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
-    """Give each test its own configuration and certificate paths, without files."""
-    from canfar.models.config import default_authentication  # noqa: PLC0415
-
-    login, path = default_authentication["cadc"], tmp_path / "config.yaml"
-    monkeypatch.setattr(login, "path", tmp_path / "cadcproxy.pem")
-    for module in ("canfar", "canfar.models.config", "canfar.cli.config"):
-        monkeypatch.setattr(f"{module}.CONFIG_PATH", path)
-    return path
-
-
-@pytest.fixture
 def api(config_path: Path, monkeypatch: pytest.MonkeyPatch) -> str:  # noqa: ARG001
     """Point clients at a test Science Platform, and return its API address."""
     monkeypatch.setenv("CANFAR_TOKEN", "test-token")
     monkeypatch.setenv("CANFAR_URL", f"{API}/")
     return API
-
-
-@pytest.fixture(params=["Session", "AsyncSession"])
-def call(request: pytest.FixtureRequest, api: str) -> Callable[..., Any]:  # noqa: ARG001
-    """Call one method of a new sync or async Session client, then close it."""
-    from canfar import sessions  # noqa: PLC0415
-
-    async def call(method: str, *arguments: Any, **options: Any) -> Any:
-        if request.param == "Session":
-            with sessions.Session() as session:
-                return getattr(session, method)(*arguments, **options)
-        async with sessions.AsyncSession() as session:
-            return await getattr(session, method)(*arguments, **options)
-
-    return call
-
-
-@pytest.fixture
-def certificate(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
-    """Return the path of the default certificate, which does not exist yet."""
-    from canfar.auth import x509  # noqa: PLC0415
-
-    path, inspect = tmp_path / "cadcproxy.pem", x509.inspect
-    monkeypatch.setattr(x509, "inspect", lambda found=path: inspect(found))
-    return path
 
 
 def _reply(answer: Any, request: httpx2.Request) -> Any:
