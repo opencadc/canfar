@@ -62,10 +62,9 @@ class _DataGroup(TyperGroup):
     @staticmethod
     def _delegate(ctx: Context) -> TyperGroup:
         resolved = ctx.meta.get(_DATA_GROUP_META_KEY)
-        if resolved is None:
+        if not isinstance(resolved, TyperGroup):
             resolved = group()
             ctx.meta[_DATA_GROUP_META_KEY] = resolved
-        assert isinstance(resolved, TyperGroup)
         return resolved
 
     def list_commands(self, ctx: Context) -> list[str]:
