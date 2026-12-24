@@ -15,7 +15,7 @@ def fetch_parameters(
     status: Status | None = None,
 ) -> dict[str, Any]:
     """Return the query of a request for Sessions, without filters that are ``None``."""
-    return FetchRequest(kind=kind, status=status).model_dump(  # ty: ignore[unknown-argument]
+    return FetchRequest(kind=kind, status=status).model_dump(
         exclude_none=True, by_alias=True
     )
 
