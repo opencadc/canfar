@@ -86,9 +86,6 @@ credentials. A CADC certificate file stays.
 
 ## Login problems { #login-problems }
 
-`canfar logs` prints the same reasons in other words, such as
-`Error: Could not fetch logs. Not authenticated with 'cadc'.`
-
 ### `Not authenticated with 'cadc'.`
 
 ```text

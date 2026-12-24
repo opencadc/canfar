@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
-from unittest.mock import AsyncMock
 
 import httpx2
 import pytest
@@ -324,19 +323,6 @@ def test_failed_deletions_are_named_and_not_counted(serve):
     matched = run("prune", "batch-1")
     assert (matched.exit_code, matched.stderr) == (0, "")
     assert dict(requests[-2].url.params) == {"type": "headless", "status": "Completed"}
-
-
-def test_unexpected_log_errors_are_reported(monkeypatch):
-    """``logs`` prints the error, and exits with 1."""
-    monkeypatch.setattr(
-        "canfar.sessions.AsyncSession.logs",
-        AsyncMock(side_effect=RuntimeError("boom")),
-    )
-
-    result = run("logs", "abc")
-
-    assert (result.exit_code, result.stdout) == (1, "@canfar\n")
-    assert result.stderr == "Error: Could not fetch logs. boom\n"
 
 
 def test_image_ls_shows_and_filters_images(serve):

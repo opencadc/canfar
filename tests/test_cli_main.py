@@ -352,6 +352,7 @@ def test_invalid_client_settings_take_one_line(entry, monkeypatch, command):
         "info abc",
         "events abc",
         "open abc",
+        "logs abc",
         "delete -f abc",
         "renew abc",
         "create headless skaha/worker:v1",
