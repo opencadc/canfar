@@ -9,7 +9,6 @@ import re
 import subprocess
 import sys
 import time
-import traceback
 from typing import TYPE_CHECKING, Any
 
 import pytest
@@ -72,6 +71,7 @@ def test_python_examples_run(
     for source in _blocks(page.read_text(encoding="utf-8"), "python"):
         if NOT_RUN.search(source):
             continue
+        sys.stdout.write(f"{source}\n")
         code = compile(source, page.name, "exec", flags=ast.PyCF_ALLOW_TOP_LEVEL_AWAIT)
         try:
             result = eval(code, names)  # noqa: S307
@@ -80,8 +80,6 @@ def test_python_examples_run(
         except ModuleNotFoundError as error:
             if error.name not in NOT_INSTALLED:
                 raise
-        except Exception:  # noqa: BLE001
-            pytest.fail(f"{source}\n{traceback.format_exc(limit=-2)}")
 
 
 def test_headless_practice_script_prints_what_the_page_shows(
