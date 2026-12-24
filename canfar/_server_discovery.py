@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+from enum import Enum, auto
 from typing import TYPE_CHECKING, Any
 from xml.etree.ElementTree import ParseError
 
@@ -29,7 +30,6 @@ if TYPE_CHECKING:
 
 log = logging.getLogger(__name__)
 
-_STORAGE_RESOURCE_UNSET = object()
 _REQUEST_ERRORS = (
     HTTPError,
     OSError,
@@ -41,6 +41,12 @@ _REQUEST_ERRORS = (
     DefusedXmlException,
 )
 """Errors that a request to a Server can raise. Any other error is a bug."""
+
+
+class _Unset(Enum):
+    """Type of the default of an argument for which ``None`` has a meaning."""
+
+    UNSET = auto()
 
 
 class ServerDiscoveryError(RuntimeError):
@@ -284,7 +290,7 @@ def enrich(
     certificate: Path | None = None,
     strict: bool = True,
     timeout: int = 2,
-    storage_resource: RegistryResource | None | object = _STORAGE_RESOURCE_UNSET,  # noqa: RUF036
+    storage_resource: RegistryResource | _Unset | None = _Unset.UNSET,
 ) -> Server:
     """Ask one Server for its version and its ways to log in.
 
@@ -322,16 +328,9 @@ def enrich(
         "certificate": certificate,
         "timeout": timeout,
     }
-    if storage_resource is not _STORAGE_RESOURCE_UNSET:
+    if storage_resource is not _Unset.UNSET:
         server = _enrich_storage(
-            server,
-            storage_resource=(
-                storage_resource
-                if isinstance(storage_resource, RegistryResource)
-                else None
-            ),
-            strict=strict,
-            **access,
+            server, storage_resource=storage_resource, strict=strict, **access
         )
     if server.url is None:
         msg = "Server URL is required to inspect capabilities."

@@ -133,12 +133,12 @@ def test_public_exports_declare_server_api():
     }
 
 
-def test_enrich_preserves_storage_resource_annotation():
-    """The type that signatures and docs show does not change."""
+def test_enrich_shows_the_types_of_storage_resource():
+    """Signatures and docs show that ``None`` differs from no argument."""
     parameters = inspect.signature(enrich).parameters
 
     assert parameters["storage_resource"].annotation == (
-        "RegistryResource | None | object"
+        "RegistryResource | _Unset | None"
     )
 
 
