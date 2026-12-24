@@ -357,7 +357,14 @@ def test_invalid_client_settings_take_one_line(entry, monkeypatch, command):
 
 @pytest.mark.parametrize(
     "command",
-    ["ps", "info abc", "events abc", "open abc", "create headless skaha/worker:v1"],
+    [
+        "ps",
+        "info abc",
+        "events abc",
+        "open abc",
+        "delete -f abc",
+        "create headless skaha/worker:v1",
+    ],
 )
 def test_a_missing_server_takes_one_line(entry, config_path, command):
     """The message says how to select a server."""

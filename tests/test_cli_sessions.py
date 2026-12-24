@@ -341,7 +341,6 @@ def test_failed_deletions_are_named_and_not_counted(serve):
 @pytest.mark.parametrize(
     ("command", "method", "code", "message"),
     [
-        ("delete --force", "destroy", 1, "Error during deletion: boom\n"),
         ("renew", "renew", 0, "Error during renewal: boom\n"),
         ("logs", "logs", 1, "Error: Could not fetch logs. boom\n"),
     ],

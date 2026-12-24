@@ -86,8 +86,8 @@ credentials. A CADC certificate file stays.
 
 ## Login problems { #login-problems }
 
-`canfar logs`, `canfar delete` and `canfar renew` print the same reasons in other words, such as
-`Error during deletion: Not authenticated with 'cadc'.`
+`canfar logs` and `canfar renew` print the same reasons in other words, such as
+`Error during renewal: Not authenticated with 'cadc'.`
 
 ### `Not authenticated with 'cadc'.`
 

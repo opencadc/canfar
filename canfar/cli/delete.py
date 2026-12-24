@@ -32,10 +32,7 @@ def delete_sessions(
     async def _delete() -> dict[str, bool]:
         """Delete the requested sessions from the science platform server."""
         async with AsyncSession(errors="ignore") as session:
-            try:
-                return await session.destroy(ids=session_ids)
-            except Exception as err:  # noqa: BLE001
-                output.abort(f"Error during deletion: {err}")
+            return await session.destroy(ids=session_ids)
 
     deletions = asyncio.run(_delete())
     if deleted := sum(deletions.values()):
