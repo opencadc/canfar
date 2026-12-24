@@ -41,7 +41,6 @@ PAGES = [
 TEXT = {page: (ROOT / "docs" / page).read_text(encoding="utf-8") for page in PAGES}
 WRITTEN = [page for page in PAGES if not _matches(page, ["releases/*", "changelog.md"])]
 
-# Each box has one meaning, and tabs with the same label switch together.
 BOXES = {"danger", "warning", "note", "tip", "success", "info", "quote"}
 TABS = {"Portal", "CLI", "Python", "Async Python", "macOS", "Linux", "Windows"}
 AGENTS = {"Claude Code", "Codex", "Cursor", "GitHub Copilot"}

@@ -233,7 +233,6 @@ class HTTPClient(BaseSettings):
             ValueError: The client would use an X.509 certificate, which does not work
                 with ``transport``. Pass a ``token`` instead.
         """
-        # A constructor argument, not a field, so no settings source can supply it.
         super().__init__(**values)
         if transport is not None and self._uses_x509():
             msg = (
@@ -347,7 +346,6 @@ class HTTPClient(BaseSettings):
         """Return the keyword arguments for the sync or async HTTPX2 client."""
         credential = self._resolved_authentication_record()
         options: dict[str, Any] = {
-            # Queued bulk requests wait for a connection without timing out locally.
             "timeout": Timeout(self.timeout, pool=None)
             if asynchronous
             else Timeout(self.timeout),

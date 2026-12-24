@@ -85,7 +85,6 @@ def _discover_live(
     console = get_console(stderr=True)
     with _live_output(console):
         try:
-            # The transient view redraws on terminals only; the result prints once.
             with Live(
                 grid,
                 console=console,

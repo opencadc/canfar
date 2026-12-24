@@ -37,7 +37,6 @@ async def test_session_lifecycle_is_self_contained(client, caplog) -> None:
         else:
             await stack.enter_async_context(session)
         try:
-            # A refused launch then shows the reason that the platform gave.
             with caplog.at_level(logging.DEBUG, logger="canfar.hooks.httpx.debug"):
                 created = await call(
                     "create",
