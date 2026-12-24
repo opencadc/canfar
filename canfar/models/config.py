@@ -49,6 +49,7 @@ from canfar.models.registry import (
 
 log = logging.getLogger(__name__)
 
+CLIENT_TITLE = "CANFAR Client V2"
 _CADC_URI = AnyUrl("ivo://cadc.nrc.ca/skaha")
 
 default_active = ActiveConfig(

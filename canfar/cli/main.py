@@ -390,13 +390,8 @@ def main() -> None:
     try:
         cli()
     except Exception as err:
-        from canfar.client import HTTPClient  # noqa: PLC0415
-
         mode = _leaf_output_mode(sys.argv[1:])
-        if (
-            isinstance(err, ValidationError)
-            and err.title == HTTPClient.model_config["title"]
-        ):
+        if isinstance(err, ValidationError) and err.title == config_model.CLIENT_TITLE:
             failure = StructuredError(
                 code=ErrorCode.COMMAND_VALIDATION_FAILED,
                 message=output.explain(err),

@@ -41,7 +41,7 @@ from canfar.models.auth import (
     RuntimeCredential,
     X509Credential,
 )
-from canfar.models.config import Configuration
+from canfar.models.config import CLIENT_TITLE, Configuration
 
 if TYPE_CHECKING:
     from types import TracebackType
@@ -112,7 +112,7 @@ class HTTPClient(BaseSettings):
     """
 
     model_config = SettingsConfigDict(
-        title="CANFAR Client V2",
+        title=CLIENT_TITLE,
         env_prefix="CANFAR_",
         env_nested_delimiter="__",
         case_sensitive=False,
