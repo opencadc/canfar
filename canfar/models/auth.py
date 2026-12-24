@@ -10,7 +10,7 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, SecretStr
 
-from canfar.auth import x509
+from canfar.auth import certificate
 from canfar.idp import AuthMode
 
 log = logging.getLogger(__name__)
@@ -153,7 +153,7 @@ class X509Credential(BaseModel):
         if self.path is None:
             return True
         if math.isclose(self.expiry, 0.0, abs_tol=1e-9):
-            self.expiry = x509.expiry(self.path)
+            self.expiry = certificate.expiry(self.path)
             log.debug("computed expiry from cert: %s", self.expiry)
         return self.expiry <= time.time()
 
