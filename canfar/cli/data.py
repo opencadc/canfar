@@ -6,6 +6,7 @@ from itertools import takewhile
 from typing import TYPE_CHECKING, Any
 
 import typer
+from fss_cli import App
 from typer.core import TyperGroup
 from typer.main import get_group
 
@@ -31,8 +32,6 @@ _LOCAL_HINT = (
 
 def group() -> TyperGroup:
     """Return the ``fss_cli`` commands with the storage and the help text of CANFAR."""
-    from fss_cli import App  # noqa: PLC0415
-
     from canfar.storage import _sources  # noqa: PLC0415
 
     sources = _sources()

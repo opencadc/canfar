@@ -12,6 +12,7 @@ from contextlib import asynccontextmanager
 from functools import partial
 from typing import TYPE_CHECKING
 
+import vosfs
 from fsspec.asyn import get_loop, sync
 from fsspec.implementations.asyn_wrapper import AsyncFileSystemWrapper
 from fsspec.implementations.local import LocalFileSystem
@@ -28,7 +29,6 @@ if TYPE_CHECKING:
     from fss_cli import AsyncFilesystemSource
     from fsspec.spec import AbstractFileSystem
     from pydantic import SecretStr
-    from vosfs import VOSpaceFileSystem
 
     from canfar.models.auth import RuntimeCredential
     from canfar.models.http import Server, VOSpaceService
@@ -104,12 +104,10 @@ def _build(
     credential: RuntimeCredential,
     *,
     asynchronous: bool,
-) -> VOSpaceFileSystem:
+) -> vosfs.VOSpaceFileSystem:
     """Return a VOSpace filesystem that uses ``credential``."""
-    from vosfs import VOSpaceFileSystem as _VOSpaceFileSystem  # noqa: PLC0415
-
     build = partial(
-        _VOSpaceFileSystem,
+        vosfs.VOSpaceFileSystem,
         endpoint,
         asynchronous=asynchronous,
         skip_instance_cache=True,

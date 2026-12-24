@@ -19,7 +19,7 @@ from typing import TYPE_CHECKING, NoReturn
 from httpx2 import HTTPError
 
 import canfar.server as server_service
-from canfar.auth import oidc
+from canfar.auth import oidc, x509
 from canfar.errors import ErrorCode, StructuredError
 from canfar.idp import IdpInfo, get_idp
 from canfar.models.auth import (
@@ -412,8 +412,6 @@ def _device_login_errors() -> Generator[None, None, None]:
 
 
 def _authenticate_x509(idp: str) -> X509Credential:
-    from canfar.auth import x509  # noqa: PLC0415
-
     try:
         info = x509.inspect()
     except (FileNotFoundError, ValueError) as exc:
