@@ -79,12 +79,8 @@ def _restore_secrets(config: Configuration, data: dict[str, Any]) -> None:
                 record[section][field] = secret.get_secret_value()
 
 
-def _save_config(config: Configuration) -> None:
-    """Write the configuration to a temporary file, and move it over the old one."""
-    # Resolved at call time so tests can isolate the configuration path.
-    from canfar.models.config import CONFIG_PATH  # noqa: PLC0415
-
-    target = CONFIG_PATH
+def _save_config(config: Configuration, target: Path) -> None:
+    """Write the configuration to a temporary file, and move it over ``target``."""
     target.parent.mkdir(parents=True, exist_ok=True)
     temporary: Path | None = None
     try:
@@ -129,6 +125,7 @@ class ConfigurationEditor:
     """
 
     _config: Configuration
+    _path: Path
 
     def get(self, key: str) -> Any:
         """Read one setting.
@@ -192,4 +189,4 @@ class ConfigurationEditor:
         Raises:
             OSError: Writing the file failed. The old file stays as it was.
         """
-        _save_config(self._config)
+        _save_config(self._config, self._path)

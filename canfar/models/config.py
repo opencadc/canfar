@@ -314,7 +314,7 @@ class Configuration(BaseSettings):
     @property
     def editor(self) -> _ConfigurationEditor:
         """Editor that changes single settings and saves them."""
-        return _ConfigurationEditor(self)
+        return _ConfigurationEditor(self, CONFIG_PATH)
 
 
 __all__ = ["CONFIG_PATH", "Configuration", "ConsoleConfig"]
