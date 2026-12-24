@@ -13,7 +13,7 @@ import time
 from collections.abc import Awaitable, Callable, Generator
 from contextlib import contextmanager
 from functools import partial
-from typing import TYPE_CHECKING, Any, cast
+from typing import TYPE_CHECKING, Any
 
 from httpx2 import (
     AsyncClient,
@@ -271,13 +271,20 @@ def _username(response: Response) -> str | None:
 
 def _refresh(credential: OIDCCredential) -> tuple[str, str, str, str] | None:
     """Return what ``refresh`` needs, or ``None`` for a record that it cannot renew."""
-    if not credential.refreshable:
+    url, client, token = credential.endpoints.token, credential.client, credential.token
+    if (
+        not credential.refreshable
+        or url is None
+        or client.identity is None
+        or client.secret is None
+        or token.refresh is None
+    ):
         return None
     return (
-        cast("str", credential.endpoints.token),
-        cast("str", credential.client.identity),
-        cast("SecretStr", credential.client.secret).get_secret_value(),
-        cast("SecretStr", credential.token.refresh).get_secret_value(),
+        url,
+        client.identity,
+        client.secret.get_secret_value(),
+        token.refresh.get_secret_value(),
     )
 
 
