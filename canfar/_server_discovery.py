@@ -13,6 +13,8 @@ from httpx2 import HTTPError, TimeoutException, TransportError
 from pydantic import AnyHttpUrl, AnyUrl, ValidationError
 
 from canfar.auth.x509 import CertificateError
+from canfar.client import HTTPClient
+from canfar.context import Context
 from canfar.errors import ErrorCode
 from canfar.exceptions.context import AuthContextError, AuthExpiredError
 from canfar.hooks.httpx.auth import AuthenticationError as HTTPAuthenticationError
@@ -418,8 +420,6 @@ def _enrich_storage(
 
 def _fetch_capabilities(url: AnyHttpUrl, **access: Any) -> str:
     """Fetch the capabilities document of one service."""
-    from canfar.client import HTTPClient  # noqa: PLC0415
-
     with HTTPClient.build(url=url, raise_http_errors=False, **access) as client:
         http = client.client
         http.headers["Accept"] = "application/xml"
@@ -454,8 +454,6 @@ def _fetch_resources(server: Server, **access: Any) -> Server:
     When the request fails or the reply has no known limit, the Server keeps the limits
     that it has.
     """
-    from canfar.context import Context  # noqa: PLC0415
-
     try:
         url = AnyHttpUrl(f"{server.url}/{server.version}")
         with Context.build(url=url, raise_http_errors=False, **access) as context:

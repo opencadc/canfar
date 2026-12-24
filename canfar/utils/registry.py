@@ -11,6 +11,7 @@ from typing import TYPE_CHECKING
 
 from pydantic import AnyHttpUrl, BaseModel, ConfigDict
 
+from canfar.client import HTTPClient, runtime_credential
 from canfar.exceptions.context import AuthContextError, AuthExpiredError
 from canfar.idp import get_idp, registry_sources
 from canfar.models.config import Configuration
@@ -217,8 +218,6 @@ async def workers(
 
     The result is ``None`` when the saved credential does not work.
     """
-    from canfar.client import HTTPClient, runtime_credential  # noqa: PLC0415
-
     base_config = config or Configuration()
     client = HTTPClient.build(
         config=base_config,
