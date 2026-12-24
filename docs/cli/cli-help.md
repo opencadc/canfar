@@ -656,5 +656,4 @@ With `-o`, a failed command prints one of these codes on standard error.
 | `command.validation_failed` | The client rejected a launch setting, a `CANFAR_*` variable, or the key of `canfar config get`. A private launch without a credential also gives this code. | Read `message`. For a launch, run the command without `-o`, because the message then names the setting. |
 | `command.cancelled` | You stopped `canfar create` with Ctrl-C. The exit code is 130. | Run `canfar ps --all` before you launch again. |
 
-Not every failure has a code. `canfar logs` and `canfar renew` report a missing login in their own words and
-without a hint. A usage error has no code either.
+Not every failure has a code. `canfar logs` reports a missing login in its own words and without a hint. A usage error has no code either.

@@ -16,23 +16,18 @@ def renew_sessions(session_ids: SessionIds) -> None:
     async def _renew() -> None:
         """Renew the requested sessions on the science platform server."""
         async with AsyncSession(errors="ignore") as session:
-            try:
-                results = await session.renew(ids=session_ids)
-                succeeded = [sid for sid, ok in results.items() if ok]
-                failed = [sid for sid, ok in results.items() if not ok]
-                if succeeded:
-                    get_console().print(
-                        f"[bold green]Successfully renewed {len(succeeded)} "
-                        f"session(s).[/bold green]"
-                    )
-                if failed:
-                    get_console(stderr=True).print(
-                        f"[bold red]Failed to renew {len(failed)} "
-                        f"session(s): {', '.join(failed)}[/bold red]"
-                    )
-            except Exception as err:  # noqa: BLE001
+            results = await session.renew(ids=session_ids)
+            succeeded = [sid for sid, ok in results.items() if ok]
+            failed = [sid for sid, ok in results.items() if not ok]
+            if succeeded:
+                get_console().print(
+                    f"[bold green]Successfully renewed {len(succeeded)} "
+                    f"session(s).[/bold green]"
+                )
+            if failed:
                 get_console(stderr=True).print(
-                    f"[bold red]Error during renewal: {err}[/bold red]"
+                    f"[bold red]Failed to renew {len(failed)} "
+                    f"session(s): {', '.join(failed)}[/bold red]"
                 )
 
     asyncio.run(_renew())

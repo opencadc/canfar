@@ -338,24 +338,17 @@ def test_failed_deletions_are_named_and_not_counted(serve):
     assert dict(requests[-2].url.params) == {"type": "headless", "status": "Completed"}
 
 
-@pytest.mark.parametrize(
-    ("command", "method", "code", "message"),
-    [
-        ("renew", "renew", 0, "Error during renewal: boom\n"),
-        ("logs", "logs", 1, "Error: Could not fetch logs. boom\n"),
-    ],
-)
-def test_unexpected_errors_are_reported(monkeypatch, command, method, code, message):
-    """``renew`` reports the error but still exits 0."""
+def test_unexpected_log_errors_are_reported(monkeypatch):
+    """``logs`` prints the error, and exits with 1."""
     monkeypatch.setattr(
-        f"canfar.sessions.AsyncSession.{method}",
+        "canfar.sessions.AsyncSession.logs",
         AsyncMock(side_effect=RuntimeError("boom")),
     )
 
-    result = run(*command.split(), "abc")
+    result = run("logs", "abc")
 
-    assert (result.exit_code, result.stdout) == (code, "@canfar\n")
-    assert result.stderr == message
+    assert (result.exit_code, result.stdout) == (1, "@canfar\n")
+    assert result.stderr == "Error: Could not fetch logs. boom\n"
 
 
 # canfar image
