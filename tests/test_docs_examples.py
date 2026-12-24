@@ -35,6 +35,8 @@ PAGES = [
 NOT_RUN = re.compile(
     r"login\(|filesystem\(|authentication\.|server\.|config\.|argparse"
 )
+NOT_INSTALLED = {"astropy", "cadcdata", "cadcutils", "numpy"}
+"""Packages that examples import, and that the tests may run without."""
 VARIABLES = {
     "CANFAR_REGISTRY__USERNAME": "USERNAME",
     "CANFAR_REGISTRY__SECRET": "SECRET",
@@ -76,7 +78,8 @@ def test_python_examples_run(
             if asyncio.iscoroutine(result):
                 asyncio.run(result)
         except ModuleNotFoundError as error:
-            assert not error.name.startswith("canfar"), source  # noqa: PT017
+            if error.name not in NOT_INSTALLED:
+                raise
         except Exception:  # noqa: BLE001
             pytest.fail(f"{source}\n{traceback.format_exc(limit=-2)}")
 
