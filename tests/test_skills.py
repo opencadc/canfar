@@ -99,9 +99,6 @@ def _prose(text: str) -> str:
     return _FENCED.sub("", text)
 
 
-# Commands
-
-
 def _commands(text: str) -> list[str]:
     """Return every ``canfar`` command shown in shell blocks or inline code."""
     shell = "\n".join(_blocks(text, "bash", "sh", "shell", "zsh", "console"))
@@ -198,9 +195,6 @@ def test_skill_machine_output_list_matches_cli() -> None:
     owners = _output_owners(typer.main.get_command(cli))
     assert machine == owners
     assert not human & owners
-
-
-# Python examples
 
 
 def _resolve(dotted: str) -> Any:
@@ -323,9 +317,6 @@ def _dotted_names(text: str) -> list[str]:
 def test_skill_api_names_resolve(example: Example) -> None:
     """Dotted API names in the skill exist."""
     _resolve(example.text)
-
-
-# Links and metadata
 
 
 def _slug(heading: str) -> str:

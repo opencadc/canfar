@@ -319,9 +319,6 @@ def test_live_output_routes_logs_and_restores_console(monkeypatch):
     assert live.size.width == 120
 
 
-# Discovery grid
-
-
 def _grid(*reports: str, finished: bool = False, **options: object) -> DiscoveryGrid:
     """Build a grid from ``name status`` reports, in the order they arrive."""
     values = {"timeout": 10, "retry": "canfar login srcnet --timeout 20", **options}

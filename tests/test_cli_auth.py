@@ -71,9 +71,6 @@ def save(config_path, certificate):
     return save
 
 
-# canfar auth
-
-
 def test_auth_shows_the_active_and_all_saved_records():
     """``canfar auth`` alone is ``canfar auth show``."""
     shown, listed = run("auth", "show"), run("auth", "ls")
@@ -244,9 +241,6 @@ def test_misplaced_output_options_are_usage_errors(arguments, message):
 
     assert (result.exit_code, result.stdout) == (2, "")
     assert message in plain(result.stderr)
-
-
-# canfar server
 
 
 def test_server_ls_shows_limits_of_the_active_provider(save):

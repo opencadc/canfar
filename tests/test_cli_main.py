@@ -31,8 +31,6 @@ GET_WIDTH = ("config", "get", "console.width")
 pytestmark = pytest.mark.usefixtures("config_path")
 
 
-# Help
-
 COMMANDS = [
     *("login", "auth", "auth show", "auth ls", "auth use", "auth rm", "auth purge"),
     *("server", "server ls", "server use", "create", "ps", "events", "info", "open"),
@@ -120,8 +118,6 @@ def test_feedback_neither_reads_nor_changes_a_configuration(config_path, content
     assert (config_path.read_text() if config_path.exists() else None) == contents
 
 
-# Plugins
-
 DEMO = "tests.cli_plugin_demo"
 
 
@@ -178,9 +174,6 @@ def test_plugins_load_when_invoked(install, target):
     install("plug", f"{DEMO}:{target}")
 
     assert run("plug").stdout == "plugin-ok\n"
-
-
-# Logging options
 
 
 @cli.command("logging-contract-probe", hidden=True)
@@ -291,9 +284,6 @@ def test_log_file_problems_keep_the_payload_clean(monkeypatch, tmp_path, flags, 
         code = "logging.invalid_file_path"
         assert human.stderr.startswith(f"{code}: Invalid log file path. Choose a")
         assert load(machine.stderr)["code"] == code
-
-
-# Failures
 
 
 @pytest.fixture

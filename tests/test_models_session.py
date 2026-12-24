@@ -28,9 +28,6 @@ def test_supported_values():
     )
 
 
-# CreateRequest
-
-
 def test_create_request_is_sent_by_alias_without_client_options():
     """The request has ``kind`` as ``type``, and leaves out ``replicas``."""
     minimal = CreateRequest(**HEADLESS)
@@ -149,9 +146,6 @@ def test_assignments_are_validated():
     unknown_host = CreateRequest(**{**HEADLESS, "image": "skaha/proj/a"})
     with pytest.raises(ValidationError, match="HOST/PROJECT/IMAGE"):
         unknown_host.private = True
-
-
-# FetchRequest and FetchResponse
 
 
 def test_fetch_request_accepts_either_name():

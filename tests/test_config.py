@@ -60,9 +60,6 @@ def saved(config_path):
     return Configuration()
 
 
-# Defaults and sources
-
-
 def test_defaults_describe_the_canfar_server(config_path, capsys):
     """Reading the defaults creates no file. Saving writes exactly these."""
     assert Path.home() / ".ssl" / "cadcproxy.pem" == DEFAULT_CERTIFICATE
@@ -207,9 +204,6 @@ def test_saved_registry_credential_wins_over_the_environment(
         assert value not in written
 
 
-# Edits
-
-
 def test_configuration_is_edited_through_its_editor(saved):
     """The model itself has no other public operations."""
     public = {name for name in vars(Configuration) if not name.startswith("_")}
@@ -283,9 +277,6 @@ def test_unknown_keys_cannot_be_read(key, error):
         Configuration().editor.get(key)
 
 
-# Saves
-
-
 def test_saved_configuration_loads_unchanged(monkeypatch, tmp_path):
     """A save creates missing folders, and writes registry hosts in lower case."""
     monkeypatch.setattr("canfar.models.config.CONFIG_PATH", tmp_path / "a/b/c.yaml")
@@ -349,8 +340,6 @@ def test_unusable_config_path_is_reported(monkeypatch, tmp_path):
     with pytest.raises(OSError, match="File exists"):
         config.editor.save()
 
-
-# Upgrades
 
 VERSION_1 = """\
 version: 1
@@ -498,9 +487,6 @@ def test_upgrade_steps_run_in_order(monkeypatch):
     upgraded = upgrade({"version": 1, "steps": []}, 1, defaults)
 
     assert upgraded == {**defaults, "steps": list(UPGRADES)}
-
-
-# canfar config
 
 
 @machine_output

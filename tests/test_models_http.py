@@ -17,9 +17,6 @@ from canfar.models.http import (
 ARC = {"uri": "ivo://cadc.nrc.ca/arc", "url": "https://ws-cadc.canfar.net/arc"}
 
 
-# Storage
-
-
 @pytest.mark.parametrize(
     "change",
     [
@@ -73,9 +70,6 @@ def test_storage_identifiers_are_trimmed_and_unique():
         Configuration(servers={"canfar": shared, "srcnet": shared})
 
 
-# Servers
-
-
 def test_server_ignores_the_environment(monkeypatch):
     """``CANFAR_SERVER_*`` variables do not fill in a Server."""
     monkeypatch.setenv("CANFAR_SERVER_NAME", "Environment Server")
@@ -107,9 +101,6 @@ def test_server_fields_are_validated(field, valid, invalid):
     for value in invalid:
         with pytest.raises(ValidationError):
             Server(**{field: value})
-
-
-# Resources
 
 
 def test_limits_are_read_from_a_context():

@@ -62,9 +62,6 @@ def test_signatures_are_stable_and_parallel(method, expected):
     assert str(signature(getattr(AsyncSession, method))) == expected
 
 
-# One request per Session
-
-
 def _answer(request: httpx2.Request) -> object:
     """Reply as a platform that cannot reach the Session ``failed``."""
     name, view = request.url.path.rsplit("/", 1)[-1], request.url.params.get("view")
@@ -191,9 +188,6 @@ async def test_requests_need_a_credential(call, monkeypatch, method):
 
     with pytest.raises(AuthRequiredError):
         await call(method, *(["probe", IMAGE] if method == "create" else [IDS]))
-
-
-# Create
 
 
 def _launch(request: httpx2.Request) -> str:
@@ -334,9 +328,6 @@ async def test_async_create_waits_for_a_free_connection(monkeypatch):
 
     assert ids == ["batch-1-id", "batch-2-id", "batch-3-id"]
     assert peak == 1
-
-
-# Platform views
 
 
 async def test_fetch_and_stats_return_the_reply_unchanged(call, serve):

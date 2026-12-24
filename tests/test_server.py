@@ -150,9 +150,6 @@ def test_errors_expose_structured_codes():
     assert ServerFetchError("unreachable").code == ErrorCode.TRANSPORT_FAILURE
 
 
-# Selection
-
-
 def test_list_returns_servers_for_active_idp():
     """The list leaves out Servers of other Identity Providers."""
     _config(_server(), _site("sweden", idp="srcnet")).editor.save()
@@ -255,9 +252,6 @@ def test_unknown_provider_is_a_key_error(serve, operation):
         operation("unknown")
 
     assert requests == []
-
-
-# Discovery
 
 
 @pytest.mark.parametrize("saved", [False, True], ids=["given-config", "saved-config"])
@@ -676,9 +670,6 @@ async def test_one_slow_endpoint_does_not_delay_the_others(serve):
         )
 
     assert [server.name for server in servers] == ["fast"]
-
-
-# Enrichment
 
 
 def test_activation_enriches_resources_and_round_trips_server_name(serve):

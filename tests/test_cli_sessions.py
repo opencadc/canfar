@@ -37,9 +37,6 @@ SESSIONS = [
 ]
 
 
-# canfar ps
-
-
 def test_ps_lists_pending_and_running_sessions_by_age(serve):
     """``--debug`` names bad fields. ``--all`` adds finished Sessions."""
     serve({f"{API}/session": SESSIONS})
@@ -107,9 +104,6 @@ def test_ps_transport_failure_is_one_structured_error(serve, flags, load):
         "transport.failure",
         "Unable to list sessions.",
     )
-
-
-# canfar stats
 
 
 @pytest.mark.parametrize("requested", [15, 0])
@@ -181,9 +175,6 @@ def test_stats_shows_limits_of_the_selected_server(serve, resources, expected):
         "@other CANFAR Platform Load CPU RAM Usage 4 Usage 8G Total 64 Total 128G "
         f"Maximum Resource Requests {expected}"
     )
-
-
-# canfar info, events, logs, and open
 
 
 def test_info_shows_use_of_fixed_and_flexible_resources(serve):
@@ -283,9 +274,6 @@ def test_open_opens_running_sessions_and_explains_the_rest(serve, monkeypatch):
     )
 
 
-# canfar delete, renew, and prune
-
-
 def test_delete_asks_first_unless_forced(serve):
     """Answering no sends nothing."""
     requests = serve({f"{API}/session/abc": 200})
@@ -349,9 +337,6 @@ def test_unexpected_log_errors_are_reported(monkeypatch):
 
     assert (result.exit_code, result.stdout) == (1, "@canfar\n")
     assert result.stderr == "Error: Could not fetch logs. boom\n"
-
-
-# canfar image
 
 
 def test_image_ls_shows_and_filters_images(serve):

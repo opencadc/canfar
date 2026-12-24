@@ -89,9 +89,6 @@ def test_logout_removes_one_host_and_repeats_cleanly(config_path, monkeypatch):
     assert list(_saved(config_path)) == ["harbor.example"]
 
 
-# canfar create --private
-
-
 @pytest.mark.parametrize("private", [True, False])
 def test_create_sends_the_credential_only_with_private(serve, private):
     requests = serve(lambda request: f"{request.url.params['name']}-id\n")

@@ -86,9 +86,6 @@ async def _run(hook, message: httpx2.Request | httpx2.Response) -> None:
         await waiting
 
 
-# Settings
-
-
 def test_defaults():
     """A client without settings uses the saved configuration."""
     client = HTTPClient()
@@ -219,9 +216,6 @@ async def test_exit_closes_the_native_client():
     assert asynchronous.is_closed
 
 
-# Credentials on the wire
-
-
 @pytest.mark.parametrize(
     ("saved", "runtime", "authorization", "mode"),
     [
@@ -291,9 +285,6 @@ def test_unusable_saved_records_raise_typed_safe_errors(tmp_path):
     assert "Not authenticated" in error(absent)
     with pytest.raises(AuthRequiredError):
         _ = HTTPClient(config=absent).client
-
-
-# Refresh
 
 
 @pytest.mark.parametrize(
@@ -575,9 +566,6 @@ async def test_bulk_requests_preserve_oidc_recovery_errors(
     assert {str(request.url) for request in requests} == {TOKEN_URL}
 
 
-# Hooks called on their own
-
-
 @pytest.mark.parametrize("hook", [refresh, arefresh, check, acheck])
 @pytest.mark.parametrize("saved", ["runtime", "none", "x509"])
 async def test_hooks_leave_usable_credentials_alone(serve, certificate, saved, hook):
@@ -734,9 +722,6 @@ async def test_debug_hooks_log_url_and_response(get, serve, caplog):
         ("INFO", f"GET {API}/probe -> 200"),
         ("DEBUG", 'HTTP STATUS CODE -> 200\n[{"id":"abc"}]'),
     ]
-
-
-# Caller-owned transports
 
 
 class _SyncTransport(httpx2.BaseTransport):
