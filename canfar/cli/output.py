@@ -14,18 +14,17 @@ from rich.markup import escape
 
 from canfar.config.migration import ConfigResetRequiredError
 from canfar.errors import ErrorCode, StructuredError
+from canfar.exceptions.auth import AuthenticationError
 from canfar.exceptions.context import (
     AuthContextError,
     AuthExpiredError,
     AuthRequiredError,
 )
+from canfar.exceptions.server import ServerSelectorError
 from canfar.utils.console import get_console
 
 if TYPE_CHECKING:
     from httpx2 import HTTPError
-
-    from canfar.hooks.httpx.auth import AuthenticationError
-    from canfar.server import ServerSelectorError
 
     BoundaryError = (
         ConfigResetRequiredError
@@ -94,9 +93,6 @@ def boundary_failure(
 
     ``transport_message`` is the text for a failed request or an unreadable reply.
     """
-    from canfar.hooks.httpx.auth import AuthenticationError  # noqa: PLC0415
-    from canfar.server import ServerSelectorError  # noqa: PLC0415
-
     if isinstance(err, ConfigResetRequiredError):
         return StructuredError(code=err.code, message=err.message, hint=err.hint)
     if isinstance(err, ServerSelectorError):

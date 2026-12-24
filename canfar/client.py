@@ -33,6 +33,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 from canfar import __version__
 from canfar.auth import x509
 from canfar.exceptions.context import AuthContextError, AuthRequiredError
+from canfar.exceptions.server import ServerSelectorError
 from canfar.hooks.httpx import auth, debug, errors, expiry
 from canfar.models.auth import (
     AuthenticationCredential,
@@ -41,7 +42,6 @@ from canfar.models.auth import (
     X509Credential,
 )
 from canfar.models.config import Configuration
-from canfar.server import ServerSelectorError
 
 if TYPE_CHECKING:
     from types import TracebackType

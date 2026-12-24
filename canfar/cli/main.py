@@ -21,7 +21,9 @@ import canfar.models.config as config_model
 from canfar.cli import output
 from canfar.config.migration import ConfigResetRequiredError
 from canfar.errors import ErrorCode, StructuredError
+from canfar.exceptions.auth import AuthenticationError
 from canfar.exceptions.context import AuthContextError, AuthExpiredError
+from canfar.exceptions.server import ServerSelectorError
 from canfar.utils.console import activate_cli_root, get_console
 from canfar.utils.logging import (
     InvalidLogFilePathError,
@@ -389,8 +391,6 @@ def main() -> None:
         cli()
     except Exception as err:
         from canfar.client import HTTPClient  # noqa: PLC0415
-        from canfar.hooks.httpx.auth import AuthenticationError  # noqa: PLC0415
-        from canfar.server import ServerSelectorError  # noqa: PLC0415
 
         mode = _leaf_output_mode(sys.argv[1:])
         if (

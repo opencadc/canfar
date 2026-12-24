@@ -13,6 +13,7 @@ from contextlib import contextmanager
 from typing import TYPE_CHECKING
 
 from canfar.auth import oidc
+from canfar.exceptions.auth import AuthenticationError
 from canfar.exceptions.context import AuthRequiredError
 from canfar.models.auth import OIDCCredential
 from canfar.models.config import Configuration
@@ -25,18 +26,6 @@ if TYPE_CHECKING:
     from canfar.client import HTTPClient
 
 log = logging.getLogger(__name__)
-
-
-class AuthenticationError(Exception):
-    """The client could not renew a saved token.
-
-    The Identity Provider gave no usable reply, or the client could not write your
-    configuration file. Try again later. You need a new login only when the client
-    raises [`AuthRequiredError`][canfar.exceptions.context.AuthRequiredError].
-
-    This is not the error of the same name in
-    [`canfar.authentication`][canfar.authentication.AuthenticationError].
-    """
 
 
 RefreshParameters = tuple[str, str, str, str]

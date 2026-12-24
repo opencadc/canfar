@@ -24,6 +24,7 @@ from canfar._server_discovery import (
     discover,
     enrich,
 )
+from canfar.exceptions.server import ServerSelectorError
 from canfar.models.config import Configuration
 from canfar.models.http import Server  # noqa: TC001
 
@@ -40,18 +41,6 @@ __all__ = [
     "list_servers",
     "use",
 ]
-
-
-class ServerSelectorError(ValueError):
-    """No Server has this name or URI, or no Server is selected.
-
-    Attributes:
-        hint (str | None): What to do about it.
-    """
-
-    def __init__(self, message: str, *, hint: str | None = None) -> None:
-        super().__init__(message)
-        self.hint = hint
 
 
 class ServerSelectionRequiredError(RuntimeError):
