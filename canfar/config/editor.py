@@ -130,13 +130,6 @@ class ConfigurationEditor:
 
     _config: Configuration
 
-    def _set_top_level(self, **updates: Any) -> Configuration:
-        """Check the updates together, and then change this configuration."""
-        updated = _validated_copy(self._config, **updates)
-        self._config.__dict__ = updated.__dict__.copy()
-        self._config.__pydantic_fields_set__ = updated.__pydantic_fields_set__.copy()
-        return self._config
-
     def get(self, key: str) -> Any:
         """Read one setting.
 
@@ -168,7 +161,28 @@ class ConfigurationEditor:
             TypeError: A part of ``key`` other than the last is not a group.
             ValueError: ``key`` has an empty part, or a number as a part.
         """
-        return self._set_top_level(**_updated_data(self._config, key, value))
+        return self.update(**_updated_data(self._config, key, value))
+
+    def update(self, **updates: Any) -> Configuration:
+        """Change several settings together, without saving them.
+
+        Use this when one change is valid only with the other, such as a new Server and
+        its selection.
+
+        Args:
+            **updates: New values of whole top-level settings, such as ``active`` and
+                ``servers``.
+
+        Returns:
+            The same configuration, changed.
+
+        Raises:
+            pydantic.ValidationError: A value is not allowed here. Nothing changed.
+        """
+        updated = _validated_copy(self._config, **updates)
+        self._config.__dict__ = updated.__dict__.copy()
+        self._config.__pydantic_fields_set__ = updated.__pydantic_fields_set__.copy()
+        return self._config
 
     def save(self) -> None:
         """Write this configuration to the file.

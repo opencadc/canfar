@@ -326,7 +326,7 @@ def _store_active_selection(
             "servers": selections,
         },
     )
-    config.editor._set_top_level(  # noqa: SLF001
+    config.editor.update(
         servers=servers,
         active=active,
     )

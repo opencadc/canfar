@@ -549,9 +549,7 @@ def discover(
     canonical = dict(
         sorted(canonical.items(), key=lambda item: (item[0].casefold(), item[0]))
     )
-    target_config.editor._set_top_level(  # noqa: SLF001
-        servers={**target_config.servers, **canonical}
-    )
+    target_config.editor.update(servers={**target_config.servers, **canonical})
     if save:
         target_config.editor.save()
     return list(canonical.values())

@@ -285,7 +285,7 @@ def remove(idp: str, *, force: bool = False) -> None:
         updates["authentication"] = next(iter(kept))
     if active.authentication == idp or active.server not in servers:
         updates["server"] = None
-    config.editor._set_top_level(  # noqa: SLF001
+    config.editor.update(
         active=active.model_copy(update=updates),
         authentication=kept,
         servers=servers,
@@ -318,7 +318,7 @@ def purge(*, force: bool = False) -> None:
 
 def _purge(config: Configuration) -> None:
     """Reset the Authentication Records and Servers, and keep the other settings."""
-    config.editor._set_top_level(  # noqa: SLF001
+    config.editor.update(
         active=deepcopy(default_active),
         authentication=deepcopy(default_authentication),
         servers=deepcopy(default_servers),
