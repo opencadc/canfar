@@ -80,7 +80,6 @@ UPGRADES: dict[int, Callable[[dict[str, Any]], dict[str, Any]]] = {
     1: _v1_to_v2,
     2: _v2_to_v3,
 }
-"""The step for each older schema version. It returns the data of the next version."""
 
 
 def schema_version(config_path: Path, data: Any, current: int) -> int:

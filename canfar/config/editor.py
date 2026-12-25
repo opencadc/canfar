@@ -30,17 +30,6 @@ def _parse_dotted_path(path: str) -> list[str]:
     return segments
 
 
-def get_value(config: Configuration, path: str) -> Any:
-    """Return the setting at a dotted path."""
-    value: Any = config.model_dump(mode="json", exclude_none=False)
-    for segment in _parse_dotted_path(path):
-        if not isinstance(value, dict):
-            msg = f"Expected mapping for key {segment!r}"
-            raise KeyError(msg)
-        value = value[segment]
-    return value
-
-
 def _validated_copy(config: Configuration, **updates: Any) -> Configuration:
     """Return a checked copy with ``updates``. This reads no file and no environment."""
     return config.from_document({**config.model_dump(mode="python"), **updates})
@@ -79,35 +68,6 @@ def _restore_secrets(config: Configuration, data: dict[str, Any]) -> None:
                 record[section][field] = secret.get_secret_value()
 
 
-def _save_config(config: Configuration, target: Path) -> None:
-    """Write the configuration to a temporary file, and move it over ``target``."""
-    target.parent.mkdir(parents=True, exist_ok=True)
-    temporary: Path | None = None
-    try:
-        candidate = _validated_copy(config)
-        data = candidate.model_dump(mode="json", exclude_none=True)
-        _restore_secrets(candidate, data)
-        serialized = yaml.dump(data, default_flow_style=False, sort_keys=True, indent=2)
-        with tempfile.NamedTemporaryFile(
-            mode="w",
-            encoding="utf-8",
-            dir=target.parent,
-            prefix=f".{target.name}.",
-            delete=False,
-        ) as handle:
-            temporary = Path(handle.name)
-            handle.write(serialized)
-            handle.flush()
-            os.fsync(handle.fileno())
-        temporary.replace(target)
-    except (OSError, TypeError, ValidationError) as exc:
-        if temporary is not None:
-            with suppress(OSError):
-                temporary.unlink(missing_ok=True)
-        msg = f"Failed to save configuration to {target}: {exc}"
-        raise OSError(msg) from exc
-
-
 @dataclass(slots=True)
 class ConfigurationEditor:
     """Editor that reads and changes single settings, and saves them.
@@ -141,7 +101,13 @@ class ConfigurationEditor:
             KeyError: There is no such setting.
             ValueError: ``key`` has an empty part, or a number as a part.
         """
-        return get_value(self._config, key)
+        value: Any = self._config.model_dump(mode="json", exclude_none=False)
+        for segment in _parse_dotted_path(key):
+            if not isinstance(value, dict):
+                msg = f"Expected mapping for key {segment!r}"
+                raise KeyError(msg)
+            value = value[segment]
+        return value
 
     def set(self, key: str, value: Any) -> Configuration:
         """Change one setting of this configuration, without saving it.
@@ -189,4 +155,29 @@ class ConfigurationEditor:
         Raises:
             OSError: Writing the file failed. The old file stays as it was.
         """
-        _save_config(self._config, self._path)
+        target = self._path
+        target.parent.mkdir(parents=True, exist_ok=True)
+        temporary: Path | None = None
+        try:
+            candidate = _validated_copy(self._config)
+            data = candidate.model_dump(mode="json", exclude_none=True)
+            _restore_secrets(candidate, data)
+            text = yaml.dump(data, default_flow_style=False, sort_keys=True, indent=2)
+            with tempfile.NamedTemporaryFile(
+                mode="w",
+                encoding="utf-8",
+                dir=target.parent,
+                prefix=f".{target.name}.",
+                delete=False,
+            ) as handle:
+                temporary = Path(handle.name)
+                handle.write(text)
+                handle.flush()
+                os.fsync(handle.fileno())
+            temporary.replace(target)
+        except (OSError, TypeError, ValidationError) as exc:
+            if temporary is not None:
+                with suppress(OSError):
+                    temporary.unlink(missing_ok=True)
+            msg = f"Failed to save configuration to {target}: {exc}"
+            raise OSError(msg) from exc

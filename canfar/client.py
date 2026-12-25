@@ -7,8 +7,9 @@ import logging
 import ssl
 from datetime import UTC, datetime
 from email.utils import formatdate
+from functools import partial
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, Self, TypeGuard
+from typing import TYPE_CHECKING, Any, Self
 
 from httpx2 import (
     URL,
@@ -47,11 +48,6 @@ if TYPE_CHECKING:
     from types import TracebackType
 
 log = logging.getLogger(__name__)
-
-
-def _has_runtime_token(token: SecretStr | None) -> TypeGuard[SecretStr]:
-    """Return whether ``token`` holds a non-empty text."""
-    return token is not None and bool(token.get_secret_value())
 
 
 class _UnclosableTransport(BaseTransport):
@@ -299,7 +295,7 @@ class HTTPClient(BaseSettings):
     @property
     def uses_runtime_credentials(self) -> bool:
         """Whether ``token`` or ``certificate`` replaces the saved credential."""
-        return _has_runtime_token(self.token) or self.certificate is not None
+        return bool(self.token) or self.certificate is not None
 
     @property
     def authentication_record(self) -> AuthenticationCredential | None:
@@ -319,7 +315,7 @@ class HTTPClient(BaseSettings):
     @model_validator(mode="after")
     def _validate(self) -> Self:
         """Check the settings, and drop ``certificate`` when there is a token."""
-        if _has_runtime_token(self.token) and self.certificate is not None:
+        if self.token and self.certificate is not None:
             log.warning("Both runtime token and certificate values provided.")
             log.warning("Runtime token takes precedence over certificate.")
             log.warning("Certificate will be ignored in favor of the token.")
@@ -338,8 +334,7 @@ class HTTPClient(BaseSettings):
     def _uses_x509(self) -> bool:
         """Return whether requests would use an X.509 certificate."""
         return self.certificate is not None or (
-            not _has_runtime_token(self.token)
-            and isinstance(self.authentication_record, X509Credential)
+            not self.token and isinstance(self.authentication_record, X509Credential)
         )
 
     def _client_options(self, *, asynchronous: bool) -> dict[str, Any]:
@@ -360,7 +355,7 @@ class HTTPClient(BaseSettings):
                 max_connections=self.concurrency,
                 max_keepalive_connections=self.concurrency // 4,
             )
-        if _has_runtime_token(self.token):
+        if self.token:
             return options
         if self.certificate is not None:
             log.debug("Creating runtime SSL context with: %s", self.certificate)
@@ -476,9 +471,11 @@ class HTTPClient(BaseSettings):
         """Return the hooks for token refresh, expiry, logging and HTTP errors."""
         request: list[Any] = []
         if isinstance(credential, OIDCCredential):
-            request.append(auth.arefresh(self) if asynchronous else auth.refresh(self))
+            refresh = auth.arefresh if asynchronous else auth.refresh
+            request.append(partial(refresh, self))
         if credential is not None:
-            request.append(expiry.acheck(self) if asynchronous else expiry.check(self))
+            check = expiry.acheck if asynchronous else expiry.check
+            request.append(partial(check, self))
         request.append(debug.arequest if asynchronous else debug.request)
         response: list[Any] = [debug.aresponse if asynchronous else debug.response]
         if self.raise_http_errors:
@@ -502,7 +499,7 @@ class HTTPClient(BaseSettings):
             "Date": formatdate(usegmt=True),
             "User-Agent": f"python-canfar/{__version__}",
         }
-        token = self.token if _has_runtime_token(self.token) else None
+        token = self.token or None
         if token is not None:
             mode = "RUNTIME-TOKEN"
         elif self.certificate is not None:
@@ -528,10 +525,6 @@ class HTTPClient(BaseSettings):
         exc_val: BaseException | None,
         exc_tb: TracebackType | None,
     ) -> None:
-        """Close ``client``."""
-        self._close()
-
-    def _close(self) -> None:
         """Close ``client`` if it is open."""
         client, self._client = self._client, None
         if client is not None:
@@ -547,10 +540,6 @@ class HTTPClient(BaseSettings):
         exc_val: BaseException | None,
         exc_tb: TracebackType | None,
     ) -> None:
-        """Close ``asynclient``."""
-        await self._aclose()
-
-    async def _aclose(self) -> None:
         """Close ``asynclient`` if it is open."""
         client, self._asynclient = self._asynclient, None
         if client is not None:
@@ -562,7 +551,7 @@ async def runtime_credential(client: HTTPClient) -> RuntimeCredential:
 
     This refreshes an expired OIDC token first.
     """
-    if _has_runtime_token(client.token):
+    if client.token:
         return RuntimeCredential(token=client.token.get_secret_value())
     if client.certificate is not None:
         return RuntimeCredential(certificate=x509.valid(client.certificate))

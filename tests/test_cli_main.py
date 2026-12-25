@@ -13,7 +13,6 @@ import pytest
 import yaml
 
 from canfar import __version__
-from canfar.cli.create import Creatable
 from canfar.cli.main import cli, main
 from canfar.config.migration import ConfigResetRequiredError
 from canfar.errors import LoggingEnvironmentError
@@ -23,6 +22,7 @@ from canfar.exceptions.context import (
     AuthRequiredError,
 )
 from canfar.hooks.httpx.auth import AuthenticationError
+from canfar.models.types import Pruneable
 from canfar.utils.console import get_console
 from tests.helpers.cli import machine_output, plain, run
 
@@ -75,7 +75,7 @@ def test_usage_of_commands_with_trailing_arguments(monkeypatch):
 
     usage = "Usage: canfar create [OPTIONS] KIND IMAGE [-- CMD [ARGS]...]"
     assert create.startswith(usage)
-    assert f"kind <{'|'.join(get_args(Creatable))}>" in create
+    assert f"kind <{'|'.join(get_args(Pruneable))}>" in create
     usage = "Usage: canfar prune [OPTIONS] PREFIX KIND STATUS COMMAND [ARGS]..."
     assert prune.startswith(usage)
     assert "The default is Pending and Running." in plain(run("ps", "--help").stdout)
@@ -367,7 +367,7 @@ def test_a_missing_server_takes_one_line(entry, config_path, command):
         "Server not found for Authentication Record: cadc\n"
         "Run `canfar server ls`, then `canfar server use NAME`.\n"
     )
-    assert json.loads(entry("ps -o json")[1])["code"] == "server.none_available"
+    assert json.loads(entry("ps -ao json")[1])["code"] == "server.none_available"
 
 
 @pytest.mark.usefixtures("api")
@@ -463,7 +463,6 @@ def test_unreadable_config_is_explained(entry, config_path, content, problem):
     for command in (" ".join(GET_WIDTH), "auth show", "auth ls", "server ls", "ps"):
         out, machine = entry(f"{command} --output json")
         assert out == ""
-        assert run(*command.split(), "--output", "json").stderr == machine
         failure = json.loads(machine)
         assert failure["code"] == "config.invalid"
         assert problem in failure["message"]

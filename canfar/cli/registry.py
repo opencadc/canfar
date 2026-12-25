@@ -14,7 +14,6 @@ from rich.table import Table
 
 from canfar.cli import output
 from canfar.cli.machine import OutputOption, resolve_mode
-from canfar.config.migration import ConfigResetRequiredError
 from canfar.errors import ErrorCode, StructuredError
 from canfar.models.config import Configuration
 from canfar.models.registry import (
@@ -25,12 +24,7 @@ from canfar.models.registry import (
 )
 from canfar.utils.console import get_console
 
-registry = typer.Typer(
-    name="registry",
-    help="Manage your credentials for Container Registries.",
-    no_args_is_help=True,
-    rich_markup_mode="rich",
-)
+registry = typer.Typer()
 
 Host = Annotated[
     str,
@@ -52,13 +46,6 @@ def _host(value: str) -> str:
         return parse_host(value)
     except ValueError as err:
         _invalid(str(err), "Pass a host such as images.canfar.net.")
-
-
-def _configuration(mode: output.OutputMode) -> Configuration:
-    try:
-        return Configuration()
-    except ConfigResetRequiredError as err:
-        output.fail(output.boundary_failure(err), mode)
 
 
 @registry.command("login")
@@ -106,7 +93,7 @@ def login_command(
             "Check the credential and retry.",
         )
 
-    config = _configuration(output.OutputMode.HUMAN)
+    config = Configuration()
     config.editor.set("registries", {**config.registries, key: credential})
     config.editor.save()
     get_console().print(
@@ -119,7 +106,7 @@ def login_command(
 def logout_command(host: Host = DEFAULT_REGISTRY_HOST) -> None:
     """Delete the saved credential for a Container Registry."""
     key = _host(host)
-    config = _configuration(output.OutputMode.HUMAN)
+    config = Configuration()
     console = get_console()
     if key in config.registries:
         remaining = {
@@ -143,7 +130,7 @@ def logout_command(host: Host = DEFAULT_REGISTRY_HOST) -> None:
 def list_command(output_format: OutputOption = None) -> None:
     """List your registry credentials without their secrets."""
     mode = resolve_mode(output_format)
-    config = _configuration(mode)
+    config = Configuration()
     rows = [
         {"host": host, "username": credential.username, "source": "saved"}
         for host, credential in config.registries.items()

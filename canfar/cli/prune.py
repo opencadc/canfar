@@ -2,15 +2,14 @@
 
 from __future__ import annotations
 
-import asyncio
 from typing import TYPE_CHECKING, Annotated, get_args
 
 import typer
 from typer.core import TyperCommand
 
 from canfar.cli import output
+from canfar.cli.machine import call
 from canfar.models.types import Pruneable, Status
-from canfar.sessions import AsyncSession
 from canfar.utils.console import emit_cli_active_server_banner, get_console
 
 if TYPE_CHECKING:
@@ -56,12 +55,9 @@ def prune_sessions(
     """Delete Sessions by name, kind, and status."""
     emit_cli_active_server_banner()
 
-    async def _prune() -> dict[str, bool]:
-        """Delete matching sessions from the science platform server."""
-        async with AsyncSession(errors="ignore") as session:
-            return await session.destroy_with(prefix=prefix, kind=kind, status=status)
-
-    deletions = asyncio.run(_prune())
+    deletions = call(
+        lambda session: session.destroy_with(prefix, kind=kind, status=status)
+    )
     get_console().print(
         f"[bold green] Deleted {sum(deletions.values())} sessions.[/bold green]"
     )

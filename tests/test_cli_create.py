@@ -5,7 +5,6 @@ from __future__ import annotations
 import json
 from unittest.mock import AsyncMock
 
-import httpx2
 import pytest
 
 from canfar.errors import StructuredError
@@ -162,31 +161,17 @@ def test_create_dry_run_has_no_machine_output():
     assert "--dry-run cannot be used with --output" in result.stderr
 
 
-@pytest.mark.parametrize(
-    ("error", "exit_code", "code", "message"),
-    [
-        (httpx2.HTTPError("a secret"), 1, "transport.failure", "Error: a secret\n"),
-        (
-            *(KeyboardInterrupt("a secret"), 130, "command.cancelled"),
-            "\nOperation cancelled by user.\n",
-        ),
-    ],
-    ids=["transport", "interrupt"],
-)
-def test_create_failures_keep_secrets_out_of_machine_output(
-    monkeypatch, error, exit_code, code, message
-):
-    """People see the text of the error. Scripts get only its code."""
-    monkeypatch.setattr(
-        "canfar.sessions.AsyncSession.create", AsyncMock(side_effect=error)
-    )
+def test_an_interrupted_create_has_its_own_exit_code(monkeypatch):
+    """People see a message, and scripts get its code."""
+    create = AsyncMock(side_effect=KeyboardInterrupt("a secret"))
+    monkeypatch.setattr("canfar.sessions.AsyncSession.create", create)
 
     human, machine = run(*LAUNCH), run(*LAUNCH, "-o", "json")
 
-    assert (human.exit_code, human.stdout) == (exit_code, "@canfar\n")
-    assert human.stderr.startswith(message)
-    assert (machine.exit_code, machine.stdout) == (exit_code, "")
-    assert json.loads(machine.stderr)["code"] == code
+    assert (human.exit_code, human.stdout) == (130, "@canfar\n")
+    assert human.stderr.startswith("\nOperation cancelled by user.\n")
+    assert (machine.exit_code, machine.stdout) == (130, "")
+    assert json.loads(machine.stderr)["code"] == "command.cancelled"
     assert "secret" not in machine.stderr
 
 

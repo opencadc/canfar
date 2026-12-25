@@ -20,7 +20,7 @@ def fetch_parameters(
     )
 
 
-def create_request(  # noqa: PLR0917
+def create_request(
     name: str | CreateRequest,
     image: str | None = None,
     cores: int | None = None,

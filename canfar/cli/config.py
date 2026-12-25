@@ -6,12 +6,10 @@ import json
 
 import typer
 import yaml
-from pydantic_settings.exceptions import SettingsError
 
 from canfar import CONFIG_PATH
 from canfar.cli import output
 from canfar.cli.machine import OutputOption, begin
-from canfar.config.migration import ConfigResetRequiredError
 from canfar.errors import ErrorCode, StructuredError
 from canfar.models.config import Configuration
 from canfar.utils.console import emit_cli_active_server_banner, get_console
@@ -23,9 +21,7 @@ def _load(mode: output.OutputMode) -> Configuration:
     """Read the configuration, or report why that fails and exit."""
     try:
         return Configuration()
-    except ConfigResetRequiredError as error:
-        output.fail(output.boundary_failure(error), mode)
-    except (OSError, SettingsError, ValueError, yaml.YAMLError) as error:
+    except (OSError, ValueError) as error:
         output.fail(
             StructuredError(
                 code=ErrorCode.CONFIG_INVALID,
@@ -55,7 +51,6 @@ def show(output_format: OutputOption = None) -> None:
 
 
 def _format_value(value: object) -> str:
-    """Return a setting as text for people."""
     if isinstance(value, (dict, list)):
         return json.dumps(value, indent=2)
     if value is None:

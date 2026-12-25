@@ -15,9 +15,6 @@ from rich.table import Table
 
 from canfar.cli import output
 from canfar.cli.machine import OutputOption, WarningsOption, begin
-from canfar.config.migration import ConfigResetRequiredError
-from canfar.exceptions.context import AuthContextError, AuthExpiredError
-from canfar.hooks.httpx.auth import AuthenticationError
 from canfar.models.session import FetchResponse
 from canfar.models.types import Kind, Status
 from canfar.sessions import AsyncSession
@@ -125,13 +122,7 @@ def show(
 
     try:
         payloads = asyncio.run(_fetch_sessions(kind, status))
-    except (
-        ConfigResetRequiredError,
-        AuthExpiredError,
-        AuthContextError,
-        AuthenticationError,
-        HTTPError,
-    ) as err:
+    except HTTPError as err:
         output.fail(
             output.boundary_failure(err, transport_message="Unable to list sessions."),
             mode,

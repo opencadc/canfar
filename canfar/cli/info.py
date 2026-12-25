@@ -1,8 +1,5 @@
 """CLI command to get information for canfar sessions."""
 
-from __future__ import annotations
-
-import asyncio
 from datetime import UTC, datetime
 from typing import Any
 
@@ -12,12 +9,8 @@ from rich import box
 from rich.table import Table
 
 from canfar.cli import output
-from canfar.cli.machine import (  # noqa: TC001 - Typer reads them at runtime
-    SessionIds,
-    WarningsOption,
-)
+from canfar.cli.machine import SessionIds, WarningsOption, call
 from canfar.models.session import FetchResponse
-from canfar.sessions import AsyncSession
 from canfar.utils.console import emit_cli_active_server_banner, get_console
 
 ALL_FIELDS: dict[str, str] = {
@@ -128,11 +121,7 @@ def get_info(session_ids: SessionIds, debug: WarningsOption = False) -> None:
     """Show the details of Sessions."""
     emit_cli_active_server_banner()
 
-    async def fetch() -> list[dict[str, Any]]:
-        async with AsyncSession(errors="ignore") as session:
-            return await session.info(ids=session_ids)
-
-    sessions = asyncio.run(fetch())
+    sessions = call(lambda session: session.info(session_ids))
     if not sessions:
         get_console(stderr=True).print(
             "[yellow]No information found for the specified session(s).[/yellow]"

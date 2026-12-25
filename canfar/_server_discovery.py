@@ -24,11 +24,15 @@ from canfar.models.http import Server, ServerResources, VOSpaceService
 from canfar.models.registry import ProbeStatus, ServerProbe
 from canfar.models.registry import Server as RegistryResource
 from canfar.utils import registry, vosi
+from canfar.utils.discover import check
+from canfar.utils.discover import client as discovery_client
 from canfar.utils.registry import RegistryEvidenceError
 
 if TYPE_CHECKING:
-    from collections.abc import Awaitable, Callable
+    from collections.abc import Callable
     from pathlib import Path
+
+    from httpx2 import AsyncClient
 
 log = logging.getLogger(__name__)
 
@@ -99,7 +103,7 @@ def _merge_storage(
 async def _discover_for_idp(
     idp: str,
     *,
-    config: Configuration | None = None,
+    config: Configuration,
     dev: bool = False,
     timeout: int = 2,
     on_probe: Callable[[ServerProbe], None] | None = None,
@@ -134,23 +138,16 @@ async def _discover_for_idp(
         for resource in evidence.resources
         if resource.uri.endswith(f"/{evidence.leaf}")
     ]
-    workers = await registry.workers(
-        config,
-        idp,
-        endpoint=platforms[0],
-        count=len(platforms),
-    )
+    credential = await registry.worker_credential(config, idp, platforms[0].url)
+    # A new client assigns to its configuration. The threads must not change yours.
+    shared = config.model_copy()
 
-    async def inspect(
-        check: Callable[[RegistryResource], Awaitable[RegistryResource]],
-        endpoint: RegistryResource,
-        index: int,
-    ) -> Server | None:
-        endpoint = await check(endpoint)
+    async def inspect(http: AsyncClient, endpoint: RegistryResource) -> Server | None:
+        await check(http, endpoint)
         if endpoint.status != 200:
             report(_failed_probe(endpoint))
             return None
-        if workers is None:
+        if credential is None:
             detail = "No usable credentials to inspect session capabilities."
             report(_probe(endpoint, "error", detail))
             return _registry_resource_to_server(endpoint, idp)
@@ -158,9 +155,9 @@ async def _discover_for_idp(
             _discovered_to_server,
             endpoint,
             idp,
-            config=workers.configs[index],
-            token=workers.token,
-            certificate=workers.certificate,
+            config=shared,
+            token=credential.token,
+            certificate=credential.certificate,
             timeout=timeout,
             storage_resource=registry.select_storage(
                 endpoint, storage_resources, strict=False
@@ -169,9 +166,9 @@ async def _discover_for_idp(
         report(probe)
         return server
 
-    async with registry.reachability(timeout) as check:
+    async with discovery_client(timeout) as http:
         servers = await asyncio.gather(
-            *(inspect(check, platform, i) for i, platform in enumerate(platforms))
+            *(inspect(http, platform) for platform in platforms)
         )
     return [server for server in servers if server is not None]
 
@@ -253,7 +250,7 @@ def _discovered_to_server(
     *,
     config: Configuration | None = None,
     token: str | None = None,
-    certificate: Path | None = None,
+    certificate: str | None = None,
     timeout: int = 2,
     storage_resource: RegistryResource | None = None,
 ) -> tuple[Server, ServerProbe]:
@@ -517,6 +514,7 @@ def discover(
         discovered,
         key=lambda item: (
             (item.name or "").casefold(),
+            item.name or "",
             str(item.uri or ""),
             str(item.url or ""),
         ),
@@ -544,9 +542,6 @@ def discover(
     if not canonical:
         msg = f"No servers discovered for IDP '{idp}'."
         raise ServerDiscoveryError(msg, code=ErrorCode.SERVER_NONE_AVAILABLE)
-    canonical = dict(
-        sorted(canonical.items(), key=lambda item: (item[0].casefold(), item[0]))
-    )
     target_config.editor.update(servers={**target_config.servers, **canonical})
     if save:
         target_config.editor.save()

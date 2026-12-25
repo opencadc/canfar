@@ -2,16 +2,8 @@
 
 from __future__ import annotations
 
-import logging
-from typing import TYPE_CHECKING
-
 from canfar.client import HTTPClient
 from canfar.models.containers import Image
-
-if TYPE_CHECKING:
-    from httpx2 import Response
-
-log = logging.getLogger(__name__)
 
 
 class Images(HTTPClient):
@@ -42,7 +34,7 @@ class Images(HTTPClient):
         data: dict[str, str] = {}
         if kind:
             data["type"] = kind
-        response: Response = self.client.get("image", params=data)
+        response = self.client.get("image", params=data)
         payload: list[dict[str, str]] = response.json()
         return [str(image["id"]) for image in payload]
 
@@ -64,6 +56,6 @@ class Images(HTTPClient):
             ...         print(image.id, image.types)
             images.canfar.net/skaha/astroml:latest ['headless', 'notebook']
         """
-        response: Response = self.client.get("image")
+        response = self.client.get("image")
         payload: list[dict[str, object]] = response.json()
         return [Image.model_validate(item) for item in payload]

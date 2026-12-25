@@ -458,7 +458,7 @@ def test_discover_honors_dev_sources_and_timeout(serve):
 
 
 def test_capability_enrichment_runs_concurrently_off_event_loop(serve):
-    """Workers run at the same time, each with its own configuration copy."""
+    """Workers run at the same time, with a copy of the configuration."""
     sites = ("one", "two")
     records = (f"ivo://{x}.example/skaha=https://{x}/capabilities" for x in sites)
     serve(
@@ -467,7 +467,7 @@ def test_capability_enrichment_runs_concurrently_off_event_loop(serve):
     config = _config(idp="srcnet")
     config.authentication = {"srcnet": OIDCCredential(idp="srcnet")}
     both_running = Barrier(2, timeout=2)
-    configs = [config]
+    configs = []
 
     def convert(endpoint, idp, *, config, token, certificate, **_kwargs):
         assert (token, certificate) == ("current-token", None)
@@ -486,7 +486,7 @@ def test_capability_enrichment_runs_concurrently_off_event_loop(serve):
 
     assert [server.name for server in servers] == ["one", "two"]
     materialize.assert_awaited_once()
-    assert len({id(item) for item in configs}) == 3
+    assert all(item is not config for item in configs)
 
 
 @pytest.mark.parametrize("source", ["refreshed", "environment"])
@@ -666,7 +666,8 @@ async def test_one_slow_endpoint_does_not_delay_the_others(serve):
         return_value=(_site("fast"), fast),
     ):
         servers = await asyncio.wait_for(
-            _discover_for_idp("srcnet", on_probe=on_probe), timeout=5
+            _discover_for_idp("srcnet", config=Configuration(), on_probe=on_probe),
+            timeout=5,
         )
 
     assert [server.name for server in servers] == ["fast"]

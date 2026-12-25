@@ -1,15 +1,11 @@
 """CLI command to open canfar sessions in a web browser."""
 
-from __future__ import annotations
-
-import asyncio
 import webbrowser
-from typing import Any
 
 import typer
 
-from canfar.cli.machine import SessionIds  # noqa: TC001 - Typer reads it at runtime
-from canfar.sessions import AsyncSession, connection_url
+from canfar.cli.machine import SessionIds, call
+from canfar.sessions import connection_url
 from canfar.utils.console import emit_cli_active_server_banner
 
 
@@ -17,11 +13,7 @@ def open_sessions(session_ids: SessionIds) -> None:
     """Open Sessions in your web browser."""
     emit_cli_active_server_banner()
 
-    async def fetch() -> list[dict[str, Any]]:
-        async with AsyncSession(errors="ignore") as session:
-            return await session.info(ids=session_ids)
-
-    sessions = asyncio.run(fetch())
+    sessions = call(lambda session: session.info(session_ids))
     if not sessions:
         typer.echo("No information found for the specified session(s).", err=True)
         return

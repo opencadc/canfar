@@ -2,12 +2,9 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any
+from typing import Any
 
 from canfar.client import HTTPClient
-
-if TYPE_CHECKING:
-    from httpx2 import Response
 
 
 class Context(HTTPClient):
@@ -39,6 +36,6 @@ class Context(HTTPClient):
             ...     print(memory["defaultLimit"], max(memory["options"]))
             32 192
         """
-        response: Response = self.client.get(url="context")
+        response = self.client.get(url="context")
         response.raise_for_status()
         return dict(response.json())

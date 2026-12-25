@@ -25,7 +25,6 @@ class CertificateError(ValueError):
         *,
         expired_at: datetime | None = None,
     ) -> None:
-        """Store the message, and when the certificate expired."""
         super().__init__(message)
         self.expired_at = expired_at
 

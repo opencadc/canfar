@@ -9,11 +9,8 @@ from rich import box
 from rich.table import Table
 from rich.text import Text
 
-from canfar.authentication import AuthenticationError
-from canfar.authentication import show as auth_show
 from canfar.cli import output
 from canfar.cli.machine import OutputOption, resolve_mode
-from canfar.config.migration import ConfigResetRequiredError
 from canfar.errors import ErrorCode, StructuredError
 from canfar.server import (
     ServerDiscoveryError,
@@ -27,11 +24,7 @@ from canfar.utils.console import emit_cli_active_server_banner, get_console
 if TYPE_CHECKING:
     from canfar.models.http import ResourceRange, Server, SessionResources
 
-server = typer.Typer(
-    name="server",
-    help="List Servers and select the active one.",
-    no_args_is_help=True,
-)
+server = typer.Typer()
 
 _UNKNOWN = "[dim]unknown[/dim]"
 
@@ -65,7 +58,6 @@ def _resource_cells(item: Server) -> tuple[str, str, str, str]:
 
 
 def _render_server_list_table(servers: list[Server]) -> None:
-    """Print the Servers of the active Identity Provider as a table."""
     if not servers:
         get_console(stderr=True).print(
             "[yellow]No compatible servers available for active IDP.[/yellow]"
@@ -113,12 +105,7 @@ def server_list_command(
     mode = resolve_mode(output_format)
 
     try:
-        auth_show()
         servers = server_list()
-    except ConfigResetRequiredError as exc:
-        output.fail(output.boundary_failure(exc), mode)
-    except AuthenticationError as exc:
-        output.fail(exc.error, mode)
     except ServerDiscoveryError as exc:
         output.fail(
             StructuredError(

@@ -27,7 +27,6 @@ from canfar.utils.logging import (
 
 @pytest.fixture(autouse=True)
 def _own_handlers(monkeypatch):
-    monkeypatch.setattr("canfar.utils.logging._rich_handler", None)
     loggers = [logging.getLogger(name) for name in (LOGGER_NAME, *LIBRARY_LOGGER_NAMES)]
     for logger in loggers:
         monkeypatch.setattr(logger, "handlers", [])

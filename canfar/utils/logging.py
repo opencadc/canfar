@@ -57,19 +57,13 @@ VERBOSITY_LEVELS = (
 class InvalidLoggingEnvironmentError(ValueError):
     """``CANFAR_LOGLEVEL`` is not a logging level."""
 
-    def __init__(
-        self,
-        provided_value: str,
-        *,
-        env_var: str = LOG_LEVEL_ENV_VAR,
-        expected: list[str] | None = None,
-    ) -> None:
-        expected = expected or [level.value for level in LoggingLevel]
+    def __init__(self, provided_value: str) -> None:
+        expected = [level.value for level in LoggingLevel]
         self.error = LoggingEnvironmentError(
             code=ErrorCode.LOGGING_INVALID_ENV_VALUE,
-            message=f"Invalid value for {env_var}.",
+            message=f"Invalid value for {LOG_LEVEL_ENV_VAR}.",
             hint=f"Use one of: {', '.join(expected)}.",
-            env_var=env_var,
+            env_var=LOG_LEVEL_ENV_VAR,
             provided_value=provided_value,
             expected=expected,
         )
@@ -191,10 +185,6 @@ def _resolve_log_level(
         raise InvalidLoggingEnvironmentError(env_level) from err
 
 
-_rich_handler: RichHandler | None = None
-"""The stderr handler that ``configure_logging`` installed, if any."""
-
-
 def _loggers() -> list[logging.Logger]:
     """Return the logger of CANFAR and those of the storage libraries."""
     return [logging.getLogger(name) for name in (LOGGER_NAME, *LIBRARY_LOGGER_NAMES)]
@@ -229,7 +219,8 @@ def logs_through(console: Console) -> Generator[None, None, None]:
 
     Otherwise a message would break a live display on the same terminal.
     """
-    handler = _rich_handler
+    handlers = logging.getLogger(LOGGER_NAME).handlers
+    handler = next((each for each in handlers if isinstance(each, RichHandler)), None)
     if handler is None:
         yield
         return
@@ -269,28 +260,23 @@ def configure_logging(
         ValueError: ``loglevel`` or ``CANFAR_LOGLEVEL`` is not a level, or ``log_file``
             is ``-`` or a folder.
     """
-    global _rich_handler  # noqa: PLW0603 - logging configuration is process-wide.
-
     resolved = _resolve_log_level(loglevel, verbosity)
     target = _resolve_log_file_path(log_file) if log_file is not None else None
     level: int = getattr(logging, resolved.value.upper())
     with _LOCK:
-        install_rich_traceback(show_locals=False, suppress=[])
+        install_rich_traceback(show_locals=False)
         for logger in _loggers():
             for handler in logger.handlers[:]:
                 handler.close()
                 logger.removeHandler(handler)
-        _rich_handler = RichHandler(
+        rich_handler = RichHandler(
             console=Console(stderr=True),
-            show_path=True,
-            show_time=True,
-            enable_link_path=True,
             rich_tracebacks=True,
             tracebacks_show_locals=False,
         )
-        _rich_handler.setLevel(level)
-        _rich_handler.setFormatter(logging.Formatter("%(message)s"))
-        handlers: list[logging.Handler] = [_rich_handler]
+        rich_handler.setLevel(level)
+        rich_handler.setFormatter(logging.Formatter("%(message)s"))
+        handlers: list[logging.Handler] = [rich_handler]
         if target is not None and (
             file_handler := _file_handler(target, level, warning_writer)
         ):

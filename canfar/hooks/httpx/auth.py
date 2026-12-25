@@ -19,7 +19,7 @@ from canfar.models.auth import OIDCCredential
 from canfar.models.config import Configuration
 
 if TYPE_CHECKING:
-    from collections.abc import Awaitable, Callable, Generator
+    from collections.abc import Generator
 
     from httpx2 import AsyncClient, Client, Request
 
@@ -106,31 +106,23 @@ async def current_record(client: HTTPClient) -> OIDCCredential | None:
             return oidc.persist(client.config, credential, tokens)
 
 
-def refresh(client: HTTPClient) -> Callable[[Request], None]:
-    """Create the synchronous token refresh hook for ``client``."""
-
-    def hook(request: Request) -> None:
-        credential, parameters = _refresh(client)
-        if credential is None:
-            return
-        if parameters is not None:
-            with _refresh_errors(credential):
-                token = oidc.sync_refresh(*parameters)
-                credential = oidc.persist(client.config, credential, token)
-        refreshed = parameters is not None
-        _authorize(client.client, request, credential, refreshed=refreshed)
-
-    return hook
+def refresh(client: HTTPClient, request: Request) -> None:
+    """Send a valid token, after a synchronous refresh if necessary."""
+    credential, parameters = _refresh(client)
+    if credential is None:
+        return
+    if parameters is not None:
+        with _refresh_errors(credential):
+            token = oidc.sync_refresh(*parameters)
+            credential = oidc.persist(client.config, credential, token)
+    refreshed = parameters is not None
+    _authorize(client.client, request, credential, refreshed=refreshed)
 
 
-def arefresh(client: HTTPClient) -> Callable[[Request], Awaitable[None]]:
-    """Create the asynchronous token refresh hook for ``client``."""
-
-    async def ahook(request: Request) -> None:
-        previous = client.authentication_record
-        credential = await current_record(client)
-        if credential is not None:
-            refreshed = credential != previous
-            _authorize(client.asynclient, request, credential, refreshed=refreshed)
-
-    return ahook
+async def arefresh(client: HTTPClient, request: Request) -> None:
+    """Send a valid token, after an asynchronous refresh if necessary."""
+    previous = client.authentication_record
+    credential = await current_record(client)
+    if credential is not None:
+        refreshed = credential != previous
+        _authorize(client.asynclient, request, credential, refreshed=refreshed)

@@ -109,15 +109,6 @@ def chunk(
         raise ValueError(msg)
 
     items = list(iterable)
-    count = len(items)
-    zero_based_replica = replica - 1
-
-    if count < total:
-        if zero_based_replica < count:
-            yield items[zero_based_replica]
-        return
-
-    size = count // total
-    start = zero_based_replica * size
-    end = (zero_based_replica + 1) * size if zero_based_replica < total - 1 else count
-    yield from items[start:end]
+    size = max(1, len(items) // total)
+    start = (replica - 1) * size
+    yield from items[start : None if replica == total else start + size]

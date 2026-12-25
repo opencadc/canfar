@@ -1,16 +1,12 @@
 """CLI command to delete canfar sessions."""
 
-from __future__ import annotations
-
-import asyncio
 from typing import Annotated
 
 import typer
 from rich.prompt import Confirm
 
 from canfar.cli import output
-from canfar.cli.machine import SessionIds  # noqa: TC001 - Typer reads it at runtime
-from canfar.sessions import AsyncSession
+from canfar.cli.machine import SessionIds, call
 from canfar.utils.console import emit_cli_active_server_banner, get_console
 
 
@@ -29,12 +25,7 @@ def delete_sessions(
     ):
         return
 
-    async def _delete() -> dict[str, bool]:
-        """Delete the requested sessions from the science platform server."""
-        async with AsyncSession(errors="ignore") as session:
-            return await session.destroy(ids=session_ids)
-
-    deletions = asyncio.run(_delete())
+    deletions = call(lambda session: session.destroy(session_ids))
     if deleted := sum(deletions.values()):
         get_console().print(
             f"[bold green]Successfully deleted {deleted} session(s).[/bold green]"

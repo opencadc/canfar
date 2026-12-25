@@ -12,11 +12,9 @@ from rich.prompt import Confirm
 from rich.table import Table
 
 from canfar import authentication, server
-from canfar.authentication import show as auth_show
 from canfar.cli import output
 from canfar.cli.machine import OutputOption, begin
 from canfar.cli.prompts import select_server
-from canfar.config.migration import ConfigResetRequiredError
 from canfar.idp import get_idp
 from canfar.models.config import Configuration
 from canfar.utils.console import emit_cli_active_server_banner, get_console
@@ -27,13 +25,7 @@ if TYPE_CHECKING:
 
 IdpArgument = Annotated[str, typer.Argument(help="Identity Provider, such as cadc.")]
 
-auth = typer.Typer(
-    name="auth",
-    help="Manage your Authentication Records.",
-    no_args_is_help=False,
-    invoke_without_command=True,
-    rich_markup_mode="rich",
-)
+auth = typer.Typer()
 
 
 def _format_expiry(expiry: float | None) -> str:
@@ -56,7 +48,6 @@ def _prompt_server_selector(servers: list[Server]) -> str:
 
 
 def _render_auth_show_table(summary: Authentication) -> None:
-    """Print the active Authentication Record as a table."""
     table = Table(title="Active Authentication", show_lines=True, box=box.SIMPLE)
     table.add_column("Field", style="cyan")
     table.add_column("Value", style="magenta")
@@ -69,7 +60,6 @@ def _render_auth_show_table(summary: Authentication) -> None:
 
 
 def _render_auth_list_table(summaries: list[Authentication]) -> None:
-    """Print the saved Authentication Records as a table."""
     table = Table(
         title="Saved Authentication Records",
         show_lines=True,
@@ -112,12 +102,7 @@ def auth_show_command(
 ) -> None:
     """Show the active Authentication Record and its Server."""
     mode = begin(output_format)
-    try:
-        summary = auth_show()
-    except ConfigResetRequiredError as exc:
-        output.fail(output.boundary_failure(exc), mode)
-    except authentication.AuthenticationError as exc:
-        output.fail(exc.error, mode)
+    summary = authentication.show()
     if mode is output.OutputMode.HUMAN:
         _render_auth_show_table(summary)
     else:
@@ -130,10 +115,7 @@ def auth_list_command(
 ) -> None:
     """List your Authentication Records."""
     mode = begin(output_format)
-    try:
-        summaries = authentication.list()
-    except ConfigResetRequiredError as exc:
-        output.fail(output.boundary_failure(exc), mode)
+    summaries = authentication.list()
     if mode is output.OutputMode.HUMAN:
         _render_auth_list_table(summaries)
     else:

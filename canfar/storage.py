@@ -36,10 +36,7 @@ if TYPE_CHECKING:
 __all__ = ["filesystem", "identifiers"]
 
 _LISTINGS_EXPIRY_SECONDS = 30
-"""Seconds that a filesystem keeps a directory listing in its cache."""
-
 _LISTINGS_MAX_PATHS = 1000
-"""Largest number of directory listings that a filesystem caches."""
 
 
 def _configured(

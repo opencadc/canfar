@@ -93,8 +93,6 @@ class _DataGroup(TyperGroup):
 
 data = typer.Typer(
     cls=_DataGroup,
-    help="Work with files in remote storage. This command is in beta.",
     epilog=f"{_BETA} {_OPERANDS}",
-    add_completion=False,
     no_args_is_help=True,
 )

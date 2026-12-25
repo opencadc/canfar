@@ -19,11 +19,6 @@ class RegistryCredentialsRequired(Exception):  # noqa: N818
     """
 
     def __init__(self, host: str) -> None:
-        """Store the name of the registry.
-
-        Args:
-            host: The Container Registry, as ``host`` or ``host:port``.
-        """
         self.host = host
         super().__init__(
             f"No container registry credential for {host}. "
@@ -66,22 +61,12 @@ class SessionRequestError(Exception):
         results: Any,
         errors: dict[str | int, HTTPError],
     ) -> None:
-        """Store the results and the failures.
-
-        Args:
-            operation: The method that failed.
-            results: What the method returns with ``errors="ignore"``.
-            errors: The error of each request that failed.
-        """
         self.operation = operation
         self.results = results
         self.errors = errors
-        first_error = next(iter(errors.values())) if errors else None
-        if first_error is not None:
-            self.__cause__ = first_error
-        item_count = len(errors)
-        plural = "failure" if item_count == 1 else "failures"
+        self.__cause__ = next(iter(errors.values()), None)
+        plural = "failure" if len(errors) == 1 else "failures"
         super().__init__(
-            f"{operation} encountered {item_count} {plural}: "
+            f"{operation} encountered {len(errors)} {plural}: "
             f"{', '.join(f'{k}: {type(v).__name__}' for k, v in errors.items())}"
         )

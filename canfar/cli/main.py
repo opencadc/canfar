@@ -42,7 +42,7 @@ if TYPE_CHECKING:
 _ROOT_CHILD_ARGS_META_KEY = "canfar.root_child_args"
 
 
-_MACHINE_OUTPUT = re.compile(r"(?:-o\n?|--output[\n=])(json|yaml)")
+_MACHINE_OUTPUT = re.compile(r"(?:-\w*o\n?|--output[\n=])(json|yaml)")
 
 
 def _leaf_output_mode(args: list[str]) -> output.OutputMode:
@@ -144,7 +144,7 @@ class _LazyCommand:
             target = self.target.load()
         else:
             target = _attribute(self.target)
-        host = typer.Typer(rich_markup_mode="rich")
+        host = typer.Typer()
         settings: dict[str, Any] = {
             "help": self.help,
             "rich_help_panel": self.panel,
@@ -172,7 +172,6 @@ _COMMANDS: dict[str, _LazyCommand] = {
         "Manage your Authentication Records.",
         "Authentication and Servers",
         group=True,
-        options={"no_args_is_help": False},
     ),
     "server": _LazyCommand(
         "canfar.cli.server:server",
@@ -192,10 +191,7 @@ _COMMANDS: dict[str, _LazyCommand] = {
         "Create a Session.",
         "Sessions",
         cls="canfar.cli.create:CreateCommand",
-        options={
-            "context_settings": {**_HELP_OPTIONS, "allow_interspersed_args": True},
-            "no_args_is_help": True,
-        },
+        options={"context_settings": _HELP_OPTIONS, "no_args_is_help": True},
     ),
     "ps": _LazyCommand("canfar.cli.ps:show", "List your Sessions.", "Sessions"),
     "events": _LazyCommand(
@@ -347,14 +343,7 @@ def callback(
 cli: typer.Typer = typer.Typer(
     name="canfar",
     help="Run Sessions and manage files on the CANFAR Science Platform.",
-    no_args_is_help=False,
-    add_completion=True,
-    pretty_exceptions_show_locals=True,
-    pretty_exceptions_enable=True,
-    pretty_exceptions_short=True,
     epilog="For more information, visit https://opencadc.github.io/canfar/latest/",
-    rich_markup_mode="rich",
-    rich_help_panel="CANFAR CLI Commands",
     callback=callback,
     invoke_without_command=True,
     cls=_RootTyperGroup,

@@ -184,9 +184,7 @@ class Session(HTTPClient):
 
         Args:
             ids: One Session ID, or a list of them.
-            errors: ``"ignore"`` logs a failed request and leaves that Session out.
-                ``"raise"`` raises after the last request. ``None`` uses the client's
-                ``errors``.
+            errors: Failure policy for this call. ``None`` uses the client's ``errors``.
 
         Returns:
             One record for each Session whose request succeeded, in the order of
@@ -228,9 +226,7 @@ class Session(HTTPClient):
             ids: One Session ID, or a list of them.
             verbose: Send the logs to the ``canfar.sessions`` logger instead of
                 returning them. ``canfar.configure_logging("info")`` makes them visible.
-            errors: ``"ignore"`` logs a failed request and leaves that Session out.
-                ``"raise"`` raises after the last request. ``None`` uses the client's
-                ``errors``.
+            errors: Failure policy for this call. ``None`` uses the client's ``errors``.
 
         Returns:
             The logs by Session ID, without the Sessions whose request failed. ``None``
@@ -250,7 +246,7 @@ class Session(HTTPClient):
         replies = self._send(_requests(ids, view="logs"))
         return _logs(replies, errors or self.errors, verbose)
 
-    def create(  # noqa: PLR0917
+    def create(
         self,
         name: str | CreateRequest,
         image: str | None = None,
@@ -307,9 +303,7 @@ class Session(HTTPClient):
                 which must then name its host. ``canfar registry login`` saves one. If
                 none is saved, this uses ``CANFAR_REGISTRY__USERNAME`` and
                 ``CANFAR_REGISTRY__SECRET``.
-            errors: ``"ignore"`` logs a failed request and leaves that replica out.
-                ``"raise"`` raises after the last request. ``None`` uses the client's
-                ``errors``.
+            errors: Failure policy for this call. ``None`` uses the client's ``errors``.
 
         Returns:
             The Session IDs, in the order of the replicas. With ``"ignore"``, the list
@@ -377,9 +371,7 @@ class Session(HTTPClient):
             ids: One Session ID, or a list of them.
             verbose: Send the events to the ``canfar.sessions`` logger instead of
                 returning them. ``canfar.configure_logging("info")`` makes them visible.
-            errors: ``"ignore"`` logs a failed request and leaves that Session out.
-                ``"raise"`` raises after the last request. ``None`` uses the client's
-                ``errors``.
+            errors: Failure policy for this call. ``None`` uses the client's ``errors``.
 
         Returns:
             One dictionary for each Session whose request succeeded, with its ID as the
@@ -414,9 +406,7 @@ class Session(HTTPClient):
 
         Args:
             ids: One Session ID, or a list of them.
-            errors: ``"ignore"`` logs a failed request and reports ``False`` for it.
-                ``"raise"`` raises after the last request. ``None`` uses the client's
-                ``errors``.
+            errors: Failure policy for this call. ``None`` uses the client's ``errors``.
 
         Returns:
             ``True`` for each Session that the Server deleted and ``False`` for each
@@ -452,9 +442,7 @@ class Session(HTTPClient):
 
         Args:
             ids: One Session ID, or a list of them.
-            errors: ``"ignore"`` logs a failed request and reports ``False`` for it.
-                ``"raise"`` raises after the last request. ``None`` uses the client's
-                ``errors``.
+            errors: Failure policy for this call. ``None`` uses the client's ``errors``.
 
         Returns:
             ``True`` for each Session that the Server renewed and ``False`` for each
@@ -494,9 +482,7 @@ class Session(HTTPClient):
             kind: Delete only this [kind][canfar.models.types.Kind] of Session.
             status: Delete only Sessions with this
                 [status][canfar.models.types.Status].
-            errors: ``"ignore"`` logs a failed deletion and reports ``False`` for it.
-                ``"raise"`` raises after the last deletion. ``None`` uses the client's
-                ``errors``.
+            errors: Failure policy for this call. ``None`` uses the client's ``errors``.
 
         Returns:
             ``True`` for each Session that the Server deleted and ``False`` for each
@@ -551,19 +537,7 @@ class AsyncSession(HTTPClient):
     use ``asyncio``. A method that takes several Session IDs or replicas sends all its
     requests at the same time, over at most ``concurrency`` connections.
 
-    Methods that take ``errors`` send one request for each Session ID or replica, and
-    send them all even when some fail. The setting decides what happens to a request
-    that fails in the network or that the Server refuses:
-
-    - ``"ignore"``, the default, leaves it out of the result, or reports ``False``
-      for it. It also logs an error, which Python prints by default.
-    - ``"raise"`` raises
-      [`SessionRequestError`][canfar.exceptions.session.SessionRequestError] after the
-      last request. The exception holds the results of the other requests.
-
-    Invalid arguments and [login errors][login-errors] raise under both settings. A
-    token or certificate that the Server does not accept counts as a refused request,
-    with HTTP status 401.
+    [`Session`][canfar.sessions.Session] describes ``errors`` and the exceptions.
 
     The examples run as they are in a notebook or in ``python -m asyncio``. In a script,
     put them into an ``async def`` function and start it with ``asyncio.run()``.
@@ -683,9 +657,7 @@ class AsyncSession(HTTPClient):
 
         Args:
             ids: One Session ID, or a list of them.
-            errors: ``"ignore"`` logs a failed request and leaves that Session out.
-                ``"raise"`` raises after the last request. ``None`` uses the client's
-                ``errors``.
+            errors: Failure policy for this call. ``None`` uses the client's ``errors``.
 
         Returns:
             One record for each Session whose request succeeded, in the order of
@@ -727,9 +699,7 @@ class AsyncSession(HTTPClient):
             ids: One Session ID, or a list of them.
             verbose: Send the logs to the ``canfar.sessions`` logger instead of
                 returning them. ``canfar.configure_logging("info")`` makes them visible.
-            errors: ``"ignore"`` logs a failed request and leaves that Session out.
-                ``"raise"`` raises after the last request. ``None`` uses the client's
-                ``errors``.
+            errors: Failure policy for this call. ``None`` uses the client's ``errors``.
 
         Returns:
             The logs by Session ID, without the Sessions whose request failed. ``None``
@@ -749,7 +719,7 @@ class AsyncSession(HTTPClient):
         replies = await self._send(_requests(ids, view="logs"))
         return _logs(replies, errors or self.errors, verbose)
 
-    async def create(  # noqa: PLR0917
+    async def create(
         self,
         name: str | CreateRequest,
         image: str | None = None,
@@ -806,9 +776,7 @@ class AsyncSession(HTTPClient):
                 which must then name its host. ``canfar registry login`` saves one. If
                 none is saved, this uses ``CANFAR_REGISTRY__USERNAME`` and
                 ``CANFAR_REGISTRY__SECRET``.
-            errors: ``"ignore"`` logs a failed request and leaves that replica out.
-                ``"raise"`` raises after the last request. ``None`` uses the client's
-                ``errors``.
+            errors: Failure policy for this call. ``None`` uses the client's ``errors``.
 
         Returns:
             The Session IDs, in the order of the replicas. With ``"ignore"``, the list
@@ -876,9 +844,7 @@ class AsyncSession(HTTPClient):
             ids: One Session ID, or a list of them.
             verbose: Send the events to the ``canfar.sessions`` logger instead of
                 returning them. ``canfar.configure_logging("info")`` makes them visible.
-            errors: ``"ignore"`` logs a failed request and leaves that Session out.
-                ``"raise"`` raises after the last request. ``None`` uses the client's
-                ``errors``.
+            errors: Failure policy for this call. ``None`` uses the client's ``errors``.
 
         Returns:
             One dictionary for each Session whose request succeeded, with its ID as the
@@ -913,9 +879,7 @@ class AsyncSession(HTTPClient):
 
         Args:
             ids: One Session ID, or a list of them.
-            errors: ``"ignore"`` logs a failed request and reports ``False`` for it.
-                ``"raise"`` raises after the last request. ``None`` uses the client's
-                ``errors``.
+            errors: Failure policy for this call. ``None`` uses the client's ``errors``.
 
         Returns:
             ``True`` for each Session that the Server deleted and ``False`` for each
@@ -951,9 +915,7 @@ class AsyncSession(HTTPClient):
 
         Args:
             ids: One Session ID, or a list of them.
-            errors: ``"ignore"`` logs a failed request and reports ``False`` for it.
-                ``"raise"`` raises after the last request. ``None`` uses the client's
-                ``errors``.
+            errors: Failure policy for this call. ``None`` uses the client's ``errors``.
 
         Returns:
             ``True`` for each Session that the Server renewed and ``False`` for each
@@ -993,9 +955,7 @@ class AsyncSession(HTTPClient):
             kind: Delete only this [kind][canfar.models.types.Kind] of Session.
             status: Delete only Sessions with this
                 [status][canfar.models.types.Status].
-            errors: ``"ignore"`` logs a failed deletion and reports ``False`` for it.
-                ``"raise"`` raises after the last deletion. ``None`` uses the client's
-                ``errors``.
+            errors: Failure policy for this call. ``None`` uses the client's ``errors``.
 
         Returns:
             ``True`` for each Session that the Server deleted and ``False`` for each

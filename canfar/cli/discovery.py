@@ -18,7 +18,6 @@ if TYPE_CHECKING:
     from canfar.models.registry import ProbeStatus, ServerProbe
 
 REFRESH_PER_SECOND = 1
-"""How often the live grid redraws."""
 
 _STYLES: dict[ProbeStatus, tuple[str, str, str, str]] = {
     "connected": ("■", "+", "green", "discovered"),

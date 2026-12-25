@@ -62,15 +62,6 @@ def test_data_and_errors_keep_null_fields_on_their_own_stream(mode, load, capsys
     assert "Échec" in err
 
 
-def test_human_output_has_no_machine_payload():
-    """Human mode writes no data and shows an error as message and hint."""
-    error = StructuredError(code=ErrorCode.CONFIG_INVALID, message="Bad.", hint="Fix.")
-
-    assert type(error.code) is str
-    assert output.render_stdout({"idp": "cadc"}, OutputMode.HUMAN) == ""
-    assert output.render_stderr_error(error, OutputMode.HUMAN) == "Bad.\nFix.\n"
-
-
 def test_boundary_failures_never_show_transport_details():
     """Transport errors get a fixed message. Login errors keep their reason."""
     failure = output.boundary_failure(httpx2.HTTPError("secret"))

@@ -4,24 +4,21 @@ from __future__ import annotations
 
 import asyncio
 import logging
-from contextlib import asynccontextmanager
-from functools import partial
-from pathlib import Path
 from typing import TYPE_CHECKING
 
-from pydantic import AnyHttpUrl, BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict
 
 from canfar.client import HTTPClient, runtime_credential
 from canfar.exceptions.context import AuthContextError, AuthExpiredError
 from canfar.idp import get_idp, registry_sources
-from canfar.models.config import Configuration
+from canfar.models.auth import RuntimeCredential
 from canfar.models.registry import (
     Server as RegistryResource,  # noqa: TC001 - Pydantic resolves field annotations at runtime
 )
 from canfar.utils import discover
 
 if TYPE_CHECKING:
-    from collections.abc import AsyncGenerator, Awaitable, Callable
+    from canfar.models.config import Configuration
 
 log = logging.getLogger(__name__)
 
@@ -46,22 +43,6 @@ class RegistryEvidence(BaseModel):
     resources: tuple[RegistryResource, ...]
     errors: tuple[str, ...]
     available: bool
-
-
-class Workers(BaseModel):
-    """One copy of the configuration for each worker, and the credential they share.
-
-    Attributes:
-        configs: One ``Configuration`` for each worker.
-        token: Bearer token, if the record has one.
-        certificate: Path of the X.509 certificate, if the record has one.
-    """
-
-    model_config = ConfigDict(frozen=True)
-
-    configs: tuple[Configuration, ...]
-    token: str | None = None
-    certificate: Path | None = None
 
 
 async def evidence(
@@ -97,20 +78,6 @@ async def evidence(
         ),
         available=bool(successful),
     )
-
-
-@asynccontextmanager
-async def reachability(
-    timeout: int,
-) -> AsyncGenerator[Callable[[RegistryResource], Awaitable[RegistryResource]], None]:
-    """Yield a function that checks whether a Server answers.
-
-    It sends ``HEAD`` to the address in a record, and stores the HTTP status there.
-    Without a response, it stores ``timeout`` or ``unreachable`` as the ``failure``. All
-    checks share one HTTP client.
-    """
-    async with discover.client(timeout) as http:
-        yield partial(discover.check, http)
 
 
 def select_storage(
@@ -207,42 +174,26 @@ async def discover_storage(
     return select_storage(endpoints[0], storage_resources, strict=True)
 
 
-async def workers(
-    config: Configuration | None,
-    idp: str,
-    *,
-    endpoint: RegistryResource,
-    count: int,
-) -> Workers | None:
-    """Read the credential once, and copy the configuration for each worker.
+async def worker_credential(
+    config: Configuration, idp: str, url: str
+) -> RuntimeCredential | None:
+    """Return the credential that the requests to all Servers share.
 
-    The result is ``None`` when the saved credential does not work.
+    It is empty when there is no saved credential. The result is ``None`` when the
+    credential does not work.
     """
-    base_config = config or Configuration()
-    client = HTTPClient.build(
-        config=base_config,
-        authentication_idp=idp,
-        url=AnyHttpUrl(endpoint.url),
-    )
-    token: str | None = None
-    certificate: Path | None = None
-    if client.uses_runtime_credentials or client.authentication_record is not None:
-        try:
-            credential = await runtime_credential(client)
-        except (
-            AuthContextError,
-            AuthExpiredError,
-            KeyError,
-            OSError,
-            TypeError,
-            ValueError,
-        ) as exc:
-            log.debug("Skipping capability enrichment for IDP %s: %s", idp, exc)
-            return None
-        token = credential.token
-        if credential.certificate is not None:
-            certificate = Path(credential.certificate)
-
-    values = base_config.model_dump(mode="python")
-    configs = tuple(Configuration.model_validate(values) for _ in range(count))
-    return Workers(configs=configs, token=token, certificate=certificate)
+    client = HTTPClient.build(config=config, authentication_idp=idp, url=url)
+    if not client.uses_runtime_credentials and client.authentication_record is None:
+        return RuntimeCredential()
+    try:
+        return await runtime_credential(client)
+    except (
+        AuthContextError,
+        AuthExpiredError,
+        KeyError,
+        OSError,
+        TypeError,
+        ValueError,
+    ) as exc:
+        log.debug("Skipping capability enrichment for IDP %s: %s", idp, exc)
+        return None

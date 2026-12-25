@@ -292,9 +292,8 @@ class FetchResponse(BaseModel):
         if isinstance(v, datetime):
             return v
         try:
-            text = v.replace("Z", "+00:00")
-            return datetime.fromisoformat(text)
-        except (AttributeError, TypeError, ValueError):
+            return datetime.fromisoformat(v)
+        except (TypeError, ValueError):
             return None
 
     @field_validator("id", "name", "status", mode="before")

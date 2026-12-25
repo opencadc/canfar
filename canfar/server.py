@@ -261,7 +261,6 @@ def use(selector: str, *, dev: bool = False, timeout: int = 2) -> None:
 
 
 def _servers_for_idp(config: Configuration, idp: str) -> list[Server]:
-    """Return the saved Servers of ``idp``."""
     return [server for server in config.servers.values() if server.idp == idp]
 
 

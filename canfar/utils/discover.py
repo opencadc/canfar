@@ -28,7 +28,6 @@ NAMES: dict[str, str] = {
     "ivo://aussrc.org/skaha": "ausSRC",
     "ivo://cadc.nrc.ca/skaha": "canfar",
 }
-"""Server Names for known IVOA URIs."""
 
 OMIT = frozenset({("CADC", "ivo://canfar.net/src/skaha")})
 """Records that discovery skips, as pairs of registry name and URI."""
@@ -43,7 +42,6 @@ DEVELOPMENT_MARKERS = (
     "rc-",
     "preprod",
 )
-"""Parts of a URI or URL that mark a development record."""
 
 
 def client(timeout: int) -> AsyncClient:
@@ -82,9 +80,6 @@ def extract(
 
     Their URIs end with ``skaha`` and with ``leaf``. ``dev`` adds development records.
     """
-    if not registry.success:
-        return []
-
     endpoints: list[Server] = []
     for entry in registry.content.splitlines():
         line = entry.strip()

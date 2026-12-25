@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 import sys
 from enum import StrEnum
-from typing import TYPE_CHECKING, Any, NoReturn
+from typing import Any, NoReturn
 
 import yaml
 from pydantic import ValidationError
@@ -23,21 +23,7 @@ from canfar.exceptions.context import (
 from canfar.exceptions.server import ServerSelectorError
 from canfar.utils.console import get_console
 
-if TYPE_CHECKING:
-    from httpx2 import HTTPError
-
-    BoundaryError = (
-        ConfigResetRequiredError
-        | AuthExpiredError
-        | AuthContextError
-        | AuthenticationError
-        | ServerSelectorError
-        | json.JSONDecodeError
-        | HTTPError
-    )
-
 OUTPUT_CONFLICT_EXIT_CODE = 2
-"""Exit code for conflicting machine output flags."""
 
 
 class OutputMode(StrEnum):
@@ -46,28 +32,6 @@ class OutputMode(StrEnum):
     HUMAN = "human"
     JSON = "json"
     YAML = "yaml"
-
-
-def render_stdout(data: Any, mode: OutputMode) -> str:
-    """Return command data as JSON or YAML, or ``""`` when people read the output."""
-    if mode is OutputMode.HUMAN:
-        return ""
-
-    payload = to_jsonable_python(data)
-    if mode is OutputMode.JSON:
-        return json.dumps(payload, indent=2) + "\n"
-    return yaml.safe_dump(payload, sort_keys=False)
-
-
-def render_stderr_error(error: StructuredError, mode: OutputMode) -> str:
-    """Return an error as JSON or YAML, or as plain text for people."""
-    if mode is OutputMode.HUMAN:
-        return "\n".join(filter(None, (error.message, error.hint))) + "\n"
-
-    payload = error.model_dump(mode="json")
-    if mode is OutputMode.JSON:
-        return json.dumps(payload, ensure_ascii=False) + "\n"
-    return yaml.safe_dump(payload, sort_keys=False, allow_unicode=True)
 
 
 def explain(error: Exception) -> str:
@@ -84,7 +48,7 @@ def explain(error: Exception) -> str:
 
 
 def boundary_failure(
-    err: BoundaryError,
+    err: Exception,
     *,
     transport_message: str = "Request to the Science Platform failed.",
 ) -> StructuredError:
@@ -117,13 +81,21 @@ def boundary_failure(
 
 
 def to_stdout(data: Any, mode: OutputMode) -> None:
-    """Write rendered command data to stdout."""
-    sys.stdout.write(render_stdout(data, mode))
+    """Write command data to stdout as JSON or YAML."""
+    payload = to_jsonable_python(data)
+    if mode is OutputMode.JSON:
+        sys.stdout.write(json.dumps(payload, indent=2) + "\n")
+    else:
+        sys.stdout.write(yaml.safe_dump(payload, sort_keys=False))
 
 
 def to_stderr(error: StructuredError, mode: OutputMode) -> None:
-    """Write rendered structured error data to stderr."""
-    sys.stderr.write(render_stderr_error(error, mode))
+    """Write an error to stderr as JSON or YAML."""
+    payload = error.model_dump(mode="json")
+    if mode is OutputMode.JSON:
+        sys.stderr.write(json.dumps(payload, ensure_ascii=False) + "\n")
+    else:
+        sys.stderr.write(yaml.safe_dump(payload, sort_keys=False, allow_unicode=True))
 
 
 def fail(

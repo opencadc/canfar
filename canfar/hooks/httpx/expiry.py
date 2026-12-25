@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import logging
-from functools import partial
 from typing import TYPE_CHECKING
 
 from canfar.auth import x509
@@ -12,14 +11,12 @@ from canfar.exceptions.context import AuthExpiredError
 log = logging.getLogger(__name__)
 
 if TYPE_CHECKING:
-    from collections.abc import Awaitable, Callable
-
     from httpx2 import Request
 
     from canfar.client import HTTPClient
 
 
-def _check_expiry(client: HTTPClient, _request: Request) -> None:
+def check(client: HTTPClient, _request: Request) -> None:
     """Reject a request when the saved Authentication Record has expired.
 
     Raises:
@@ -51,16 +48,6 @@ def _check_expiry(client: HTTPClient, _request: Request) -> None:
         raise AuthExpiredError(context=credential.idp, reason=reason)
 
 
-async def _acheck_expiry(client: HTTPClient, request: Request) -> None:
+async def acheck(client: HTTPClient, request: Request) -> None:
     """Run the expiry check as an httpx2 async event hook."""
-    _check_expiry(client, request)
-
-
-def check(client: HTTPClient) -> Callable[[Request], None]:
-    """Create a request hook that rejects expired saved credentials."""
-    return partial(_check_expiry, client)
-
-
-def acheck(client: HTTPClient) -> Callable[[Request], Awaitable[None]]:
-    """Create an async request hook that rejects expired saved credentials."""
-    return partial(_acheck_expiry, client)
+    check(client, request)

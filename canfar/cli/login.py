@@ -36,7 +36,6 @@ if TYPE_CHECKING:
     from canfar.models.http import Server
 
 _MAX_TIMEOUT = maximum(HTTPClient, "timeout")
-"""Largest HTTP timeout in seconds that ``HTTPClient`` accepts."""
 
 
 def _retry_command(idp: str, *, dev: bool, timeout: int) -> str | None:
@@ -104,49 +103,6 @@ def _discover_live(
             console.print(grid)
 
 
-def _login_flow(
-    idp: str,
-    *,
-    force: bool = False,
-    dev: bool = False,
-    timeout: int = 10,
-) -> None:
-    """Log in, discover the Servers, let the user select one, and save both."""
-    idp_info = get_idp(idp)
-    try:
-        credential = authenticate_for_cli(idp_info, timeout=timeout, force=force)
-    except (
-        PermissionError,
-        TimeoutError,
-        ValueError,
-        RuntimeError,
-        HTTPError,
-    ) as exc:
-        output.abort(exc)
-
-    config = Configuration()
-    config.editor.set(f"authentication.{credential.idp}", credential)
-
-    try:
-        servers = _discover_live(idp, config=config, dev=dev, timeout=timeout)
-    except ServerDiscoveryError as exc:
-        retry = _retry_command(idp, dev=dev, timeout=timeout)
-        advice = (
-            "Check your network connection, or if the registry is slow, run "
-            f"[bold]{retry}[/bold]"
-        )
-        slow = exc.code is ErrorCode.SERVER_DISCOVERY_FAILED and retry is not None
-        output.abort(exc, advice if slow else None)
-
-    selector = str(select_server(servers).uri)
-    try:
-        activate(idp, selector, config=config, dev=dev, timeout=timeout)
-    except (ServerFetchError, ServerSelectorError) as exc:
-        output.abort(exc)
-
-    get_console().print("[green]✓[/green] Login completed successfully")
-
-
 def login_command(
     idp: Annotated[
         str | None,
@@ -179,10 +135,40 @@ def login_command(
 ) -> None:
     """Log in to an Identity Provider and select a Server."""
     emit_cli_active_server_banner()
-    selected_idp = idp or select_idp(list_idps())
+    idp = idp or select_idp(list_idps())
     try:
-        get_idp(selected_idp)
+        idp_info = get_idp(idp)
     except KeyError as exc:
         output.abort(exc)
+    try:
+        credential = authenticate_for_cli(idp_info, timeout=timeout, force=force)
+    except (
+        PermissionError,
+        TimeoutError,
+        ValueError,
+        RuntimeError,
+        HTTPError,
+    ) as exc:
+        output.abort(exc)
 
-    _login_flow(selected_idp, force=force, dev=dev, timeout=timeout)
+    config = Configuration()
+    config.editor.set(f"authentication.{credential.idp}", credential)
+
+    try:
+        servers = _discover_live(idp, config=config, dev=dev, timeout=timeout)
+    except ServerDiscoveryError as exc:
+        retry = _retry_command(idp, dev=dev, timeout=timeout)
+        advice = (
+            "Check your network connection, or if the registry is slow, run "
+            f"[bold]{retry}[/bold]"
+        )
+        slow = exc.code is ErrorCode.SERVER_DISCOVERY_FAILED and retry is not None
+        output.abort(exc, advice if slow else None)
+
+    selector = str(select_server(servers).uri)
+    try:
+        activate(idp, selector, config=config, dev=dev, timeout=timeout)
+    except (ServerFetchError, ServerSelectorError) as exc:
+        output.abort(exc)
+
+    get_console().print("[green]✓[/green] Login completed successfully")

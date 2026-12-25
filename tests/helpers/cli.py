@@ -21,7 +21,6 @@ machine_output = pytest.mark.parametrize(
     [(("-o", "json"), json.loads), (("--output", "yaml"), yaml.safe_load)],
     ids=["json", "yaml"],
 )
-"""Run a test with the options and the parser of each machine output format."""
 
 
 def run(*arguments: str, **options: Any) -> Result:

@@ -16,11 +16,6 @@ from canfar.idp import AuthMode
 log = logging.getLogger(__name__)
 
 
-def _secret_present(value: SecretStr | None) -> bool:
-    """Return whether ``value`` holds a non-empty text."""
-    return value is not None and bool(value.get_secret_value())
-
-
 class Authentication(BaseModel):
     """Summary of an Authentication Record, without its token or certificate."""
 
@@ -182,8 +177,8 @@ class OIDCCredential(BaseModel):
             self.endpoints.discovery
             and self.endpoints.token
             and self.client.identity
-            and _secret_present(self.client.secret)
-            and _secret_present(self.token.refresh)
+            and self.client.secret
+            and self.token.refresh
         ):
             log.warning("Missing required OIDC configuration.")
             return False
@@ -200,7 +195,7 @@ class OIDCCredential(BaseModel):
     @property
     def access_usable(self) -> bool:
         """Whether the access token works without a refresh."""
-        return _secret_present(self.token.access) and not self.expired
+        return bool(self.token.access) and not self.expired
 
     @property
     def refreshable(self) -> bool:

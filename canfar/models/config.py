@@ -139,7 +139,6 @@ class Configuration(BaseSettings):
         title="CANFAR Configuration",
         env_prefix="CANFAR_",
         env_nested_delimiter="__",
-        env_file_encoding="utf-8",
         case_sensitive=False,
         extra="forbid",
         json_schema_mode_override="serialization",

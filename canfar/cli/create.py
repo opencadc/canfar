@@ -6,7 +6,6 @@ import asyncio
 from typing import TYPE_CHECKING, Annotated, Any, NoReturn
 
 import typer
-from httpx2 import HTTPError
 from rich.markup import escape
 from typer.core import TyperCommand, TyperOption
 
@@ -21,7 +20,7 @@ from canfar.hooks.httpx.auth import AuthenticationError
 from canfar.models.config import Configuration
 from canfar.models.http import ServerResources
 from canfar.models.session import CreateRequest
-from canfar.models.types import Pruneable
+from canfar.models.types import Pruneable  # noqa: TC001 - Typer reads it at runtime
 from canfar.sessions import AsyncSession
 from canfar.utils import funny
 from canfar.utils.console import get_console
@@ -30,9 +29,6 @@ if TYPE_CHECKING:
     from typer._click.core import Context, Parameter
 
     from canfar.models.http import ResourceRange
-
-Creatable = Pruneable
-"""Kinds of Session that the CLI creates. Only a desktop starts a ``desktop-app``."""
 
 
 def _parse_environment(env: list[str] | None) -> dict[str, Any]:
@@ -128,7 +124,6 @@ def _with_default(text: str, bounds: ResourceRange | None) -> str:
 
 
 async def _create_sessions(request: CreateRequest) -> list[str]:
-    """Create the requested Sessions on the selected Science Platform Server."""
     async with AsyncSession(errors="ignore") as session:
         return await session.create(request)
 
@@ -153,8 +148,6 @@ def _require_registry_credential(
     variables = "CANFAR_REGISTRY__USERNAME and CANFAR_REGISTRY__SECRET."
     try:
         registry_headers(Configuration(), request)
-    except ConfigResetRequiredError as err:
-        output.fail(output.boundary_failure(err), mode)
     except RegistryCredentialsRequired as err:
         hint = f"Run `canfar registry login {err.host}`, or set {variables}"
         _reject(err, str(err), hint, mode)
@@ -167,7 +160,6 @@ def _render_create_result(
     request: CreateRequest,
     mode: output.OutputMode,
 ) -> None:
-    """Print the result of a launch."""
     if session_ids and mode is not output.OutputMode.HUMAN:
         output.to_stdout(session_ids, mode)
         return
@@ -205,8 +197,8 @@ def _render_create_result(
     output.fail(failure, mode)
 
 
-def creation(  # noqa: PLR0917
-    kind: Annotated[Creatable, typer.Argument(help="Kind of the Session.")],
+def creation(
+    kind: Annotated[Pruneable, typer.Argument(help="Kind of the Session.")],
     image: Annotated[
         str, typer.Argument(help="Container Image, such as skaha/astroml:latest.")
     ],
@@ -361,12 +353,9 @@ def creation(  # noqa: PLR0917
         AuthExpiredError,
         AuthContextError,
         AuthenticationError,
-        HTTPError,
     ) as err:
         output.fail(
-            output.boundary_failure(
-                err, transport_message="Unable to create session(s)."
-            ),
+            output.boundary_failure(err),
             mode,
             f"[bold red]Error: {escape(str(err))}[/bold red]",
         )

@@ -53,17 +53,11 @@ class AuthenticationError(Exception):
     error: StructuredError
 
     def __init__(self, error: StructuredError | Mapping[str, object]) -> None:
-        """Check the details.
-
-        Args:
-            error: The details, as a model or as its fields.
-        """
         self.error = StructuredError.model_validate(error)
         super().__init__(self.error.message)
 
 
 def _fail(message: str, hint: str) -> NoReturn:
-    """Raise an ``AuthenticationError`` with ``message`` and ``hint``."""
     raise AuthenticationError(
         {"code": ErrorCode.AUTHENTICATION_REQUIRED, "message": message, "hint": hint}
     )

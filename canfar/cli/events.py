@@ -1,15 +1,11 @@
 """CLI command to get events for canfar sessions."""
 
-from __future__ import annotations
-
-import asyncio
 import re
 
 from rich import box
 from rich.table import Table
 
-from canfar.cli.machine import SessionIds  # noqa: TC001 - Typer reads it at runtime
-from canfar.sessions import AsyncSession
+from canfar.cli.machine import SessionIds, call
 from canfar.utils.console import emit_cli_active_server_banner, get_console
 
 
@@ -17,11 +13,7 @@ def get_events(session_ids: SessionIds) -> None:
     """Show the events of Sessions."""
     emit_cli_active_server_banner()
 
-    async def fetch() -> list[dict[str, str]] | None:
-        async with AsyncSession(errors="ignore") as session:
-            return await session.events(ids=session_ids)
-
-    all_events = asyncio.run(fetch())
+    all_events = call(lambda session: session.events(session_ids))
     if not all_events:
         get_console(stderr=True).print(
             "[yellow]No events found for the specified session(s).[/yellow]"

@@ -7,6 +7,7 @@ import logging
 import time
 from contextlib import nullcontext
 from email.utils import formatdate
+from functools import partial
 from unittest.mock import Mock, PropertyMock, patch
 from urllib.parse import parse_qs
 
@@ -414,7 +415,7 @@ async def test_concurrent_requests_share_one_oidc_refresh(serve):
         await asyncio.gather(
             client.asynclient.get("one"),
             client.asynclient.get("two"),
-            arefresh(client)(httpx2.Request("GET", f"{API}/three")),
+            arefresh(client, httpx2.Request("GET", f"{API}/three")),
         )
 
     assert [str(request.url) for request in requests].count(TOKEN_URL) == 1
@@ -580,7 +581,7 @@ async def test_hooks_leave_usable_credentials_alone(serve, certificate, saved, h
     }[saved]()
     request = httpx2.Request("GET", PROBE)
 
-    await _run(hook(client), request)
+    await _run(partial(hook, client), request)
 
     assert "Authorization" not in request.headers
 
@@ -599,7 +600,7 @@ async def test_refresh_needs_usable_refresh_credentials(serve, hook, change, rea
     client = HTTPClient(config=oidc_config(access_expiry=1.0, **change))
 
     with pytest.raises(AuthRequiredError, match=reason):
-        await _run(hook(client), REQUEST)
+        await _run(partial(hook, client), REQUEST)
 
 
 @pytest.mark.parametrize("hook", [check, acheck])
@@ -608,7 +609,7 @@ async def test_expired_records_are_rejected(hook, tmp_path):
 
     async def error(config: Configuration) -> str:
         with pytest.raises(AuthExpiredError) as exc_info:
-            await _run(hook(HTTPClient(config=config)), REQUEST)
+            await _run(partial(hook, HTTPClient(config=config)), REQUEST)
         return str(exc_info.value)
 
     expired = tmp_path / "expired.pem"
@@ -638,13 +639,16 @@ async def test_expired_x509_record_sends_nothing(get, serve, tmp_path):
 
 
 class _BrokenBody(httpx2.SyncByteStream, httpx2.AsyncByteStream):
-    """A response body that times out while it is read."""
+    """A response body that fails while it is read."""
+
+    def __init__(self, error):
+        self.error = error
 
     def __iter__(self):
-        raise httpx2.ReadTimeout(LEAK)
+        raise self.error(LEAK)
 
     async def __aiter__(self):
-        raise httpx2.ReadTimeout(LEAK)
+        raise self.error(LEAK)
         yield b""
 
 
@@ -665,21 +669,21 @@ async def test_error_hooks_log_failures_without_secrets(hook, caplog):
         ),
         (
             httpx2.ReadTimeout,
-            httpx2.Response(200, request=request, stream=_BrokenBody()),
+            httpx2.Response(
+                200, request=request, stream=_BrokenBody(httpx2.ReadTimeout)
+            ),
             (
                 "Failed to receive response within the timeout period. The server may "
                 "be overloaded or not responding. URL: https://example.com/probe"
             ),
         ),
         (
-            httpx2.RequestError,
-            Mock(raise_for_status=Mock(side_effect=httpx2.RequestError(LEAK))),
-            "Request error for unknown (RequestError)",
+            httpx2.ReadError,
+            httpx2.Response(200, request=request, stream=_BrokenBody(httpx2.ReadError)),
+            "Request error for https://example.com/probe (ReadError)",
         ),
     ):
         caplog.clear()
-        if hook is acatch and isinstance(response, Mock):
-            response.aread = Mock(side_effect=lambda: asyncio.sleep(0))
         with pytest.raises(error):
             await _run(hook, response)
         [record] = caplog.records

@@ -1,13 +1,8 @@
 """CLI command to get logs for canfar sessions."""
 
-from __future__ import annotations
-
-import asyncio
-
 from rich.errors import MarkupError
 
-from canfar.cli.machine import SessionIds  # noqa: TC001 - Typer reads it at runtime
-from canfar.sessions import AsyncSession
+from canfar.cli.machine import SessionIds, call
 from canfar.utils.console import emit_cli_active_server_banner, get_console
 
 
@@ -15,11 +10,7 @@ def get_logs(session_ids: SessionIds) -> None:
     """Show the logs of Sessions."""
     emit_cli_active_server_banner()
 
-    async def fetch() -> dict[str, str] | None:
-        async with AsyncSession(errors="ignore") as session:
-            return await session.logs(ids=session_ids)
-
-    all_logs = asyncio.run(fetch())
+    all_logs = call(lambda session: session.logs(session_ids))
     if not all_logs:
         get_console(stderr=True).print(
             "[yellow]No logs found for the specified session(s).[/yellow]"

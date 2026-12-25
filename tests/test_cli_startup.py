@@ -22,7 +22,6 @@ DEFERRED = (
     "httpx2",
     "segno",
 )
-"""Libraries and modules loaded only by the commands that use them."""
 
 
 def _loaded_after(code: str) -> dict[str, list[str]]:

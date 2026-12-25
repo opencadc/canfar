@@ -16,10 +16,7 @@ from canfar.utils.console import emit_cli_active_server_banner, get_console
 if TYPE_CHECKING:
     from canfar.models.containers import Image
 
-image = typer.Typer(
-    name="image",
-    no_args_is_help=True,
-)
+image = typer.Typer()
 
 KIND_ORDER: list[str] = list(get_args(Kind))
 KIND_STYLES: dict[str, str] = {

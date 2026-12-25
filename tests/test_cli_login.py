@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import logging
 import re
 import webbrowser
 from io import StringIO
@@ -307,7 +308,7 @@ def test_live_output_routes_logs_and_restores_console(monkeypatch):
     live.size = (120, live.size.height)
     original = Console(file=StringIO())
     handler = RichHandler(console=original)
-    monkeypatch.setattr("canfar.utils.logging._rich_handler", handler)
+    monkeypatch.setattr(logging.getLogger("canfar"), "handlers", [handler])
     terminal = SimpleNamespace(size=SimpleNamespace(width=72))
     monkeypatch.setattr("canfar.cli.login.Console", lambda **_: terminal)
 

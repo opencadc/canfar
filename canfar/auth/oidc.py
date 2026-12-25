@@ -12,7 +12,6 @@ import socket
 import time
 from collections.abc import Awaitable, Callable, Generator
 from contextlib import contextmanager
-from functools import partial
 from typing import TYPE_CHECKING, Any
 
 from httpx2 import (
@@ -122,7 +121,6 @@ def _discovered(response: Response, expected_issuer: str) -> dict[str, Any]:
 
 
 def _registration_payload() -> dict[str, Any]:
-    """Return the request that registers this client."""
     date = time.strftime("%Y-%m-%d %H:%M", time.gmtime())
     return {
         "client_name": f"Science Platform CLI @ {socket.gethostname()} {date}",
@@ -258,7 +256,6 @@ def _install_tokens(credential: OIDCCredential, tokens: dict[str, Any]) -> None:
 
 
 def _userinfo_headers(credential: OIDCCredential) -> dict[str, str]:
-    """Return the header with the access token for the UserInfo request."""
     access = credential.token.access
     return {"Authorization": f"Bearer {access.get_secret_value() if access else ''}"}
 
@@ -329,44 +326,12 @@ def persist(
     return updated
 
 
-async def discover(
-    url: str, client: AsyncClient, *, expected_issuer: str
-) -> dict[str, Any]:
-    """Return the metadata at ``url``, which must name ``expected_issuer``."""
-    return _discovered(await client.get(url), expected_issuer)
-
-
-def sync_discover(
-    url: str, client: SyncClient, *, expected_issuer: str
-) -> dict[str, Any]:
-    """Return the metadata at ``url``, which must name ``expected_issuer``."""
-    return _discovered(client.get(url), expected_issuer)
-
-
-async def register(url: str, client: AsyncClient) -> dict[str, Any]:
-    """Register a new device-flow client with the Identity Provider."""
-    return _registered(await client.post(url, json=_registration_payload()))
-
-
-def sync_register(url: str, client: SyncClient) -> dict[str, Any]:
-    """Register a new device-flow client with the Identity Provider."""
-    return _registered(client.post(url, json=_registration_payload()))
-
-
 async def start_device_authorization(
     url: str, identity: str, secret: str, client: AsyncClient
 ) -> DeviceAuthorization:
     """Request a device challenge, which the caller shows to the user."""
     data = {"client_id": identity, "scope": _OIDC_SCOPE}
     return _challenged(await client.post(url, data=data, auth=(identity, secret)))
-
-
-def sync_start_device_authorization(
-    url: str, identity: str, secret: str, client: SyncClient
-) -> DeviceAuthorization:
-    """Request a device challenge, which the caller shows to the user."""
-    data = {"client_id": identity, "scope": _OIDC_SCOPE}
-    return _challenged(client.post(url, data=data, auth=(identity, secret)))
 
 
 async def poll_device_token(
@@ -421,42 +386,6 @@ def sync_poll_device_token(
     raise TimeoutError(msg)
 
 
-async def authflow(
-    device_auth_url: str,
-    token_url: str,
-    identity: str,
-    secret: str,
-    client: AsyncOAuth2Client,
-    *,
-    on_challenge: ChallengePresenter | None = None,
-) -> dict[str, Any]:
-    """Run the device flow, and call ``on_challenge`` when the challenge arrives."""
-    challenge = await start_device_authorization(
-        device_auth_url, identity, secret, client
-    )
-    if on_challenge is not None:
-        on_challenge(challenge)
-    return await poll_device_token(token_url, challenge, client)
-
-
-def sync_authflow(
-    device_auth_url: str,
-    token_url: str,
-    identity: str,
-    secret: str,
-    client: OAuth2Client,
-    *,
-    on_challenge: ChallengePresenter | None = None,
-) -> dict[str, Any]:
-    """Run the device flow, and call ``on_challenge`` when the challenge arrives."""
-    challenge = sync_start_device_authorization(
-        device_auth_url, identity, secret, client
-    )
-    if on_challenge is not None:
-        on_challenge(challenge)
-    return sync_poll_device_token(token_url, challenge, client)
-
-
 async def refresh(url: str, identity: str, secret: str, token: str) -> dict[str, Any]:
     """Exchange a refresh token for new tokens.
 
@@ -498,32 +427,37 @@ async def authenticate_credential(
 ) -> OIDCCredential:
     """Fill the record with tokens from the OIDC Device Authorization Flow.
 
-    The default flow is :func:`authflow`, which calls ``on_challenge`` and shows nothing
-    itself. ``device_flow`` replaces it. ``on_authenticated`` gets the username. Without
+    The default flow calls ``on_challenge`` with the challenge, and shows nothing.
+    ``device_flow`` replaces it. ``on_authenticated`` gets the username. Without
     ``timeout``, the default of the HTTP library applies.
     """
     from authlib.integrations.httpx_client import AsyncOAuth2Client
 
     options: dict[str, Any] = {} if timeout is None else {"timeout": Timeout(timeout)}
-    flow = device_flow or partial(authflow, on_challenge=on_challenge)
     endpoints = credential.endpoints
     async with AsyncClient(**options) as client:
-        metadata = await discover(
-            str(endpoints.discovery), client, expected_issuer=expected_issuer
-        )
+        reply = await client.get(str(endpoints.discovery))
+        metadata = _discovered(reply, expected_issuer)
         _apply_discovery(credential, metadata)
-        device = await register(str(endpoints.registration), client)
-        identity, secret = _install_client(credential, device)
+        device_url, token_url = str(endpoints.device), str(endpoints.token)
+        reply = await client.post(
+            str(endpoints.registration), json=_registration_payload()
+        )
+        identity, secret = _install_client(credential, _registered(reply))
         async with AsyncOAuth2Client(
             identity, secret, token_endpoint_auth_method=_BASIC_AUTH_METHOD, **options
         ) as oauth_client:
-            tokens = await flow(
-                str(endpoints.device),
-                str(endpoints.token),
-                identity,
-                secret,
-                oauth_client,
-            )
+            if device_flow is not None:
+                tokens = await device_flow(
+                    device_url, token_url, identity, secret, oauth_client
+                )
+            else:
+                challenge = await start_device_authorization(
+                    device_url, identity, secret, oauth_client
+                )
+                if on_challenge is not None:
+                    on_challenge(challenge)
+                tokens = await poll_device_token(token_url, challenge, oauth_client)
         _install_tokens(credential, tokens)
         headers = _userinfo_headers(credential)
         username = _username(
@@ -545,22 +479,24 @@ def sync_authenticate_credential(
 
     endpoints = credential.endpoints
     with SyncClient() as client:
-        metadata = sync_discover(
-            str(endpoints.discovery), client, expected_issuer=expected_issuer
-        )
+        reply = client.get(str(endpoints.discovery))
+        metadata = _discovered(reply, expected_issuer)
         _apply_discovery(credential, metadata)
-        device = sync_register(str(endpoints.registration), client)
-        identity, secret = _install_client(credential, device)
+        reply = client.post(str(endpoints.registration), json=_registration_payload())
+        identity, secret = _install_client(credential, _registered(reply))
         with OAuth2Client(
             identity, secret, token_endpoint_auth_method=_BASIC_AUTH_METHOD
         ) as oauth_client:
-            tokens = sync_authflow(
+            reply = oauth_client.post(
                 str(endpoints.device),
-                str(endpoints.token),
-                identity,
-                secret,
-                oauth_client,
-                on_challenge=on_challenge,
+                data={"client_id": identity, "scope": _OIDC_SCOPE},
+                auth=(identity, secret),
+            )
+            challenge = _challenged(reply)
+            if on_challenge is not None:
+                on_challenge(challenge)
+            tokens = sync_poll_device_token(
+                str(endpoints.token), challenge, oauth_client
             )
         _install_tokens(credential, tokens)
         headers = _userinfo_headers(credential)
