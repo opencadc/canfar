@@ -300,7 +300,7 @@ canfar open SESSION_ID...
 ```
 
 A Session that is not `Running` stays closed, and the command still exits with 0. A `headless` Session has no
-address to open.
+address to open. If the client finds no web browser, it prints the address.
 
 ### `canfar logs` { #canfar-logs }
 
@@ -568,8 +568,7 @@ Exit code 0 does not always mean success:
   then.
 
 Most failures with exit code 1 give a message and a hint. A failure that the client does not expect ends in a
-Python traceback. A failed request of `canfar stats`, `canfar image ls` or `canfar prune` is such a case, and so
-is a `PREFIX` that is not a valid regular expression.
+Python traceback.
 
 Exit code 2 covers these cases. The first three give plain text, even with `-o`:
 
@@ -593,7 +592,7 @@ With `-o`, a failed command prints one of these codes on standard error.
 | `authentication.credential_invalid` | The client cannot use the saved credential, such as a file that is not a certificate. | Run `canfar login IDP`. For `cadc`, add `--force`. |
 | `server.discovery_failed` | The search for Servers failed, because no registry of Servers answered. | Check your network, then run `canfar login IDP` with a longer `--timeout`. |
 | `server.none_available` | No Server is active, or the search found none. | Run `canfar server ls`, then `canfar server use SERVER_NAME`. |
-| `config.invalid` | The client cannot read the configuration file. | Correct the file, or delete it and log in again. |
+| `config.invalid` | The client cannot read the configuration file or the file of `CANFAR_CERTIFICATE`, or a `CANFAR_*` variable replaces a key with an invalid value. | Correct the file or the variable. |
 | `logging.invalid_env_value` | `CANFAR_LOGLEVEL` holds no level, and no root option sets one. The command exits with 2 before it starts. | Set it to a level, or remove it. |
 | `logging.invalid_file_path` | `--log-file` is `-` or a directory. The command exits with 2 before it starts. | Name a file. |
 | `logging.file_sink_unavailable` | A warning that the client cannot write the log file. The command goes on and logs to standard error. | Check the path and its permissions. |

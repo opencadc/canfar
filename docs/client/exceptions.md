@@ -6,7 +6,7 @@ same problems as text, or as [one JSON object](../cli/cli-help.md#error-codes) w
 | Exception | Cause | What to do |
 | --- | --- | --- |
 | [`AuthRequiredError`][canfar.exceptions.context.AuthRequiredError] | The saved certificate file does not exist, as on a new installation. Or the client can no longer renew the saved token. | [Log in](#login-errors). |
-| [`AuthExpiredError`][canfar.exceptions.context.AuthExpiredError] | The saved certificate has expired, or is not valid yet. The client goes by the expiry time that it saved when you logged in. A file that another tool renewed therefore counts as expired too. | [Log in again](#login-errors). |
+| [`AuthExpiredError`][canfar.exceptions.context.AuthExpiredError] | The saved certificate has expired, or is not valid yet. | [Log in again](#login-errors). |
 | [`AuthContextError`][canfar.exceptions.context.AuthContextError] | The file does not hold a valid certificate, or you may not read it. | [Log in again](#login-errors), or correct the file. |
 | [`canfar.hooks.httpx.auth.AuthenticationError`][] | The client could not renew the saved token this time, for example because the Identity Provider did not answer. | Try again later. |
 | [`ServerSelectorError`][canfar.server.ServerSelectorError] | You have selected no Server, or no Server has the name that you gave. | Select one with [`canfar.server.use`][]. |
@@ -19,7 +19,7 @@ same problems as text, or as [one JSON object](../cli/cli-help.md#error-codes) w
 | [`ServerDiscoveryError`][canfar.server.ServerDiscoveryError], [`ServerFetchError`][canfar.server.ServerFetchError] | The discovery found no Server, or a Server did not answer. | Check your network, and try again later. |
 | [`ServerSelectionRequiredError`][canfar.server.ServerSelectionRequiredError] | The Identity Provider has several Servers. | Name one of `error.servers`. |
 | [`ConfigResetRequiredError`][canfar.config.migration.ConfigResetRequiredError] | The client [cannot use the configuration file](#errors-in-the-configuration-file). | [Recover the file](migration.md#recover-a-legacy-configuration). |
-| `pydantic.ValidationError` | An argument, a `CANFAR_*` variable, or a setting in the configuration file has a value that the client does not accept. | Correct the value that the message names. |
+| `pydantic.ValidationError`, `pydantic_settings.SettingsError` | An argument, a `CANFAR_*` variable, or a setting in the configuration file has a value that the client does not accept. | Correct the value that the message names. |
 | `json.JSONDecodeError` | A reply is not JSON, such as the maintenance page of a proxy. | Try again later. |
 
 ## Login errors

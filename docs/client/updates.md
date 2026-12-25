@@ -68,9 +68,22 @@ The other changes protect your logins and make errors shorter:
   every launch, so [check such a log before you share it](bug-reports.md#redact).
 - When no Server is active, `canfar ps`, `canfar stats`, `canfar prune`, and `canfar image ls` say what is wrong
   and what to run. Up to v1.6.0 they print a traceback.
-- Programs that run at the same time can share one OpenID Connect (OIDC) login. A token refresh no longer undoes
-  settings that another program saved, and each program uses the token that another one refreshed.
+- Programs that run at the same time can share one OpenID Connect (OIDC) login. A token refresh saves only the
+  tokens, so it no longer undoes settings, a login or a logout that another program saved. Each program uses the token
+  that another one refreshed.
+- An error about the configuration file never shows a registry secret or a client secret.
+- The client reads the expiry from the certificate file. Up to v1.6.0 it reports a renewed certificate as expired
+  until you run `canfar login cadc`.
 - `canfar login cadc` makes the certificate file private before it writes the key into it.
+
+These commands and settings changed too:
+
+- `canfar logs` keeps text in square brackets, and names such as `:smile:`. Up to v1.6.0 it can drop the first and
+  turns the second into an emoji.
+- `canfar stats`, `canfar image ls` and `canfar prune` print a short error for a failed request, and `canfar prune`
+  does so for an invalid regular expression. Up to v1.6.0 they print a traceback.
+- `canfar open` prints the address when it finds no web browser. Up to v1.6.0 it says that it opened the Session.
+- An empty `CANFAR_*` variable counts as not set, and `CANFAR_VERSION` has no effect.
 
 <span id="development"></span>
 

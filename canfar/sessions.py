@@ -135,6 +135,7 @@ class Session(HTTPClient):
         Raises:
             httpx2.HTTPError: The request failed, or the Server refused it. ``errors``
                 does not apply here.
+            json.JSONDecodeError: The reply is not JSON.
             pydantic.ValidationError: ``kind`` or ``status`` is not a known value.
 
         Examples:
@@ -159,6 +160,7 @@ class Session(HTTPClient):
         Raises:
             httpx2.HTTPError: The request failed, or the Server refused it. ``errors``
                 does not apply here.
+            json.JSONDecodeError: The reply is not JSON.
 
         Examples:
             >>> from canfar.sessions import Session
@@ -495,6 +497,7 @@ class Session(HTTPClient):
                 Nothing was sent.
             httpx2.HTTPError: The request for the list of Sessions failed. Nothing was
                 deleted, and ``errors`` does not apply here.
+            json.JSONDecodeError: The list of Sessions is not JSON. Nothing was deleted.
             canfar.exceptions.session.SessionRequestError: ``errors`` is ``"raise"``
                 and a deletion failed. The other Sessions are deleted.
 
@@ -521,6 +524,7 @@ class Session(HTTPClient):
         Raises:
             canfar.exceptions.session.SessionRequestError: The client's ``errors`` is
                 ``"raise"`` and a request failed. Nothing was opened.
+            json.JSONDecodeError: A reply is not JSON. Nothing was opened.
 
         Examples:
             >>> from canfar.sessions import Session
@@ -608,6 +612,7 @@ class AsyncSession(HTTPClient):
         Raises:
             httpx2.HTTPError: The request failed, or the Server refused it. ``errors``
                 does not apply here.
+            json.JSONDecodeError: The reply is not JSON.
             pydantic.ValidationError: ``kind`` or ``status`` is not a known value.
 
         Examples:
@@ -632,6 +637,7 @@ class AsyncSession(HTTPClient):
         Raises:
             httpx2.HTTPError: The request failed, or the Server refused it. ``errors``
                 does not apply here.
+            json.JSONDecodeError: The reply is not JSON.
 
         Examples:
             >>> from canfar.sessions import AsyncSession
@@ -968,6 +974,7 @@ class AsyncSession(HTTPClient):
                 Nothing was sent.
             httpx2.HTTPError: The request for the list of Sessions failed. Nothing was
                 deleted, and ``errors`` does not apply here.
+            json.JSONDecodeError: The list of Sessions is not JSON. Nothing was deleted.
             canfar.exceptions.session.SessionRequestError: ``errors`` is ``"raise"``
                 and a deletion failed. The other Sessions are deleted.
 
@@ -994,6 +1001,7 @@ class AsyncSession(HTTPClient):
         Raises:
             canfar.exceptions.session.SessionRequestError: The client's ``errors`` is
                 ``"raise"`` and a request failed. Nothing was opened.
+            json.JSONDecodeError: A reply is not JSON. Nothing was opened.
 
         Examples:
             >>> from canfar.sessions import AsyncSession

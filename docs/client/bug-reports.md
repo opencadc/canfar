@@ -32,7 +32,7 @@ For a Session that stays `Pending`, does not open, or lost its files, see
 | `Error:` and `Check the create arguments and retry.` | [A launch fails](#create-fails) |
 | `Unable to list sessions.` | [Timeouts and failed requests](#timeouts) |
 | `No information found for the specified session(s).` | [Timeouts and failed requests](#timeouts) |
-| A Python traceback that ends in `ReadTimeout`, `ConnectError` or `HTTPStatusError` | [Timeouts and failed requests](#timeouts) |
+| `Request to the Science Platform failed.` | [Timeouts and failed requests](#timeouts) |
 | `Check the CANFAR_* environment variables and retry.` | [Environment variables](configuration.md#variables) |
 | `Invalid value for`, or `No such option` | [Exit codes](../cli/cli-help.md#exit-codes) |
 | `logging.invalid_env_value`, or `logging.invalid_file_path` | [Error codes](../cli/cli-help.md#error-codes) |
@@ -70,9 +70,8 @@ If you recently updated canfar, reset the configuration with `rm /home/USERNAME/
 ```
 
 **Cause.** The client cannot use its configuration file. Only `canfar feedback` and most help texts still work. The
-second line names the key. If a selected login or Server does not exist, that line prints a part of the file
-instead, and ends with the reason. That part can hold registry secrets and the client secret of an SRCNet login, so
-do not share the text. The usual causes are these:
+second line names the key or the reason. Up to v1.6.0, that line can hold registry secrets and the client secret of
+an SRCNet login, so do not share the text of those versions. The usual causes are these:
 
 - An older client reads a file that a newer client wrote. The line then names `version`.
 - An edit by hand left invalid YAML or an invalid value.
@@ -196,10 +195,9 @@ A request that fails or gets no answer looks different in each command:
 | `canfar ps` | `Unable to list sessions.` |
 | `canfar info`, `canfar events`, `canfar logs`, `canfar open` | `No information found for the specified session(s).` or a similar line, and exit code 0 |
 | `canfar renew` | `Failed to renew 1 session(s): SESSION_ID`, and exit code 0 |
-| `canfar stats`, `canfar image ls`, `canfar prune` | A Python traceback |
+| `canfar stats`, `canfar image ls`, `canfar prune` | `Request to the Science Platform failed.` |
 
-**Find the cause.** Put `-v` between `canfar` and the command. The log, or the last line of the traceback, then
-names the error:
+**Find the cause.** Put `-v` between `canfar` and the command. The log then names the error:
 
 | In the log | Meaning |
 | --- | --- |

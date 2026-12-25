@@ -28,6 +28,7 @@ class Context(HTTPClient):
 
         Raises:
             httpx2.HTTPError: The request failed, or the Server refused it.
+            json.JSONDecodeError: The reply is not JSON.
 
         Examples:
             >>> from canfar.context import Context

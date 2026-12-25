@@ -249,7 +249,7 @@ def configure_logging(
         verbosity: Level as the number of ``-v`` options. 1 is ``"info"``, and 2 or more
             are ``"debug"``. 0 makes no choice.
         log_file: File that gets the same messages, one JSON object on each line. At 10
-            MiB a new file starts. This keeps the last 10 files.
+            MiB a new file starts. This keeps the 10 files before it.
         warning_writer: Function to call, instead of printing a warning, when writing
             the file fails.
 

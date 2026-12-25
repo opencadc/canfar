@@ -24,6 +24,7 @@ class Images(HTTPClient):
 
         Raises:
             httpx2.HTTPError: The request failed, or the Server refused it.
+            json.JSONDecodeError: The reply is not JSON.
 
         Examples:
             >>> from canfar.images import Images
@@ -46,6 +47,7 @@ class Images(HTTPClient):
 
         Raises:
             httpx2.HTTPError: The request failed, or the Server refused it.
+            json.JSONDecodeError: The reply is not JSON.
             pydantic.ValidationError: The Server sent an image without its name or
                 digest.
 

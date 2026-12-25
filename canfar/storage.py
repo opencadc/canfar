@@ -171,8 +171,9 @@ def filesystem(
     """Open one storage.
 
     This uses the Authentication Record of the Server that owns the storage, whichever
-    record is active. ``arc`` and ``vault`` therefore always need one for ``cadc``. The
-    first read or write contacts the storage. This call does not.
+    record is active. ``arc`` and ``vault`` therefore need one for ``cadc``, unless you
+    pass a credential or set ``CANFAR_TOKEN`` or ``CANFAR_CERTIFICATE``. The first read
+    or write contacts the storage. This call does not.
 
     Paths start at the top of the storage. A file that your Sessions find at
     ``/arc/home/astronomer/fit.py`` is ``/home/astronomer/fit.py`` in ``arc``.

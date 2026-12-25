@@ -98,9 +98,9 @@ in a Session without a login. An interactive Session ends before the certificate
 Session can run for 14 days. If its script still uses the client after 7 days, launch or renew a Session before that,
 which writes a new certificate.
 
-The file `~/.canfar/config.yaml` is in your home directory too, so a saved login is there in the next Session. It keeps
-the expiry of your last login. If the client reports an expired certificate in a new Session, run `canfar login cadc`.
-The client reads the new file and asks for no password.
+The file `~/.canfar/config.yaml` is in your home directory too, so a saved login is there in the next Session, and the
+client reads the new certificate. Up to v1.6.0, the client goes by the expiry of your last login. If it reports an
+expired certificate in a new Session, run `canfar login cadc`, which reads the new file and asks for no password.
 
 <span id="srcnet-oidc-device-authorization"></span>
 
@@ -334,7 +334,7 @@ canfar ps
 
 Replace `TOKEN` with your token. These rules apply:
 
-- A token without a URL raises an error. The client does not guess the Server.
+- For Sessions and images, a token without a URL raises an error. The client does not guess the Server.
 - With a token, the client ignores the saved login. It does not check the expiry of the token and does not renew it.
 - A certificate file works the same way, with `certificate=` or `CANFAR_CERTIFICATE`. If you set both, the client uses
   the token, by the [order of credentials](../client/configuration.md#order).

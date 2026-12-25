@@ -11,11 +11,11 @@ the Python clients.
 
 The Python clients read these variables, and so do the `canfar` commands for Sessions and images. The names are not
 case-sensitive. In Python, each one is also an argument of the client: drop `CANFAR_` and write the rest in lower
-case, as in `Session(timeout=120)`.
+case, as in `Session(timeout=120)`. An empty variable counts as not set.
 
 | Variable | Default | Meaning |
 | --- | --- | --- |
-| `CANFAR_TOKEN` | none | Bearer token to use instead of a saved login. It needs `CANFAR_URL`. An empty value counts as no token. |
+| `CANFAR_TOKEN` | none | Bearer token to use instead of a saved login. It needs `CANFAR_URL`. |
 | `CANFAR_CERTIFICATE` | none | Path of a PEM file with an X.509 certificate and its key, to use instead of a saved login. It needs `CANFAR_URL`. |
 | `CANFAR_URL` | none | Address of the Server with its API version, such as `https://ws-uv.canfar.net/skaha/v1`. Without it, the client uses the active Server. |
 | `CANFAR_AUTHENTICATION_IDP` | none | Identity Provider (IDP) whose saved login the client uses, such as `cadc`. Without it, the client uses the active login. If that IDP has no saved login, the client sends no credential. |
@@ -31,8 +31,8 @@ To use a token instead of a saved login, see [Give a program a token](../cli/aut
 
 !!! danger "Unset both credential variables before you log in to another IDP"
 
-    `canfar login`, `canfar auth use` and `canfar server use` send `CANFAR_TOKEN` or `CANFAR_CERTIFICATE` to every
-    Server that they ask.
+    `canfar login`, `canfar auth use`, `canfar server use` and `canfar server ls` send `CANFAR_TOKEN` or
+    `CANFAR_CERTIFICATE` to every Server that they ask.
 
 These variables have no argument in Python:
 
@@ -44,14 +44,13 @@ These variables have no argument in Python:
 | `CANFAR_CONSOLE__WIDTH` | `120` | Replaces the key `console.width`. |
 | `CANFAR_CONSOLE__BANNER` | `true` | Replaces the key `console.banner`. |
 
-Every key of the [configuration file](#file) except `registries` has such a variable. Its name is `CANFAR_`, then
+Every key of the [configuration file](#file) except `registries` and `version` has such a variable. Its name is `CANFAR_`, then
 the path of the key in capitals, with `__` between the parts. `CANFAR_ACTIVE__SERVER`, for example, selects a Server
 for one command. It must name a saved Server, and it works only when the configuration file exists.
 
-An invalid client setting, such as a timeout above 300, stops the command with exit code 1 and one line for each
-problem. For a variable that replaces a key, the message is `CANFAR config error:` and suggests that you delete the
-file. Correct the variable instead. Without a configuration file, or when the file in `CANFAR_CERTIFICATE` does not
-exist, you get a Python traceback. Up to v1.6.0, each invalid value gives a traceback.
+An invalid value, such as a timeout above 300, stops the command with exit code 1 and one line for each problem.
+For a variable that replaces a key, the message can be `CANFAR config error:`. Correct the variable, and keep the
+file. Up to v1.6.0, each invalid value gives a Python traceback.
 
 ### Variables inside a Session
 
