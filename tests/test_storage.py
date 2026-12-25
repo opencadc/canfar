@@ -92,9 +92,12 @@ async def test_source_opens_a_fresh_filesystem_each_time(built):
 async def test_source_closes_after_a_failure(built, failure):
     _save()
 
-    with pytest.raises(failure):
+    async def fail() -> None:
         async with _vospace("archive")():
             raise failure
+
+    with pytest.raises(failure):
+        await fail()
 
     built[0].aclose.assert_awaited_once_with()
 
@@ -123,7 +126,7 @@ async def test_runtime_credentials_win(built, monkeypatch, pem):
 def test_saved_certificate_is_checked_first(built, pem):
     _save(x509_credential("inactive", path=pem))
     opened = storage.filesystem("archive")
-    assert opened is built.pop()
+    assert built == [opened]
     assert opened.options["certfile"] == str(pem.resolve())
 
     pem.write_text("certificate parse detail")
@@ -132,7 +135,7 @@ def test_saved_certificate_is_checked_first(built, pem):
 
     assert "certificate parse detail" not in str(caught.value)
     assert not isinstance(caught.value, CertificateError)
-    assert built == []
+    assert built == [opened]
 
 
 def test_expired_token_is_refreshed_once_and_saved(built, serve):

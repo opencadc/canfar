@@ -364,11 +364,11 @@ def main() -> None:
     except Exception as err:
         mode = _leaf_output_mode(sys.argv[1:])
         if isinstance(err, ValidationError) and err.title in {
-            config_model.CLIENT_TITLE,
+            _attribute("canfar.client:CLIENT_TITLE"),
             config_model.CONFIG_TITLE,
         }:
             path = config_model.CONFIG_PATH
-            if err.title == config_model.CLIENT_TITLE or not path.exists():
+            if err.title != config_model.CONFIG_TITLE or not path.exists():
                 failure = StructuredError(
                     code=ErrorCode.COMMAND_VALIDATION_FAILED,
                     message=output.explain(err),

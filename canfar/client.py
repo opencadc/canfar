@@ -42,12 +42,14 @@ from canfar.models.auth import (
     RuntimeCredential,
     X509Credential,
 )
-from canfar.models.config import CLIENT_TITLE, Configuration
+from canfar.models.config import Configuration
 
 if TYPE_CHECKING:
     from types import TracebackType
 
 log = logging.getLogger(__name__)
+
+CLIENT_TITLE = "CANFAR Client V2"
 
 
 class _UnclosableTransport(BaseTransport):
