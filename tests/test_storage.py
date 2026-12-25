@@ -19,7 +19,7 @@ from canfar.models.active import ActiveConfig
 from canfar.models.config import Configuration
 from canfar.models.http import Server
 from canfar.storage import _local, _sources, _vospace
-from tests.helpers.config import generate_cert, oidc_credential, x509_credential
+from tests.helpers.config import oidc_credential, x509_credential
 
 ENDPOINT = "https://inactive.example/vospace"
 TOKEN_URL = "https://oidc.example.com/token"
@@ -45,13 +45,6 @@ def built(monkeypatch):
 
     monkeypatch.setattr(vosfs, "VOSpaceFileSystem", build)
     return filesystems
-
-
-@pytest.fixture
-def certificate(tmp_path):
-    path = tmp_path / "client.pem"
-    generate_cert(path)
-    return path
 
 
 def _save(credential=None, **storages: str) -> Configuration:
@@ -106,16 +99,16 @@ async def test_source_closes_after_a_failure(built, failure):
     built[0].aclose.assert_awaited_once_with()
 
 
-async def test_runtime_credentials_win(built, monkeypatch, certificate):
+async def test_runtime_credentials_win(built, monkeypatch, pem):
     """Arguments replace the environment, which replaces the saved record."""
-    path = certificate.as_posix()
+    path = pem.as_posix()
     _save()
     monkeypatch.setenv("CANFAR_CERTIFICATE", path)
     async with _vospace("archive")():
         pass
     storage.filesystem("archive", token="runtime-token", certificate="ignored.pem")
     monkeypatch.delenv("CANFAR_CERTIFICATE")
-    storage.filesystem("archive", certificate=certificate)
+    storage.filesystem("archive", certificate=pem)
     monkeypatch.setenv("CANFAR_TOKEN", "environment-token")
     storage.filesystem("archive")
 
@@ -127,13 +120,13 @@ async def test_runtime_credentials_win(built, monkeypatch, certificate):
     ]
 
 
-def test_saved_certificate_is_checked_first(built, certificate):
-    _save(x509_credential("inactive", path=certificate))
+def test_saved_certificate_is_checked_first(built, pem):
+    _save(x509_credential("inactive", path=pem))
     opened = storage.filesystem("archive")
     assert opened is built.pop()
-    assert opened.options["certfile"] == str(certificate.resolve())
+    assert opened.options["certfile"] == str(pem.resolve())
 
-    certificate.write_text("certificate parse detail")
+    pem.write_text("certificate parse detail")
     with pytest.raises(AuthContextError, match="canfar login") as caught:
         storage.filesystem("archive")
 

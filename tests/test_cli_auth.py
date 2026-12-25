@@ -24,6 +24,7 @@ from tests.helpers.cli import machine_output, plain, run
 from tests.helpers.config import (
     generate_cert,
     oidc_credential,
+    server_at,
     x509_credential,
 )
 from tests.helpers.platform import REGISTRY_URL, SRC_REGISTRY_URL, platform
@@ -33,21 +34,7 @@ ONLINE = platform(REGISTRY_URL, "home.example") | platform(
 )
 
 
-def _server(idp: str, name: str, **updates: object) -> Server:
-    """Build a Server at a host that is named after it."""
-    place = f"{name}.example/skaha"
-    return Server(
-        idp=idp,
-        name=name,
-        uri=f"ivo://{place}",
-        url=f"https://{place}",
-        version="v1",
-        auths=["x509"],
-        **updates,
-    )
-
-
-ALPHA, BETA = _server("srcnet", "alpha"), _server("srcnet", "beta")
+ALPHA, BETA = server_at("alpha", idp="srcnet"), server_at("beta", idp="srcnet")
 
 
 @pytest.fixture(autouse=True)
@@ -67,7 +54,7 @@ def save(config_path, certificate):
             servers={server.name: server for server in servers},
         ).editor.save()
 
-    save(_server("cadc", "home"), ALPHA, BETA)
+    save(server_at("home"), ALPHA, BETA)
     return save
 
 
@@ -157,7 +144,7 @@ def test_auth_use_validates_first_and_remembers_each_server(serve):
 
 def test_auth_use_selects_an_only_server(save, serve):
     """There is no question when the provider has one Server."""
-    save(_server("cadc", "home"), ALPHA)
+    save(server_at("home"), ALPHA)
     serve(ONLINE)
 
     result = run("auth", "use", "srcnet")
@@ -213,7 +200,7 @@ def test_refused_changes_leave_the_configuration(
     config_path, save, serve, arguments, message
 ):
     """The error goes to stderr, and the file stays as it was."""
-    save(_server("cadc", "home"))
+    save(server_at("home"))
     serve(ONLINE | {SRC_REGISTRY_URL: ""})
     before = config_path.read_bytes()
 
@@ -255,7 +242,7 @@ def test_server_ls_shows_limits_of_the_active_provider(save):
         gpus=ResourceRange(min=0, max=0),
         sessions=5,
     )
-    save(_server("cadc", "home", resources=limits), _server("cadc", "legacy"), ALPHA)
+    save(server_at("home", resources=limits), server_at("legacy"), ALPHA)
 
     result = run("server", "ls")
 
@@ -291,7 +278,7 @@ def test_server_ls_machine_output_is_data_only(flags, load):
 @pytest.mark.parametrize("selector", ["ivo://other.example/skaha", "other"])
 def test_server_use_selects_by_uri_or_name(save, serve, selector):
     """The confirmation repeats what the user typed."""
-    save(_server("cadc", "home"), _server("cadc", "other"))
+    save(server_at("home"), server_at("other"))
     serve(platform(REGISTRY_URL, "other.example"))
 
     result = run("server", "use", selector)

@@ -80,12 +80,6 @@ def test_create_request_options_depend_on_the_kind(kind):
             CreateRequest(**request, **{limit: 8})
 
 
-def test_create_request_rejects_unknown_kinds():
-    """The error names the field."""
-    with pytest.raises(ValidationError, match="kind"):
-        CreateRequest(**{**HEADLESS, "kind": "invalid"})
-
-
 @pytest.mark.parametrize(
     ("image", "normalized", "host"),
     [

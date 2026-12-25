@@ -32,15 +32,7 @@ def _cred(*methods: str) -> str:
 
 
 @pytest.fixture
-def path(tmp_path):
-    """Path of a certificate that is valid for one day."""
-    path = tmp_path / "cert.pem"
-    generate_cert(path)
-    return path
-
-
-@pytest.fixture
-def service(serve, path, monkeypatch, tmp_path):
+def service(serve, pem, monkeypatch, tmp_path):
     """Answer as the CADC credential service to one user at the prompt."""
     monkeypatch.setenv("HOME", str(tmp_path))
     monkeypatch.setattr("builtins.input", {"Username: ": "astronomer"}.__getitem__)
@@ -49,54 +41,54 @@ def service(serve, path, monkeypatch, tmp_path):
         {
             REGISTRY_URL: f"ivo://cadc.nrc.ca/cred = {CAPABILITIES}\n",
             CAPABILITIES: _cred("tls-with-certificate", "BasicAA"),
-            GENERATE: path.read_text(),
+            GENERATE: pem.read_text(),
         }
         | replies
     )
 
 
-def test_inspect_reads_path_and_expiry(path, tmp_path):
+def test_inspect_reads_path_and_expiry(pem, tmp_path):
     """``inspect`` follows a link to the real file."""
     link = tmp_path / "link.pem"
-    link.symlink_to(path)
-    expires = load_pem_x509_certificate(path.read_bytes()).not_valid_after_utc
+    link.symlink_to(pem)
+    expires = load_pem_x509_certificate(pem.read_bytes()).not_valid_after_utc
 
     assert x509.inspect(link) == {
-        "path": str(path.resolve()),
+        "path": str(pem.resolve()),
         "expiry": expires.timestamp(),
     }
 
 
-def test_valid_names_the_unusable_file(path, tmp_path):
+def test_valid_names_the_unusable_file(pem, tmp_path):
     """The error says whether the file is missing, a folder or unreadable."""
     with pytest.raises(FileNotFoundError, match="does not exist"):
         x509.valid(tmp_path / "missing.pem")
     with pytest.raises(ValueError, match="is not a file"):
         x509.valid(tmp_path)
-    path.chmod(0o000)
+    pem.chmod(0o000)
     with pytest.raises(PermissionError, match="is not readable"):
-        x509.valid(path)
+        x509.valid(pem)
 
 
-def test_expiry_rejects_unusable_certificates(path, tmp_path):
+def test_expiry_rejects_unusable_certificates(pem, tmp_path):
     """A missing file expires at zero. A broken, future or expired one raises."""
     assert x509.expiry(tmp_path / "missing.pem") == 0.0
 
-    path.write_text("this is not a valid certificate")
+    pem.write_text("this is not a valid certificate")
     with pytest.raises(x509.CertificateError, match="Unable to load PEM file"):
-        x509.expiry(path)
+        x509.expiry(pem)
 
-    generate_cert(path, not_before_days=2, valid_for_days=5)
+    generate_cert(pem, not_before_days=2, valid_for_days=5)
     with pytest.raises(x509.CertificateError, match=r"valid from .+ until .+; current"):
-        x509.expiry(path)
+        x509.expiry(pem)
 
-    generate_cert(path, expired=True)
+    generate_cert(pem, expired=True)
     with pytest.raises(x509.CertificateError, match="expired on") as caught:
-        x509.expiry(path)
+        x509.expiry(pem)
     assert caught.value.expired_at < dt.datetime.now(dt.UTC)
 
 
-def test_login_saves_a_certificate_for_the_prompted_user(service, path, tmp_path):
+def test_login_saves_a_certificate_for_the_prompted_user(service, pem, tmp_path):
     """Only the owner can read the saved certificate."""
     requests = service()
     saved = tmp_path / ".ssl/cadcproxy.pem"
@@ -105,7 +97,7 @@ def test_login_saves_a_certificate_for_the_prompted_user(service, path, tmp_path
     assert x509.authenticate_credential(record) is record
 
     assert {"path": str(record.path), "expiry": record.expiry} == x509.inspect(saved)
-    assert saved.read_text() == path.read_text()
+    assert saved.read_text() == pem.read_text()
     assert saved.stat().st_mode & 0o777 == 0o600
     assert requests[-1].url.params["daysValid"] == "30"
     login = base64.b64encode(b"astronomer:secret").decode()

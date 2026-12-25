@@ -34,7 +34,7 @@ def generate_cert(
     not_before_days: int = 0,
     *,
     expired: bool = False,
-) -> None:
+) -> Path:
     """Write a self-signed certificate and its private key to ``path``."""
     key = ec.generate_private_key(ec.SECP256R1())
     name = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, "test.example.com")])
@@ -57,6 +57,7 @@ def generate_cert(
         serialization.NoEncryption(),
     )
     path.write_bytes(private + certificate.public_bytes(serialization.Encoding.PEM))
+    return path
 
 
 def save_active_server(name: str, resources: dict[str, object] | None) -> None:
@@ -72,7 +73,6 @@ def oidc_credential(
     idp: str = "test",
     *,
     discovery: str | None = "https://oidc.example.com/.well-known/openid-configuration",
-    token_url: str = "https://oidc.example.com/token",  # noqa: S107
     identity: str = "test-client",
     secret: str = "test-secret",  # noqa: S107
     secret_expires_at: int | None = None,
@@ -85,7 +85,7 @@ def oidc_credential(
     """Build a complete OIDC credential for tests."""
     return OIDCCredential(
         idp=idp,
-        endpoints=Endpoint(discovery=discovery, token=token_url),
+        endpoints=Endpoint(discovery=discovery, token="https://oidc.example.com/token"),
         client=Client(
             identity=identity, secret=secret, secret_expires_at=secret_expires_at
         ),
@@ -102,6 +102,14 @@ def x509_credential(
 ) -> X509Credential:
     """Build an X.509 credential for tests."""
     return X509Credential(idp=idp, path=path, expiry=expiry)
+
+
+def server_at(name: str, /, **updates: object) -> Server:
+    """Build a CADC Server at a host that is named after it."""
+    place = f"{name}.example/skaha"
+    values = {"name": name, "uri": f"ivo://{place}", "url": f"https://{place}"}
+    known = {"idp": "cadc", "version": "v1", "auths": ["x509"]}
+    return Server(**{**known, **values, **updates})
 
 
 def _selected(

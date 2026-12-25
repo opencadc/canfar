@@ -141,6 +141,7 @@ The tests run with Python 3.11 to 3.15. A run fails when the tests cover less th
 | `api` | Clients that use a test Server with a token. Its value is the address of the API. |
 | `serve` | Answers to HTTP requests through `httpx2.MockTransport`, from one handler or from a dictionary by URL. With a dictionary, a request to another URL fails the test. |
 | `certificate` | The path of the default certificate. The file does not exist until the test writes it. |
+| `pem` | The path of a certificate that is valid for one day. |
 | `call` | A function that calls one method of a new client. The test runs once with `Session` and once with `AsyncSession`. |
 
 This test of `Images.fetch()` uses `api` and `serve`:

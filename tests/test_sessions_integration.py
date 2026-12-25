@@ -70,3 +70,13 @@ async def test_session_lifecycle_is_self_contained(client, caplog) -> None:
 def test_commands_end_cleanly_with_or_without_a_login(command: str) -> None:
     """``ps`` and ``stats`` work, or exit with code 1."""
     assert run(command).exit_code in {0, 1}
+
+
+@pytest.mark.integration
+@pytest.mark.slow
+def test_the_arc_storage_is_listed() -> None:
+    """``canfar data`` lists the storage that every account can read."""
+    result = run("data", "ls", "-lh", "arc:/")
+
+    assert result.exit_code == 0, result.output
+    assert not result.stdout.startswith("@")

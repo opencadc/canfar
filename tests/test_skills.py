@@ -45,7 +45,7 @@ DOC_FILES = sorted(
 DOC_FILES += [DOCS / "releases/2026-3.md", ROOT / "README.md"]
 # Removed commands the user docs name while telling readers what replaced them.
 # The skill gets no such allowance: it names only commands that exist.
-REMOVED_COMMANDS = {"context", "storage"}
+REMOVED_COMMANDS = {"storage"}
 
 DOCS_SITES = (
     "https://www.opencadc.org/canfar/",
@@ -110,14 +110,9 @@ def _commands(text: str) -> list[str]:
 
 
 def _argv(command: str) -> list[str]:
-    """Return the CLI arguments of one shown command, or none for shorthand."""
-    try:
-        tokens = shlex.split(command, comments=True)[1:]
-    except ValueError:
-        return []
-    shown = list(takewhile(lambda token: token not in END_OF_COMMAND, tokens))
-    # `canfar auth …` abbreviates a command family rather than showing a command.
-    return [] if {"…", "..."} & set(shown) else shown
+    """Return the CLI arguments of one shown command."""
+    tokens = shlex.split(command, comments=True)[1:]
+    return list(takewhile(lambda token: token not in END_OF_COMMAND, tokens))
 
 
 def _split_root(argv: list[str]) -> tuple[list[str], list[str]]:
@@ -250,23 +245,14 @@ def _clients(tree: ast.AST, names: dict[str, Any]) -> dict[str, Any]:
 
 def _call_error(target: Any, call: ast.Call) -> str | None:
     """Return why a call does not fit the signature of its target, if so."""
-    elided = any(
-        isinstance(arg, ast.Starred) or getattr(arg, "value", None) is Ellipsis
-        for arg in call.args
-    )
-    if elided or any(keyword.arg is None for keyword in call.keywords):
-        return None
-    try:
-        signature = inspect.signature(target)
-    except (TypeError, ValueError):
-        return None
+    names = {keyword.arg: None for keyword in call.keywords}
+    if None in names or any(isinstance(arg, ast.Starred) for arg in call.args):
+        return None  # The source does not show what `*` and `**` pass.
+    signature = inspect.signature(target)
     # Example instance names resolve to classes, whose methods still have self.
     method = next(iter(signature.parameters), None) == "self"
     try:
-        signature.bind(
-            *[None] * (len(call.args) + method),
-            **{keyword.arg: None for keyword in call.keywords},
-        )
+        signature.bind(*[None] * (len(call.args) + method), **names)
     except TypeError as error:
         return str(error)
     return None
@@ -275,11 +261,7 @@ def _call_error(target: Any, call: ast.Call) -> str | None:
 def _python_problems(source: str) -> list[str]:
     """Return the imports and calls of an example that canfar does not support."""
     flags = ast.PyCF_ONLY_AST | ast.PyCF_ALLOW_TOP_LEVEL_AWAIT
-    try:
-        tree = compile(source, "<example>", "exec", flags=flags)
-    except SyntaxError:
-        # Pages also show signatures, REPL transcripts, and elided fragments.
-        return []
+    tree = compile(source, "<example>", "exec", flags=flags)
     problems: list[str] = []
     names = _imports(tree, problems)
     owners = names | _clients(tree, names)

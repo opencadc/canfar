@@ -90,7 +90,6 @@
   }
 }
 
-/* Tables are as wide as the text around them. */
 .md-typeset__table {
   min-width: 100%;
 }
@@ -216,7 +215,6 @@
   background: var(--tile-3);
 }
 
-/* Icons in headings and cards. */
 .md-typeset :is(h2, .cards li) .twemoji {
   --md-icon-size: 1.2em;
 

@@ -9,6 +9,7 @@ import pytest
 from canfar import sessions
 from canfar.auth import x509
 from canfar.models.config import default_authentication
+from tests.helpers.config import generate_cert
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -45,3 +46,9 @@ def certificate(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     path, inspect = tmp_path / "cadcproxy.pem", x509.inspect
     monkeypatch.setattr(x509, "inspect", lambda found=path: inspect(found))
     return path
+
+
+@pytest.fixture
+def pem(tmp_path: Path) -> Path:
+    """Write a certificate that is valid for one day."""
+    return generate_cert(tmp_path / "client.pem")

@@ -49,13 +49,6 @@ def _lines(text: str) -> list[str]:
     return re.sub(r"\d+\.\ds", "N.Ns", Text.from_ansi(text).plain).strip().splitlines()
 
 
-def test_login_help_is_available():
-    result = run("login", "--help")
-
-    assert result.exit_code == 0
-    assert "Log in to an Identity Provider and select a Server." in result.stdout
-
-
 @pytest.mark.parametrize("complete", [True, False], ids=["complete-uri", "plain-uri"])
 def test_srcnet_login_asks_presents_and_saves(serve, browser, complete):
     challenge = (

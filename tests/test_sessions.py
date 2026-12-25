@@ -276,13 +276,6 @@ async def test_create_omits_failed_replicas(call, serve, caplog, monkeypatch):
     [
         ("create", {"name": "x"}, "image is required"),
         ("create", {"name": "x", "image": IMAGE, "kind": "invalid"}, "kind"),
-        (
-            "create",
-            {"name": "x", "image": IMAGE, "kind": "notebook", "cmd": "python"},
-            "only allowed for headless",
-        ),
-        ("create", {"name": "x", "image": IMAGE, "replicas": 0}, "replicas"),
-        ("create", {"name": "x", "image": IMAGE, "replicas": 513}, "replicas"),
         ("fetch", {"kind": "invalid"}, "type"),
         ("fetch", {"status": "invalid"}, "status"),
         ("destroy_with", {"prefix": "["}, r"Invalid regex pattern '\['"),

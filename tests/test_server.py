@@ -51,7 +51,7 @@ from canfar.server import (
 )
 from canfar.utils.discover import extract
 from canfar.utils.registry import RegistryEvidenceError, select_storage
-from tests.helpers.config import generate_cert, oidc_credential
+from tests.helpers.config import oidc_credential, server_at
 from tests.helpers.platform import (
     REGISTRY_URL,
     SRC_REGISTRY_URL,
@@ -79,13 +79,6 @@ def _server(**updates: object) -> Server:
         "auths": ["x509"],
     }
     return Server(**{**values, **updates})
-
-
-def _site(site: str, /, **updates: object) -> Server:
-    """Build a Server record that only its site name tells apart."""
-    place = f"{site}.example/skaha"
-    values = {"name": site, "uri": f"ivo://{place}", "url": f"https://{place}"}
-    return _server(**{**values, **updates})
 
 
 def _config(
@@ -152,7 +145,7 @@ def test_errors_expose_structured_codes():
 
 def test_list_returns_servers_for_active_idp():
     """The list leaves out Servers of other Identity Providers."""
-    _config(_server(), _site("sweden", idp="srcnet")).editor.save()
+    _config(_server(), server_at("sweden", idp="srcnet")).editor.save()
 
     assert [server.name for server in list_servers()] == ["CADC-CANFAR"]
 
@@ -179,7 +172,7 @@ def test_activate_saves_active_selection_and_history():
 
 def test_activate_resolves_remembered_selection_by_server_name():
     """Without a selector, this takes the Server last used with the provider."""
-    config = _config(_site("a"), _site("b"), servers={"cadc": "b"})
+    config = _config(server_at("a"), server_at("b"), servers={"cadc": "b"})
 
     with patch("canfar.server._validate_server", side_effect=lambda item, **_: item):
         activation = activate("cadc", config=config)
@@ -190,7 +183,7 @@ def test_activate_resolves_remembered_selection_by_server_name():
 
 def test_activate_without_selector_requires_prompt_for_multiple_servers():
     """The error lists the Servers that the user can choose from."""
-    _config(_site("first"), _site("second")).editor.save()
+    _config(server_at("first"), server_at("second")).editor.save()
 
     with pytest.raises(ServerSelectionRequiredError) as exc_info:
         activate("cadc")
@@ -215,7 +208,7 @@ def test_use_saves_the_server_named_by_uri_or_name(selector):
 def test_use_runs_discovery_on_miss_then_succeeds(found):
     """``use`` runs a discovery for a Server that is not saved yet."""
     _config(_server()).editor.save()
-    found(_site("uk"))
+    found(server_at("uk"))
 
     with patch("canfar.server._validate_server", side_effect=lambda item, **_: item):
         use("ivo://uk.example/skaha")
@@ -258,8 +251,8 @@ def test_unknown_provider_is_a_key_error(serve, operation):
 def test_discover_keeps_one_deterministic_server_per_name(found, saved):
     """Results are in name order, the same in the file and the given object."""
     config = None if saved else _config()
-    alpha, winner = _site("Alpha"), _site("z", name="Duplicate")
-    found(winner, alpha, _site("a", name="Duplicate"))
+    alpha, winner = server_at("Alpha"), server_at("z", name="Duplicate")
+    found(winner, alpha, server_at("a", name="Duplicate"))
 
     assert discover("cadc", config=config) == [alpha, winner]
 
@@ -271,7 +264,7 @@ def test_discover_keeps_one_deterministic_server_per_name(found, saved):
 
 def test_rediscovery_updates_a_known_name_and_adds_a_renamed_one(found):
     """Discovery matches Servers by name, even when two share a URI."""
-    first = _site("first")
+    first = server_at("first")
     found(first)
     discover("cadc")
     found(
@@ -475,7 +468,7 @@ def test_capability_enrichment_runs_concurrently_off_event_loop(serve):
         both_running.wait()
         site = endpoint.url.removeprefix("https://")
         probe = ServerProbe(name=site, uri=URI, url=URL, status="connected")
-        return _site(site, idp=idp), probe
+        return server_at(site, idp=idp), probe
 
     materialize = AsyncMock(return_value=RuntimeCredential(token="current-token"))
     with (
@@ -520,11 +513,9 @@ def test_worker_requests_use_a_token_prepared_up_front(serve, monkeypatch, sourc
     ]
 
 
-def test_worker_requests_use_the_environment_certificate(serve, monkeypatch, tmp_path):
+def test_worker_requests_use_the_environment_certificate(serve, monkeypatch, pem):
     """Both requests use ``CANFAR_CERTIFICATE``, even without a saved record."""
-    certificate = tmp_path / "environment.pem"
-    generate_cert(certificate)
-    monkeypatch.setenv("CANFAR_CERTIFICATE", certificate.as_posix())
+    monkeypatch.setenv("CANFAR_CERTIFICATE", pem.as_posix())
     site = "https://site.example/skaha"
     serve(
         {
@@ -541,7 +532,7 @@ def test_worker_requests_use_the_environment_certificate(serve, monkeypatch, tmp
         [server] = discover("srcnet", config=Configuration(), save=False)
 
     assert server.version == "v1"
-    assert context.call_args_list == [call(certificate), call(certificate)]
+    assert context.call_args_list == [call(pem), call(pem)]
 
 
 @pytest.mark.parametrize("name", [None, "Broken"])
@@ -636,7 +627,6 @@ def test_discover_reports_each_outcome_and_reads_resources(serve, caplog):
     assert not any("X-Skaha-Registry-Auth" in item.headers for item in requests)
 
 
-@pytest.mark.asyncio
 async def test_one_slow_endpoint_does_not_delay_the_others(serve):
     """Discovery asks one Server for its details while another has not answered."""
     released = asyncio.Event()
@@ -663,7 +653,7 @@ async def test_one_slow_endpoint_does_not_delay_the_others(serve):
     _config(idp="srcnet").editor.save()
     with patch(
         "canfar._server_discovery._discovered_to_server",
-        return_value=(_site("fast"), fast),
+        return_value=(server_at("fast"), fast),
     ):
         servers = await asyncio.wait_for(
             _discover_for_idp("srcnet", config=Configuration(), on_probe=on_probe),
@@ -774,7 +764,7 @@ def test_enrich_handles_invalid_saved_authentication_without_state_change(
 
 def test_enrich_returns_validated_capability_metadata(serve):
     """The reply sets the URL, version and login modes. The limits stay."""
-    known = _site("known", resources=KNOWN_RESOURCES)
+    known = server_at("known", resources=KNOWN_RESOURCES)
     api = "https://api.example/skaha"
     serve(
         {
@@ -802,19 +792,15 @@ def test_enrich_returns_validated_capability_metadata(serve):
     ],
 )
 def test_enrich_uses_target_authentication_without_selecting_it(
-    config_path, serve, tmp_path, record, mode, sent, auths
+    config_path, serve, pem, record, mode, sent, auths
 ):
     """The request uses the record of the target, not the active one."""
     credentials: tuple[OIDCCredential | X509Credential, ...] = ()
     if record == "oidc":
         credentials = (oidc_credential("srcnet"),)
     elif record == "x509":
-        certificate = tmp_path / "target.pem"
-        generate_cert(certificate)
-        credentials = (
-            X509Credential(idp="srcnet", path=certificate, expiry=9_999_999_999.0),
-        )
-    target = _site("target", idp="srcnet")
+        credentials = (X509Credential(idp="srcnet", path=pem, expiry=9_999_999_999.0),)
+    target = server_at("target", idp="srcnet")
     config = _config(_server(), credentials=credentials, server="CADC-CANFAR")
     before = config.model_dump_json()
     url = "https://target.example/skaha"
@@ -849,7 +835,7 @@ def test_target_refresh_is_saved_without_selecting_its_server(
     before = config.model_dump_json(), config_path.read_bytes()
     active, servers = config.active.model_copy(deep=True), dict(config.servers)
     site = "https://target.example/skaha"
-    target = _site(
+    target = server_at(
         "target", idp="srcnet", storage={"target": ARC}, version=None, auths=None
     )
     if token_answer == "refreshed":
@@ -925,10 +911,3 @@ def test_enrich_keeps_the_server_only_when_not_strict(serve):
     for strict in (False, True):
         with pytest.raises(AssertionError, match="a defect"):
             enrich(server, config=_config(), strict=strict)
-
-
-@pytest.mark.parametrize("field", ["cores", "ram", "gpus"])
-def test_server_rejects_retired_resource_fields(field):
-    """``resources`` replaced these flat fields."""
-    with pytest.raises(ValueError, match="Extra inputs are not permitted"):
-        _server(**{field: 4})

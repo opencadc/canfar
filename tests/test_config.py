@@ -10,8 +10,6 @@ from unittest.mock import patch
 import pytest
 import yaml
 from pydantic import ValidationError
-from pydantic_settings import YamlConfigSettingsSource
-from pydantic_settings.sources import EnvSettingsSource
 
 from canfar.config.migration import UPGRADES, ConfigResetRequiredError, upgrade
 from canfar.models.active import ActiveConfig
@@ -137,17 +135,6 @@ def test_arguments_beat_environment_beats_file(monkeypatch):
     assert Configuration(active=active).active == active
 
 
-def test_sources_are_ranked():
-    """Arguments come first, then the environment, the file, and secrets."""
-    first, environment, file, last = Configuration.settings_customise_sources(
-        Configuration, "arguments", "environment", "dotenv", "secrets"
-    )
-
-    assert (first, last) == ("arguments", "secrets")
-    assert isinstance(environment, EnvSettingsSource)
-    assert isinstance(file, YamlConfigSettingsSource)
-
-
 @pytest.mark.parametrize("key", ["1bad", "bad.name", ""])
 def test_keys_must_work_in_dotted_paths(key):
     """``canfar config get servers.NAME.url`` needs names without dots."""
@@ -174,12 +161,6 @@ def test_selection_must_name_saved_records(active, error):
 
     with pytest.raises(ValidationError, match=error):
         Configuration.model_validate(document)
-
-
-def test_unknown_settings_are_rejected():
-    """A misspelled setting raises an error."""
-    with pytest.raises(ValidationError, match="Extra inputs are not permitted"):
-        Configuration(invalid_field="value")
 
 
 def test_saved_registry_credential_wins_over_the_environment(

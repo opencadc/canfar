@@ -79,16 +79,12 @@ def _homes(directory: Path, home: str | None = None) -> list[tuple[str, str]]:
 
 
 def test_every_run_shares_one_fresh_or_the_requested_home(tmp_path):
-    assert os.environ["HOME"] == os.environ["CANFAR_TEST_HOME"]
-
-    first, second = (_homes(tmp_path / name) for name in ("first", "second"))
+    [(home, test_home), other] = _homes(tmp_path / "fresh")
     requested = f"{tmp_path / 'requested'}/"
 
-    for (home, test_home), other in (first, second):
-        assert home == test_home
-        assert other == (home, test_home)
-    assert first[0] != second[0]
-    assert _homes(tmp_path / "third", requested) == [(requested, requested)] * 2
+    assert other == (home, test_home) == (home, home)
+    assert home != os.environ["HOME"]
+    assert _homes(tmp_path / "again", requested) == [(requested, requested)] * 2
 
 
 @pytest.mark.parametrize("content", [_STALE_LISTS, _NO_ACTIVE_SERVER])
