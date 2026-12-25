@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 import re
 import sys
 from dataclasses import dataclass, field
@@ -14,6 +15,7 @@ from typing import TYPE_CHECKING, Annotated, Any
 
 import typer
 from pydantic import ValidationError
+from pydantic_settings import SettingsError
 from typer.core import TyperCommand, TyperGroup
 from typer.main import get_group
 
@@ -39,9 +41,9 @@ if TYPE_CHECKING:
     from typer._click.shell_completion import CompletionItem
 
 
+log = logging.getLogger(__name__)
+
 _ROOT_CHILD_ARGS_META_KEY = "canfar.root_child_args"
-
-
 _MACHINE_OUTPUT = re.compile(r"(?:-\w*o\n?|--output[\n=])(json|yaml)")
 
 
@@ -361,20 +363,28 @@ def main() -> None:
         cli()
     except Exception as err:
         mode = _leaf_output_mode(sys.argv[1:])
-        if isinstance(err, ValidationError) and err.title == config_model.CLIENT_TITLE:
+        if isinstance(err, ValidationError) and err.title in {
+            config_model.CLIENT_TITLE,
+            config_model.CONFIG_TITLE,
+        }:
+            path = config_model.CONFIG_PATH
+            if err.title == config_model.CLIENT_TITLE or not path.exists():
+                failure = StructuredError(
+                    code=ErrorCode.COMMAND_VALIDATION_FAILED,
+                    message=output.explain(err),
+                    hint="Check the CANFAR_* environment variables and retry.",
+                )
+                output.fail(failure, mode)
+            err = ConfigResetRequiredError.from_validation(path, err)
+            err.hint = f"If a CANFAR_* variable sets this value, correct it. {err.hint}"
+        if isinstance(err, (OSError, SettingsError)):
+            log.debug("The command failed.", exc_info=err)
             failure = StructuredError(
-                code=ErrorCode.COMMAND_VALIDATION_FAILED,
-                message=output.explain(err),
-                hint="Check the CANFAR_* environment variables and retry.",
+                code=ErrorCode.CONFIG_INVALID,
+                message=str(err) or type(err).__name__,
+                hint="Check the file or the CANFAR_* variable, then retry.",
             )
             output.fail(failure, mode)
-        config_path = config_model.CONFIG_PATH
-        if (
-            isinstance(err, ValidationError)
-            and err.title == config_model.Configuration.model_config["title"]
-            and config_path.exists()
-        ):
-            err = ConfigResetRequiredError.from_validation(config_path, err)
         boundary = (
             AuthExpiredError,
             AuthContextError,
@@ -382,6 +392,7 @@ def main() -> None:
             AuthenticationError,
             ServerSelectorError,
             JSONDecodeError,
+            _attribute("httpx2:HTTPError"),
         )
         if not isinstance(err, boundary):
             raise

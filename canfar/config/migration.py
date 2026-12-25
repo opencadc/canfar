@@ -46,8 +46,11 @@ class ConfigResetRequiredError(Exception):
         problems = []
         for item in error.errors():
             loc = item["loc"]
+            if not loc:  # The input is the whole configuration, with its secrets.
+                problems.append(item["msg"])
+                continue
             key = ".".join(str(part) for part in loc)
-            secret = bool(loc) and loc[0] in _SECRET_SECTIONS
+            secret = loc[0] in _SECRET_SECTIONS
             value = "<hidden>" if secret else reprlib.repr(item["input"])
             problems.append(f"{key} = {value} ({item['msg']})")
         return cls(config_path, problems)

@@ -22,7 +22,7 @@ def get_console(*, stderr: bool = False) -> Console:
     """Return a Rich console with the width from the configuration."""
     try:
         width = Configuration().console.width
-    except (ConfigResetRequiredError, ValueError):
+    except (ConfigResetRequiredError, OSError, ValueError):
         # The error for an unreadable config file prints through this console.
         width = None
     return Console(width=width, stderr=stderr)

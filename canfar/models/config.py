@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import copy
 import logging
 import re
 import sys
@@ -50,6 +49,7 @@ from canfar.models.registry import (
 log = logging.getLogger(__name__)
 
 CLIENT_TITLE = "CANFAR Client V2"
+CONFIG_TITLE = "CANFAR Configuration"
 _CADC_URI = AnyUrl("ivo://cadc.nrc.ca/skaha")
 
 default_active = ActiveConfig(
@@ -118,7 +118,7 @@ class Configuration(BaseSettings):
     ``Configuration()`` reads the configuration file, and uses the defaults of a new
     installation for what is missing. An environment variable replaces a value of the
     file. For example, ``CANFAR_CONSOLE__WIDTH`` replaces ``console.width``. An argument
-    replaces both.
+    wins over both, and a dictionary merges with the one in the file.
 
     To save a change, call ``save()`` of ``editor``.
 
@@ -127,6 +127,9 @@ class Configuration(BaseSettings):
             Authentication Record or Server that does not exist.
         canfar.config.migration.ConfigResetRequiredError: The file is damaged, or comes
             from another version of CANFAR.
+        PermissionError: You may not read the file.
+        pydantic_settings.SettingsError: The variable for a group of settings is not
+            JSON.
 
     Examples:
         >>> from canfar.models.config import Configuration
@@ -136,9 +139,10 @@ class Configuration(BaseSettings):
     """
 
     model_config = SettingsConfigDict(
-        title="CANFAR Configuration",
+        title=CONFIG_TITLE,
         env_prefix="CANFAR_",
         env_nested_delimiter="__",
+        env_ignore_empty=True,
         case_sensitive=False,
         extra="forbid",
         json_schema_mode_override="serialization",
@@ -259,12 +263,12 @@ class Configuration(BaseSettings):
     @classmethod
     def _seed_credential_idps(cls, data: Any) -> Any:
         """Fill in a missing ``idp`` from the key, because each record needs one."""
-        if isinstance(data, dict):
-            authentication = data.get("authentication")
-            if isinstance(authentication, dict):
-                for idp, credential in authentication.items():
-                    if isinstance(credential, dict):
-                        credential.setdefault("idp", idp)
+        if isinstance(data, dict) and isinstance(data.get("authentication"), dict):
+            records = {
+                idp: {"idp": idp, **record} if isinstance(record, dict) else record
+                for idp, record in data["authentication"].items()
+            }
+            data = {**data, "authentication": records}
         return data
 
     @model_validator(mode="after")
@@ -320,8 +324,9 @@ __all__ = ["CONFIG_PATH", "Configuration", "ConsoleConfig"]
 
 
 class _CanfarEnvSettingsSource(EnvSettingsSource):
-    """Environment variables without ``CANFAR_REGISTRIES`` and an old ``CANFAR_ACTIVE``.
+    """Environment variables without those that are not settings.
 
+    ``CANFAR_VERSION`` often names a release, and not the version of the file format.
     Old releases used ``CANFAR_ACTIVE`` for a plain name. ``env_credential`` reads
     ``CANFAR_REGISTRY__*`` at launch. It is not a settings field, so a save cannot copy
     it into the file.
@@ -333,7 +338,7 @@ class _CanfarEnvSettingsSource(EnvSettingsSource):
         env_val, field_key, value_is_complex = super().get_field_value(
             field, field_name
         )
-        if field_name == "registries":
+        if field_name in {"registries", "version"}:
             return None, field_key, False
         if (
             field_name == "active"
@@ -359,7 +364,7 @@ class _CheckedYamlConfigSettingsSource(YamlConfigSettingsSource):
         """Read the file, and upgrade it on disk when its schema version is older."""
         try:
             data = super()._read_file(file_path)
-        except yaml.YAMLError as err:
+        except (yaml.YAMLError, UnicodeDecodeError) as err:
             problem = f"invalid YAML: {' '.join(str(err).split())}"
             raise ConfigResetRequiredError(self._config_path, [problem]) from err
 
@@ -374,7 +379,7 @@ class _CheckedYamlConfigSettingsSource(YamlConfigSettingsSource):
         )
         data = upgrade(data, version, defaults)
         try:
-            config = Configuration.from_document(copy.deepcopy(data))
+            config = Configuration.from_document(data)
         except ValidationError as exc:
             raise ConfigResetRequiredError.from_validation(
                 self._config_path, exc
@@ -382,3 +387,9 @@ class _CheckedYamlConfigSettingsSource(YamlConfigSettingsSource):
         config.editor.save()
         sys.stderr.write(f"Migrating canfar client config v{version} → v{current}\n")
         return data
+
+
+def saved_configuration() -> Configuration:
+    """Read the file without environment variables, so that a save does not add them."""
+    source = _CheckedYamlConfigSettingsSource(Configuration, yaml_file=CONFIG_PATH)
+    return Configuration.from_document(source())

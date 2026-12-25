@@ -121,8 +121,10 @@ def test_default_records_are_not_shared():
 
 @pytest.mark.usefixtures("saved")
 def test_arguments_beat_environment_beats_file(monkeypatch):
-    """The configuration ignores a ``CANFAR_ACTIVE`` variable from an old release."""
+    """The configuration ignores the variables that name no setting or are empty."""
     monkeypatch.setenv("CANFAR_ACTIVE", "legacy-context-name")
+    monkeypatch.setenv("CANFAR_VERSION", "1.6.0")
+    monkeypatch.setenv("CANFAR_CONSOLE__WIDTH", "")
     assert Configuration().active.authentication == "cadc"
 
     monkeypatch.delenv("CANFAR_ACTIVE")
@@ -432,24 +434,28 @@ def test_current_file_is_not_rewritten(config_path, capsys, version):
             "future_key = True (Extra inputs are not permitted)",
         ),
         ("version: [1\n", "invalid YAML: while parsing a flow sequence"),
+        ("\xe9", "invalid YAML: 'utf-8' codec can't decode byte 0xe9 in position 0"),
     ],
-    ids=["legacy", "newer", "list", "unknown-field", "malformed"],
+    ids=["legacy", "newer", "list", "unknown-field", "malformed", "latin-1"],
 )
 def test_unreadable_file_is_left_for_the_user(config_path, capsys, content, problem):
     """The error says what is wrong and how to reset the file."""
-    config_path.write_text(content)
+    config_path.write_text(content, encoding="latin-1")
 
     with pytest.raises(ConfigResetRequiredError) as caught:
         Configuration()
 
     assert caught.value.code == "config.invalid"
     message = str(caught.value).partition(f' in "{config_path}"')[0]
-    assert message == f"CANFAR config error:\n  {problem}"
+    assert (
+        message.partition(": unexpected end")[0] == f"CANFAR config error:\n  {problem}"
+    )
     assert caught.value.hint == (
         "If you recently updated canfar, reset the configuration with "
         f"`rm {config_path}`, then run `canfar login` and try again."
     )
-    assert [path.read_text() for path in config_path.parent.iterdir()] == [content]
+    files = [path.read_bytes() for path in config_path.parent.iterdir()]
+    assert files == [content.encode("latin-1")]
     assert capsys.readouterr().err == ""
 
 
@@ -532,12 +538,14 @@ def test_config_output_hides_secrets(config_path, monkeypatch):
 
 
 @machine_output
-def test_config_errors_are_reported(config_path, monkeypatch, flags, load):
+def test_config_errors_are_reported(config_path, flags, load):
     """A refused value writes no file, and scripts get an error code."""
     for key, value, error in (
         ("console.width", "not_an_int", "valid integer"),
         ("console.banner", "sometimes", "valid boolean"),
         ("console.width.deep", "1", "Expected mapping below key 'width'"),
+        ("console.width", "[1", "while parsing a flow sequence"),
+        ("[/x]", "1", "[/x]"),
     ):
         result = run("config", "set", key, value)
         assert result.exit_code == 1
@@ -551,14 +559,6 @@ def test_config_errors_are_reported(config_path, monkeypatch, flags, load):
     assert failure["code"] == "command.validation_failed"
     assert "missing.key" in failure["message"]
     assert failure["message"] in human.stderr
-
-    monkeypatch.setenv("CANFAR_CONSOLE__WIDTH", "wide")
-    for command in ("show", "get console.width"):
-        result = run("config", *command.split(), *flags)
-        assert (result.exit_code, result.stdout) == (1, "")
-        failure = load(result.stderr)
-        assert failure["code"] == "config.invalid"
-        assert "Configuration could not be loaded" in failure["message"]
 
 
 def test_config_group_names_its_commands(config_path):

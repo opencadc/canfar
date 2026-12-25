@@ -6,6 +6,7 @@ import json
 
 import typer
 import yaml
+from rich.markup import escape
 
 from canfar import CONFIG_PATH
 from canfar.cli import output
@@ -17,26 +18,11 @@ from canfar.utils.console import emit_cli_active_server_banner, get_console
 config: typer.Typer = typer.Typer()
 
 
-def _load(mode: output.OutputMode) -> Configuration:
-    """Read the configuration, or report why that fails and exit."""
-    try:
-        return Configuration()
-    except (OSError, ValueError) as error:
-        output.fail(
-            StructuredError(
-                code=ErrorCode.CONFIG_INVALID,
-                message=f"Configuration could not be loaded: {error}",
-                hint="Check the configuration file and retry.",
-            ),
-            mode,
-        )
-
-
 @config.command("show")
 def show(output_format: OutputOption = None) -> None:
     """Show the configuration."""
     mode = begin(output_format)
-    cfg = _load(mode)
+    cfg = Configuration()
     if not CONFIG_PATH.exists():
         get_console(stderr=True).print(
             f"[yellow]{CONFIG_PATH} does not exist, showing defaults.[/yellow]"
@@ -70,7 +56,7 @@ def get(
     canfar config get servers.canfar.url
     """
     mode = begin(output_format)
-    cfg = _load(mode)
+    cfg = Configuration()
     try:
         value = cfg.editor.get(key)
     except (AttributeError, KeyError, IndexError, TypeError, ValueError) as err:
@@ -105,8 +91,17 @@ def set_value(
     try:
         cfg.editor.set(key, yaml.safe_load(value))
         cfg.editor.save()
-    except (AttributeError, KeyError, IndexError, TypeError, ValueError) as err:
-        get_console(stderr=True).print(f"[bold red]Error:[/bold red] {err}")
+    except (
+        AttributeError,
+        KeyError,
+        IndexError,
+        TypeError,
+        ValueError,
+        yaml.YAMLError,
+    ) as err:
+        get_console(stderr=True).print(
+            f"[bold red]Error:[/bold red] {escape(str(err))}"
+        )
         raise typer.Exit(1) from err
 
 
