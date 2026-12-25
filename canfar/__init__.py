@@ -18,7 +18,7 @@ if TYPE_CHECKING:
     from . import authentication, server
     from .authentication import alogin, login
 
-__version__: str = "1.6.0"  # x-release-please-version
+__version__ = "1.6.0"
 
 __all__ = [
     "CONFIG_DIR",

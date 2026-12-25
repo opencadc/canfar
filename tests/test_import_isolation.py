@@ -111,3 +111,9 @@ def test_config_package_does_not_need_the_configuration_model():
 
     script = "import canfar.config, canfar.models.config"
     subprocess.run([sys.executable, "-c", script], check=True)  # noqa: S603
+
+
+def test_release_please_can_update_the_version():
+    """It rewrites only ``__version__ = "X.Y.Z"``, without a type annotation."""
+    source = (Path(__file__).parents[1] / "canfar/__init__.py").read_text()
+    assert re.search(r'^__version__ = "\d+\.\d+\.\d+"$', source, re.MULTILINE)
