@@ -1,9 +1,7 @@
 # syntax=docker/dockerfile:1
 
-# renovate: datasource=docker depName=ghcr.io/astral-sh/uv versioning=semver
 FROM ghcr.io/astral-sh/uv:alpine@sha256:a788290ce829958f18bcea1dfd9fb5dcf4bfb22f6380b52c9322f9d91e86b117 AS uv
 
-# renovate: datasource=docker depName=python versioning=python
 FROM python:alpine@sha256:a0f2e268f2ce8f3709611a90054ec6a8ae31f6251f5896b8648b9bb99835e30a AS builder
 
 WORKDIR /build
@@ -18,7 +16,6 @@ RUN uv build --wheel --out-dir /dist \
     && uv export --quiet --frozen --no-dev --no-emit-project --output-file requirements.txt \
     && uv pip install --prefix=/install --requirements requirements.txt /dist/*.whl
 
-# renovate: datasource=docker depName=python versioning=python
 FROM python:alpine@sha256:a0f2e268f2ce8f3709611a90054ec6a8ae31f6251f5896b8648b9bb99835e30a AS production
 
 LABEL org.opencontainers.image.title="CANFAR Python CLI" \
