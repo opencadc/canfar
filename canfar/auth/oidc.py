@@ -33,7 +33,7 @@ from canfar.models.auth import (
     OIDCCredential,
     Token,
 )
-from canfar.models.config import Configuration
+from canfar.models.config import Configuration, saved_configuration
 
 if TYPE_CHECKING:
     from authlib.integrations.httpx_client import AsyncOAuth2Client, OAuth2Client
@@ -292,9 +292,10 @@ def persist(
 ) -> OIDCCredential:
     """Check the new tokens, and save them without changing other settings.
 
-    Another program may have saved other settings since ``config`` was read. If the
-    reply has no refresh token, the old one stays, with its expiry. The expiry of a new
-    refresh token is unknown.
+    Another program may have saved other settings since ``config`` was read, or logged
+    out or in again. The file then keeps what that program saved. If the reply has no
+    refresh token, the old one stays, with its expiry. The expiry of a new refresh token
+    is unknown.
     """
     refreshed, previous = _refreshed(refreshed), credential.token
     returned = refreshed.get("refresh_token")
@@ -316,12 +317,11 @@ def persist(
         raise ValueError(_MALFORMED_REFRESH) from None
 
     updated = credential.model_copy(update={"token": token, "expiry": expiry})
-    if credential.idp not in config.authentication:
-        msg = f"Authentication record for IDP '{credential.idp}' not found."
-        raise KeyError(msg)
-    latest = Configuration()
-    latest.editor.set(f"authentication.{updated.idp}", updated)
-    latest.editor.save()
+    latest = saved_configuration()
+    saved = latest.authentication.get(updated.idp)
+    if isinstance(saved, OIDCCredential) and saved.client == updated.client:
+        latest.editor.set(f"authentication.{updated.idp}", updated)
+        latest.editor.save()
     config.editor.set(f"authentication.{updated.idp}", updated)
     return updated
 

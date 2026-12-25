@@ -17,6 +17,7 @@ from canfar._server_discovery import (
     _discovered_to_server,
     _validate_server,
 )
+from canfar.auth.x509 import expiry
 from canfar.client import HTTPClient
 from canfar.errors import ErrorCode
 from canfar.exceptions.context import AuthContextError
@@ -556,11 +557,17 @@ def test_unusable_capabilities_keep_registry_metadata(serve, name):
     assert (probe.name, probe.status) == (shown, "error")
 
 
-def test_discover_keeps_known_servers_without_usable_credentials(serve):
+@pytest.mark.parametrize(
+    "credential",
+    [OIDCCredential(idp="cadc"), oidc_credential("cadc", access_expiry=1.0)],
+    ids=["incomplete", "refresh-fails"],
+)
+def test_discover_keeps_known_servers_without_usable_credentials(serve, credential):
     """The probe explains why the Server was not inspected."""
     known = _server(name="canfar")
-    serve({REGISTRY_URL: f"{URI} = {URL}/capabilities", URL: 200})
-    config = _config(known, credentials=(OIDCCredential(idp="cadc"),))
+    token = str(credential.endpoints.token)
+    serve({REGISTRY_URL: f"{URI} = {URL}/capabilities", URL: 200, token: 503})
+    config = _config(known, credentials=(credential,))
     probes: list[ServerProbe] = []
 
     assert discover("cadc", config=config, on_probe=probes.append) == [known]
@@ -799,7 +806,7 @@ def test_enrich_uses_target_authentication_without_selecting_it(
     if record == "oidc":
         credentials = (oidc_credential("srcnet"),)
     elif record == "x509":
-        credentials = (X509Credential(idp="srcnet", path=pem, expiry=9_999_999_999.0),)
+        credentials = (X509Credential(idp="srcnet", path=pem, expiry=expiry(pem)),)
     target = server_at("target", idp="srcnet")
     config = _config(_server(), credentials=credentials, server="CADC-CANFAR")
     before = config.model_dump_json()

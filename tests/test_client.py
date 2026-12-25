@@ -15,7 +15,7 @@ import httpx2
 import pytest
 from pydantic import ValidationError
 
-from canfar.auth.x509 import CertificateError
+from canfar.auth.x509 import CertificateError, expiry
 from canfar.client import HTTPClient
 from canfar.config.editor import ConfigurationEditor
 from canfar.config.migration import ConfigResetRequiredError
@@ -89,7 +89,7 @@ def test_defaults():
 
 
 def test_arguments_win_over_the_environment(monkeypatch):
-    """``CANFAR_*`` variables fill in only what is not passed."""
+    """``CANFAR_*`` variables fill in what is not passed. Empty ones count as unset."""
     for name, value in {
         "TIMEOUT": "45",
         "CONCURRENCY": "16",
@@ -102,6 +102,12 @@ def test_arguments_win_over_the_environment(monkeypatch):
     assert (client.timeout, client.concurrency) == (45, 16)
     assert client.token.get_secret_value() == "env-token"
     assert str(client.url) == "https://env.example.com/"
+
+    for name in ("TIMEOUT", "TOKEN", "URL", "CERTIFICATE"):
+        monkeypatch.setenv(f"CANFAR_{name}", "")
+    client = HTTPClient()
+    assert client.timeout == 30
+    assert client.token is client.certificate is client.url is None
 
     config = Configuration()
     client = HTTPClient(
@@ -229,7 +235,7 @@ async def test_request_authentication(
     config = {
         "none": lambda: x509_config(server_url=API),
         "oidc": lambda: oidc_config(server_url=API),
-        "x509": lambda: x509_config(server_url=API, path=pem),
+        "x509": lambda: x509_config(server_url=API, path=pem, expiry=expiry(pem)),
         "expired-oidc": lambda: oidc_config(discovery=None, access_expiry=1.0),
         "expired-x509": lambda: x509_config(path=expired, expiry=0.0),
     }[saved]()
@@ -314,6 +320,7 @@ async def test_refresh_is_saved_and_sent(get, serve, reply, token, refresh_expir
         token_type="Legacy",
         scope="openid",
     )
+    config.editor.save()
     requests = serve({TOKEN_URL: reply, PROBE: 200})
 
     await get(HTTPClient(config=config))
@@ -327,20 +334,37 @@ async def test_refresh_is_saved_and_sent(get, serve, reply, token, refresh_expir
     assert record.expiry.refresh == refresh_expiry
 
 
-async def test_refresh_keeps_what_another_program_saved(get, serve):
-    """Only the refreshed record changes in the file, which may be newer by now."""
+async def test_refresh_keeps_what_another_program_saved(get, serve, monkeypatch):
+    """The refresh adds no variable to the file, which may be newer by now."""
     config = oidc_config(server_url=API, access_expiry=1.0)
     config.editor.save()
     other = Configuration()
     other.editor.set("console.width", 99)
     other.editor.save()
+    monkeypatch.setenv("CANFAR_CONSOLE__WIDTH", "77")
     serve({TOKEN_URL: REFRESHED, PROBE: 200})
 
     await get(HTTPClient(config=config))
 
+    monkeypatch.delenv("CANFAR_CONSOLE__WIDTH")
     saved = Configuration()
     assert saved.console.width == 99
     assert saved.authentication["test"] == config.authentication["test"]
+
+
+@pytest.mark.parametrize("identity", [None, "other-client"], ids=["logout", "login"])
+async def test_refresh_keeps_a_later_logout_or_login(get, serve, config_path, identity):
+    """The program goes on with its own login, and the file stays as it is."""
+    config = oidc_config(server_url=API, access_expiry=1.0)
+    later = oidc_config(identity=identity) if identity else x509_config()
+    later.editor.save()
+    before = config_path.read_bytes()
+    requests = serve({TOKEN_URL: REFRESHED, PROBE: 200})
+
+    await get(HTTPClient(config=config))
+
+    assert requests[-1].headers["Authorization"] == "Bearer refreshed"
+    assert config_path.read_bytes() == before
 
 
 @pytest.mark.parametrize(
@@ -373,6 +397,7 @@ async def test_refresh_keeps_what_another_program_saved(get, serve):
 async def test_oidc_request_recovery(get, serve, saved, refreshes, succeeds):
     """The saved expiry decides, not the claims inside the token."""
     config = oidc_config(server_url=API, **{"access": FUTURE_JWT, **saved})
+    config.editor.save()
     reply = {"access_token": "refreshed", "expires_in": 300}
     requests = serve({TOKEN_URL: reply, PROBE: 200})
 
@@ -390,8 +415,9 @@ async def test_oidc_request_recovery(get, serve, saved, refreshes, succeeds):
         assert client.secret_expires_at == saved.get("secret_expires_at")
 
 
-async def test_concurrent_requests_share_one_oidc_refresh(serve):
+async def test_concurrent_requests_share_one_oidc_refresh(serve, caplog):
     """A refresh token may work only once, so requests must not race."""
+    caplog.set_level("INFO", logger="canfar")
 
     async def answer(request: httpx2.Request) -> httpx2.Response:
         if str(request.url) != TOKEN_URL:
@@ -410,6 +436,7 @@ async def test_concurrent_requests_share_one_oidc_refresh(serve):
         )
 
     assert [str(request.url) for request in requests].count(TOKEN_URL) == 1
+    assert caplog.text.count("OIDC Access Token Refreshed.") == 1
     assert [request.headers["Authorization"] for request in requests[1:]] == [
         "Bearer refreshed"
     ] * 2
@@ -444,6 +471,7 @@ def _oauth_error(code: str):
 async def test_programs_share_a_login_whose_refresh_token_changes(get, serve, paused):
     """The provider accepts each refresh token once, so the saved one counts."""
     first, second = (oidc_config(server_url=API, access_expiry=1.0) for _ in range(2))
+    first.editor.save()
     valid = ["refresh-token"]
 
     def answer(request: httpx2.Request) -> object:
@@ -612,6 +640,41 @@ async def test_expired_x509_record_sends_nothing(get, serve, tmp_path):
         await get(HTTPClient(config=x509_config(path=expired, expiry=0.0)))
 
     assert requests == []
+
+
+@pytest.mark.parametrize("runtime", [False, True], ids=["saved", "runtime"])
+def test_certificate_is_loaded_for_the_tls_handshake(pem, monkeypatch, runtime):
+    """No fake transport sees the handshake, so this checks what the clients get."""
+    loaded, used = [], []
+    monkeypatch.setattr(
+        "ssl.SSLContext.load_cert_chain",
+        lambda context, certfile: loaded.append((context, certfile)),
+    )
+    options = (
+        {"certificate": pem, "url": API}
+        if runtime
+        else {"config": x509_config(path=pem)}
+    )
+    client = HTTPClient(**options)
+    for name, attribute in (("Client", "client"), ("AsyncClient", "asynclient")):
+        with patch(f"canfar.client.{name}") as made:
+            getattr(client, attribute)
+        used.append((made.call_args.kwargs["verify"], pem.as_posix()))
+
+    assert used == loaded
+
+
+async def test_the_certificate_file_decides_and_not_the_saved_expiry(
+    get, serve, pem, tmp_path
+):
+    """Another tool, such as the launch of a Session, may have replaced the file."""
+    serve({PROBE: 200})
+    expired = generate_cert(tmp_path / "expired.pem", expired=True)
+
+    renewed = x509_config(server_url=API, path=pem, expiry=1.0)
+    assert (await get(HTTPClient(config=renewed))).status_code == 200
+    with pytest.raises(AuthExpiredError, match=r"X\.509 certificate expired\."):
+        await get(HTTPClient(config=x509_config(server_url=API, path=expired)))
 
 
 class _BrokenBody(httpx2.SyncByteStream, httpx2.AsyncByteStream):

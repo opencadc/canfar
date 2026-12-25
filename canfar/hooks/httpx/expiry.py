@@ -37,7 +37,8 @@ def check(client: HTTPClient, _request: Request) -> None:
     try:
         expired = credential.expired
     except x509.CertificateError as err:
-        raise AuthExpiredError(context=credential.idp, reason=str(err)) from err
+        reason = "X.509 certificate expired." if err.expired_at else str(err)
+        raise AuthExpiredError(context=credential.idp, reason=reason) from err
 
     if expired:
         reason = (

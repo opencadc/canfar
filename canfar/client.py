@@ -111,6 +111,7 @@ class HTTPClient(BaseSettings):
         title=CLIENT_TITLE,
         env_prefix="CANFAR_",
         env_nested_delimiter="__",
+        env_ignore_empty=True,
         case_sensitive=False,
         extra="ignore",
         hide_input_in_errors=True,
@@ -226,6 +227,8 @@ class HTTPClient(BaseSettings):
                 file.
             canfar.config.migration.ConfigResetRequiredError: Your configuration file
                 is damaged, or comes from another version of CANFAR.
+            pydantic_settings.SettingsError: The ``CANFAR_*`` variable for a group of
+                settings is not JSON.
             ValueError: The client would use an X.509 certificate, which does not work
                 with ``transport``. Pass a ``token`` instead.
         """
@@ -263,6 +266,7 @@ class HTTPClient(BaseSettings):
                 not exist, or the client can no longer renew the saved token.
             canfar.exceptions.context.AuthContextError: The saved certificate is
                 damaged, or you may not read it.
+            ssl.SSLError: ``certificate`` does not hold the key of its certificate.
             TypeError: ``transport`` is not an ``httpx2.BaseTransport``.
         """
         if not self._client:
@@ -285,6 +289,7 @@ class HTTPClient(BaseSettings):
                 not exist, or the client can no longer renew the saved token.
             canfar.exceptions.context.AuthContextError: The saved certificate is
                 damaged, or you may not read it.
+            ssl.SSLError: ``certificate`` does not hold the key of its certificate.
             TypeError: ``transport`` is not an ``httpx2.AsyncBaseTransport``.
         """
         if not self._asynclient:
@@ -362,6 +367,7 @@ class HTTPClient(BaseSettings):
             options["verify"] = self._get_ssl_context(self.certificate)
         elif isinstance(credential, X509Credential) and credential.path is not None:
             options["verify"] = self._saved_ssl_context(credential.idp, credential.path)
+            credential.expiry = 0.0  # Another tool may have replaced the file.
         return options
 
     def _resolved_authentication_record(self) -> AuthenticationCredential | None:

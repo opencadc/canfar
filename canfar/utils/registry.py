@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING
 from pydantic import BaseModel, ConfigDict
 
 from canfar.client import HTTPClient, runtime_credential
+from canfar.exceptions.auth import AuthenticationError
 from canfar.exceptions.context import AuthContextError, AuthExpiredError
 from canfar.idp import get_idp, registry_sources
 from canfar.models.auth import RuntimeCredential
@@ -189,11 +190,12 @@ async def worker_credential(
         return await runtime_credential(client)
     except (
         AuthContextError,
+        AuthenticationError,
         AuthExpiredError,
         KeyError,
         OSError,
         TypeError,
         ValueError,
     ) as exc:
-        log.debug("Skipping capability enrichment for IDP %s: %s", idp, exc)
+        log.warning("Cannot log in to the Servers of %s: %s", idp, exc)
         return None

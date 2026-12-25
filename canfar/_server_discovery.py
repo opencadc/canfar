@@ -493,6 +493,8 @@ def discover(
         canfar.server.ServerDiscoveryError: No registry answered, or none of the
             Servers did.
         KeyError: ``idp`` is not a known Identity Provider.
+        pydantic.ValidationError: A ``CANFAR_*`` variable has an invalid value.
+        FileNotFoundError: ``CANFAR_CERTIFICATE`` names a file that does not exist.
 
     Examples:
         >>> from canfar import server

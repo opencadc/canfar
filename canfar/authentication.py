@@ -109,13 +109,11 @@ def login(idp: str, force: bool = False) -> bool:
         >>> server.use("canfar")
     """
     idp_info = get_idp(idp)
-    config = Configuration()
-
-    if idp in config.authentication and not force:
+    if idp in Configuration().authentication and not force:
         _print_status(f"Already authenticated for '{idp}'.")
         return True
 
-    return _save_login(config, idp, _authenticate(idp_info))
+    return _save_login(idp, _authenticate(idp_info))
 
 
 async def alogin(idp: str, force: bool = False) -> bool:
@@ -152,20 +150,17 @@ async def alogin(idp: str, force: bool = False) -> bool:
         True
     """
     idp_info = get_idp(idp)
-    config = Configuration()
-
-    if idp in config.authentication and not force:
+    if idp in Configuration().authentication and not force:
         _print_status(f"Already authenticated for '{idp}'.")
         return True
 
     credential = await _authenticate_async(idp_info)
-    return await asyncio.to_thread(_save_login, config, idp, credential)
+    return await asyncio.to_thread(_save_login, idp, credential)
 
 
-def _save_login(
-    config: Configuration, idp: str, credential: AuthenticationCredential
-) -> bool:
+def _save_login(idp: str, credential: AuthenticationCredential) -> bool:
     """Discover the Servers of ``idp``, and save them with the new record."""
+    config = Configuration()  # Another program may have saved settings by now.
     config.editor.set(f"authentication.{credential.idp}", credential)
     _print_status(f"Discovering servers for '{idp}'.")
     server_service.discover(idp, config=config, save=False)
@@ -256,8 +251,8 @@ def remove(idp: str, *, force: bool = False) -> None:
         )
     if config.active.authentication == idp and not force:
         _fail(
-            f"Cannot remove active authentication '{idp}' without --force.",
-            "Use --force or switch authentication before removing.",
+            f"Cannot remove active authentication '{idp}' without force=True.",
+            "Pass force=True, or select another record with authentication.use().",
         )
 
     kept = {key: value for key, value in config.authentication.items() if key != idp}
@@ -304,8 +299,8 @@ def purge(*, force: bool = False) -> None:
     """
     if not force:
         _fail(
-            "Authentication purge requires --force.",
-            "Re-run with --force to reset authentication and server state.",
+            "Authentication purge requires force=True.",
+            "Pass force=True to reset authentication and server state.",
         )
     _purge(Configuration())
 
@@ -399,7 +394,7 @@ def _device_login_errors() -> Generator[None, None, None]:
     except (PermissionError, TimeoutError, TypeError, ValueError, HTTPError) as exc:
         error = {
             "code": ErrorCode.AUTHENTICATION_CREDENTIAL_MISSING,
-            "message": f"OIDC authentication failed: {exc}",
+            "message": f"OIDC authentication failed: {str(exc) or type(exc).__name__}",
             "hint": "Complete the device authorization before it expires.",
         }
         raise AuthenticationError(error) from exc
@@ -408,7 +403,7 @@ def _device_login_errors() -> Generator[None, None, None]:
 def _authenticate_x509(idp: str) -> X509Credential:
     try:
         info = x509.inspect()
-    except (FileNotFoundError, ValueError) as exc:
+    except (OSError, ValueError) as exc:
         error = {
             "code": ErrorCode.AUTHENTICATION_CREDENTIAL_MISSING,
             "message": f"No usable X509 credential found for IDP '{idp}'.",

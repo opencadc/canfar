@@ -51,6 +51,7 @@ def _refresh(
             client.config.editor.set(f"authentication.{saved.idp}", saved)
             credential = saved
     if credential.access_usable:
+        log.debug("Skipping auth refresh, access token is not expired.")
         return credential, None
     parameters = oidc.refresh_parameters(credential)
     if parameters is None:
@@ -73,23 +74,16 @@ def _refresh_errors(credential: OIDCCredential) -> Generator[None, None, None]:
     except (ValueError, OSError):
         msg = "Failed to refresh OIDC token"
         raise AuthenticationError(msg) from None
+    log.info("OIDC Access Token Refreshed.")
 
 
 def _authorize(
-    client: Client | AsyncClient,
-    request: Request,
-    credential: OIDCCredential,
-    *,
-    refreshed: bool,
+    client: Client | AsyncClient, request: Request, credential: OIDCCredential
 ) -> None:
     """Send the current access token with this request and the ones that follow."""
     if credential.token.access is not None:
         header = f"Bearer {credential.token.access.get_secret_value()}"
         client.headers["Authorization"] = request.headers["Authorization"] = header
-    if refreshed:
-        log.info("OIDC Access Token Refreshed.")
-    else:
-        log.debug("Skipping auth refresh, access token is not expired.")
 
 
 async def current_record(client: HTTPClient) -> OIDCCredential | None:
@@ -115,14 +109,11 @@ def refresh(client: HTTPClient, request: Request) -> None:
         with _refresh_errors(credential):
             token = oidc.sync_refresh(*parameters)
             credential = oidc.persist(client.config, credential, token)
-    refreshed = parameters is not None
-    _authorize(client.client, request, credential, refreshed=refreshed)
+    _authorize(client.client, request, credential)
 
 
 async def arefresh(client: HTTPClient, request: Request) -> None:
     """Send a valid token, after an asynchronous refresh if necessary."""
-    previous = client.authentication_record
     credential = await current_record(client)
     if credential is not None:
-        refreshed = credential != previous
-        _authorize(client.asynclient, request, credential, refreshed=refreshed)
+        _authorize(client.asynclient, request, credential)

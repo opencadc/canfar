@@ -144,7 +144,11 @@ class X509Credential(BaseModel):
 
     @property
     def expired(self) -> bool:
-        """Whether the certificate has expired. This may read the file."""
+        """Whether the certificate has expired. With ``expiry=0``, this reads the file.
+
+        Raises:
+            ValueError: The file has no valid certificate, or an expired one.
+        """
         if self.path is None:
             return True
         if math.isclose(self.expiry, 0.0, abs_tol=1e-9):

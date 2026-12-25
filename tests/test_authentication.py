@@ -7,6 +7,7 @@ import importlib
 from pathlib import Path
 from unittest.mock import patch
 
+import httpx2
 import pytest
 
 import canfar
@@ -167,9 +168,11 @@ def test_forced_x509_login_replaces_the_record_only(login, serve, certificate, c
     assert set(config.servers) == {"canfar", "SRCNet", "extra-example"}
 
 
-@pytest.mark.usefixtures("certificate")
-def test_login_without_a_certificate_is_a_structured_error(login):
+@pytest.mark.parametrize("problem", ["missing", "unreadable"])
+def test_login_without_a_certificate_is_a_structured_error(login, certificate, problem):
     """The error has a stable code and names the Identity Provider."""
+    if problem == "unreadable":
+        generate_cert(certificate).chmod(0)
     with pytest.raises(authentication.AuthenticationError) as exc_info:
         login("cadc", force=True)
 
@@ -200,8 +203,16 @@ def test_a_new_installation_has_a_record_for_cadc(login, saved, serve):
 
 
 def test_oidc_login_prints_the_challenge_and_saves_the_record(login, serve, capsys):
-    """The login saves tokens and Servers, but does not change the selection."""
-    serve({**DEVICE_LOGIN, **platform(SRC_REGISTRY_URL, "src.example")})
+    """The login keeps the selection, and what another program saves meanwhile."""
+
+    def approve(_: object) -> object:
+        config = Configuration()
+        config.editor.set("console.width", 99)
+        config.editor.save()
+        return DEVICE_LOGIN[f"{ISSUER}/token"]
+
+    answers = {**DEVICE_LOGIN, f"{ISSUER}/token": approve}
+    serve({**answers, **platform(SRC_REGISTRY_URL, "src.example")})
     authentication.remove("srcnet")
 
     assert login("srcnet") is True
@@ -216,6 +227,7 @@ def test_oidc_login_prints_the_challenge_and_saves_the_record(login, serve, caps
     )
     config = Configuration()
     assert _selection() == ("cadc", "canfar")
+    assert config.console.width == 99
     token = config.authentication["srcnet"].token
     assert token.access.get_secret_value() == "access-token"
     assert "src-example" in config.servers
@@ -224,13 +236,14 @@ def test_oidc_login_prints_the_challenge_and_saves_the_record(login, serve, caps
 def test_refused_oidc_login_is_a_structured_error(login, saved, serve):
     """The file keeps the record it had before."""
     before = saved.read_bytes()
-    serve({**DEVICE_LOGIN, f"{ISSUER}/device": 503})
+    timeout = httpx2.ReadTimeout("")
+    serve({**DEVICE_LOGIN, f"{ISSUER}/device": timeout})
 
     with pytest.raises(authentication.AuthenticationError) as exc_info:
         login("srcnet", force=True)
 
     assert exc_info.value.error.code == ErrorCode.AUTHENTICATION_CREDENTIAL_MISSING
-    assert str(exc_info.value).startswith("OIDC authentication failed: ")
+    assert str(exc_info.value) == "OIDC authentication failed: ReadTimeout"
     assert saved.read_bytes() == before
 
 
