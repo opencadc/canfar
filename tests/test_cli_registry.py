@@ -54,6 +54,18 @@ def test_login_needs_a_host_a_username_and_a_secret(config_path):
     assert not config_path.exists()
 
 
+def test_login_asks_for_a_username_and_a_hidden_secret(config_path, monkeypatch):
+    terminal = "typer.testing._NamedTextIOWrapper.isatty"
+    monkeypatch.setattr(terminal, lambda _: True, raising=False)
+    monkeypatch.setattr("getpass.getpass", lambda *_, **__: SECRET)
+
+    result = run("registry", "login", input="ada\n")
+
+    assert result.exit_code == 0, result.output
+    credential = {"username": "ada", "secret": SECRET}
+    assert _saved(config_path) == {"images.canfar.net": credential}
+
+
 @machine_output
 def test_ls_shows_where_a_credential_comes_from(config_path, monkeypatch, flags, load):
     assert "No registry credentials." in run("registry", "ls").stdout

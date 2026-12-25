@@ -55,6 +55,7 @@ def test_data_and_errors_keep_null_fields_on_their_own_stream(mode, load, capsys
     output.to_stderr(error, mode)
 
     out, err = capsys.readouterr()
+    assert out.startswith("[" if mode is OutputMode.JSON else "- ")
     server, record = load(out)
     assert (server["name"], server["resources"]) == ("CADC", None)
     assert record == {"idp": "cadc"}

@@ -65,11 +65,14 @@ async def test_session_lifecycle_is_self_contained(client, caplog) -> None:
                 await call("destroy", created)
 
 
+@pytest.mark.integration
 @pytest.mark.slow
 @pytest.mark.parametrize("command", ["ps", "stats"])
-def test_commands_end_cleanly_with_or_without_a_login(command: str) -> None:
-    """``ps`` and ``stats`` work, or exit with code 1."""
-    assert run(command).exit_code in {0, 1}
+def test_commands_work_with_a_login(command: str) -> None:
+    """``ps`` and ``stats`` end with exit code 0."""
+    result = run(command)
+
+    assert result.exit_code == 0, result.output
 
 
 @pytest.mark.integration

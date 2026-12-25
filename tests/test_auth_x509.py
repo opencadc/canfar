@@ -137,6 +137,7 @@ def test_the_key_waits_until_the_file_is_private(service, monkeypatch, tmp_path)
     [
         ("", {}, "Password cannot be empty", 0),
         ("wrong", {REGISTRY_URL: 401}, "401 Unauthorized", 1),
+        ("wrong", {GENERATE: 401}, "401 Unauthorized", 3),
         ("secret", {REGISTRY_URL: "ivo://a = b"}, "registry does not list ivo", 1),
         ("secret", {CAPABILITIES: _cred("x")}, "offers no password login", 2),
     ],
