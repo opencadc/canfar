@@ -58,6 +58,7 @@ from tests.helpers.platform import (
     SRC_REGISTRY_URL,
     VOSPACE,
     capabilities,
+    platform,
 )
 
 URI = "ivo://cadc.nrc.ca/skaha"
@@ -488,9 +489,11 @@ def test_worker_requests_use_a_token_prepared_up_front(serve, monkeypatch, sourc
     """One refresh serves every worker, even if the new token expires at once."""
     expired = oidc_credential("srcnet", access_expiry=1.0)
     config = _config(idp="srcnet", credentials=(expired,))
-    if source == "environment":
-        monkeypatch.setenv("CANFAR_TOKEN", "worker-token")
     token_url, site = "https://oidc.example.com/token", "https://site.example/skaha"
+    if source == "environment":
+        config = _config(idp="srcnet")
+        monkeypatch.setenv("CANFAR_TOKEN", "worker-token")
+        monkeypatch.setenv("CANFAR_URL", f"{site}/v1")
     requests = serve(
         {
             SRC_REGISTRY_URL: f"ivo://site.example/skaha={site}/capabilities",
@@ -516,8 +519,9 @@ def test_worker_requests_use_a_token_prepared_up_front(serve, monkeypatch, sourc
 
 def test_worker_requests_use_the_environment_certificate(serve, monkeypatch, pem):
     """Both requests use ``CANFAR_CERTIFICATE``, even without a saved record."""
-    monkeypatch.setenv("CANFAR_CERTIFICATE", pem.as_posix())
     site = "https://site.example/skaha"
+    monkeypatch.setenv("CANFAR_CERTIFICATE", pem.as_posix())
+    monkeypatch.setenv("CANFAR_URL", f"{site}/v1")
     serve(
         {
             SRC_REGISTRY_URL: f"ivo://site.example/skaha={site}/capabilities",
@@ -532,8 +536,55 @@ def test_worker_requests_use_the_environment_certificate(serve, monkeypatch, pem
     ) as context:
         [server] = discover("srcnet", config=Configuration(), save=False)
 
-    assert server.version == "v1"
-    assert context.call_args_list == [call(pem), call(pem)]
+        assert server.version == "v1"
+        assert context.call_args_list == [call(pem), call(pem)]
+
+        monkeypatch.setenv("CANFAR_URL", "https://other.example/skaha/v1")
+        monkeypatch.setenv("CANFAR_CERTIFICATE", "/missing.pem")
+        assert discover("srcnet", config=Configuration(), save=False)
+    assert context.call_count == 2
+
+
+@pytest.mark.parametrize("saved", ["access-token", None], ids=["login", "no-login"])
+@pytest.mark.parametrize(
+    ("url", "own"),
+    [
+        ("https://ALPHA.example:443/skaha/v1", True),
+        ("http://alpha.example:443/skaha/v1", False),
+        ("https://alpha.example:8443/skaha/v1", False),
+        ("https://alpha.example.org/skaha/v1", False),
+        ("", False),
+    ],
+)
+def test_environment_token_goes_only_to_canfar_url(serve, monkeypatch, url, own, saved):
+    """Every other Server gets the saved login, or no credential."""
+    monkeypatch.setenv("CANFAR_TOKEN", "environment-token")
+    monkeypatch.setenv("CANFAR_URL", url)
+    credentials = (oidc_credential("srcnet", access=saved),) if saved else ()
+    config = _config(idp="srcnet", credentials=credentials)
+    replies = platform(SRC_REGISTRY_URL, "alpha.example", "beta.example")
+    requests = serve(replies)
+    login = f"Bearer {saved}" if saved else None
+    alpha = ("alpha.example", "Bearer environment-token" if own else login)
+    beta = ("beta.example", login)
+
+    def sent(function, *arguments):
+        requests.clear()
+        function("srcnet", *arguments, config=config)
+        return {
+            (item.url.host, item.headers.get("Authorization"))
+            for item in requests
+            if item.method == "GET" and str(item.url) != SRC_REGISTRY_URL
+        }
+
+    assert sent(discover) == {alpha, beta}
+    assert sent(activate, "alpha-example") == {alpha}
+    assert sent(activate, "beta-example") == {beta}
+
+    replies[SRC_REGISTRY_URL] = str(replies[SRC_REGISTRY_URL]).replace(
+        "https://alpha.example/cavern", "https://beta.example/cavern"
+    )
+    assert sent(discover) == {alpha, beta}
 
 
 @pytest.mark.parametrize("name", [None, "Broken"])

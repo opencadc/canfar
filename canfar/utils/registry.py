@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any, TypeVar
 
 from pydantic import BaseModel, ConfigDict
 
@@ -22,6 +22,8 @@ if TYPE_CHECKING:
     from canfar.models.config import Configuration
 
 log = logging.getLogger(__name__)
+
+C = TypeVar("C", bound=HTTPClient)
 
 
 class RegistryEvidenceError(RuntimeError):
@@ -175,16 +177,37 @@ async def discover_storage(
     return select_storage(endpoints[0], storage_resources, strict=True)
 
 
+def connect(kind: type[C], *, url: Any, **access: Any) -> C:
+    """Create a client for an address that a registry or a Server names.
+
+    ``CANFAR_TOKEN`` and ``CANFAR_CERTIFICATE`` belong to the Server at ``CANFAR_URL``.
+    A client for any other address ignores them.
+    """
+    access = {"token": None, "certificate": None, **access}
+    client = kind(url=url, **access)
+    if client.uses_runtime_credentials or _origin(client) != _origin(kind(**access)):
+        return client
+    return kind.build(url=url, **access)
+
+
+def _origin(client: HTTPClient) -> tuple[str, str | None, int | None] | None:
+    """Return the scheme, the host and the port of ``url``."""
+    url = client.url
+    return None if url is None else (url.scheme, url.host, url.port)
+
+
 async def worker_credential(
-    config: Configuration, idp: str, url: str
+    config: Configuration, idp: str
 ) -> RuntimeCredential | None:
-    """Return the credential that the requests to all Servers share.
+    """Return the saved credential, for all Servers that are not at ``CANFAR_URL``.
 
     It is empty when there is no saved credential. The result is ``None`` when the
     credential does not work.
     """
-    client = HTTPClient.build(config=config, authentication_idp=idp, url=url)
-    if not client.uses_runtime_credentials and client.authentication_record is None:
+    client = HTTPClient(
+        config=config, authentication_idp=idp, token=None, certificate=None
+    )
+    if client.authentication_record is None:
         return RuntimeCredential()
     try:
         return await runtime_credential(client)

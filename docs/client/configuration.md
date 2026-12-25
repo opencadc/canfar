@@ -24,15 +24,15 @@ case, as in `Session(timeout=120)`. An empty variable counts as not set.
 | `CANFAR_RAISE_HTTP_ERRORS` | `true` | Treat a reply with the HTTP status 4xx or 5xx as an error. With `false`, a launch reports the text of such a reply as a Session ID. |
 | `CANFAR_ERRORS` | `ignore` | What `Session` and `AsyncSession` do with a failed request. `ignore` logs it and returns the other results. `raise` raises `SessionRequestError` after the last request. The `canfar` commands always use `ignore`. |
 
-Of these variables, `canfar data` uses only `CANFAR_TOKEN` and `CANFAR_CERTIFICATE`, for each storage. An invalid
-`CANFAR_TIMEOUT`, `CANFAR_CONCURRENCY` or `CANFAR_RAISE_HTTP_ERRORS` stops it with `Credential cannot be used.`
+Of these variables, `canfar data` uses only `CANFAR_TOKEN` and `CANFAR_CERTIFICATE`, for each storage and without
+`CANFAR_URL`. An invalid `CANFAR_TIMEOUT`, `CANFAR_CONCURRENCY` or `CANFAR_RAISE_HTTP_ERRORS` stops it with
+`Credential cannot be used.`
 
 To use a token instead of a saved login, see [Give a program a token](../cli/authentication-contexts.md#token).
 
-!!! danger "Unset both credential variables before you log in to another IDP"
-
-    `canfar login`, `canfar auth use`, `canfar server use` and `canfar server ls` send `CANFAR_TOKEN` or
-    `CANFAR_CERTIFICATE` to every Server that they ask.
+When you log in, or list or select Servers, the client sends the token or the certificate only to addresses with
+the scheme, host and port of `CANFAR_URL`. Every other address gets your saved login. Up to v1.6.0,
+[every Server gets the variables](updates.md#after-v160).
 
 These variables have no argument in Python:
 
@@ -48,7 +48,7 @@ Every key of the [configuration file](#file) except `registries` and `version` h
 the path of the key in capitals, with `__` between the parts. `CANFAR_ACTIVE__SERVER`, for example, selects a Server
 for one command. It must name a saved Server, and it works only when the configuration file exists.
 
-An invalid value, such as a timeout above 300, stops the command with exit code 1 and one line for each problem.
+An invalid value, such as a timeout above 300, stops the command with exit code 1 and names the setting.
 For a variable that replaces a key, the message can be `CANFAR config error:`. Correct the variable, and keep the
 file. Up to v1.6.0, each invalid value gives a Python traceback.
 
@@ -71,6 +71,7 @@ configuration file, the default.
 - **Client settings**, such as the timeout, have no key in the file. Set them with a variable or an argument.
 - **Credentials.** A token always wins over a certificate, so `CANFAR_TOKEN` wins even over a `certificate` argument.
   Both win over every saved login. Next comes the login of `CANFAR_AUTHENTICATION_IDP`, and last the active login.
+  When you log in or select a Server, the variables count [only for `CANFAR_URL`](#variables).
 - **Registry credentials** are the exception. A credential that `canfar registry login` saved for the host of the
   image wins over the two variables.
 

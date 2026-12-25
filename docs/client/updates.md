@@ -60,7 +60,7 @@ Two Python clients changed:
 
 The other changes protect your logins and make errors shorter:
 
-- An invalid launch option or `CANFAR_*` variable gives one line for each problem. Up to v1.6.0 the client prints
+- An invalid launch option or `CANFAR_*` variable gives a short error. Up to v1.6.0 the client prints
   a long traceback, which can show the value of `CANFAR_TOKEN`.
 - In Python, an error about a client setting, such as a `token` without a `url`, no longer shows the values that
   you passed.
@@ -71,6 +71,9 @@ The other changes protect your logins and make errors shorter:
 - Programs that run at the same time can share one OpenID Connect (OIDC) login. A token refresh saves only the
   tokens, so it no longer undoes settings, a login or a logout that another program saved. Each program uses the token
   that another one refreshed.
+- `canfar login`, `canfar auth use`, `canfar server use` and `canfar server ls` send `CANFAR_TOKEN` and
+  `CANFAR_CERTIFICATE` only to [the address in `CANFAR_URL`](configuration.md#variables). Up to v1.6.0 they send them
+  to every Server that they ask, so unset both variables before you log in to another Identity Provider.
 - An error about the configuration file never shows a registry secret or a client secret.
 - The client reads the expiry from the certificate file. Up to v1.6.0 it reports a renewed certificate as expired
   until you run `canfar login cadc`.

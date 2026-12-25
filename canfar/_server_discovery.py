@@ -19,6 +19,7 @@ from canfar.errors import ErrorCode
 from canfar.exceptions.context import AuthContextError, AuthExpiredError
 from canfar.hooks.httpx.auth import AuthenticationError as HTTPAuthenticationError
 from canfar.idp import get_idp
+from canfar.models.auth import RuntimeCredential
 from canfar.models.config import Configuration
 from canfar.models.http import Server, ServerResources, VOSpaceService
 from canfar.models.registry import ProbeStatus, ServerProbe
@@ -138,7 +139,7 @@ async def _discover_for_idp(
         for resource in evidence.resources
         if resource.uri.endswith(f"/{evidence.leaf}")
     ]
-    credential = await registry.worker_credential(config, idp, platforms[0].url)
+    saved = await registry.worker_credential(config, idp)
     # A new client assigns to its configuration. The threads must not change yours.
     shared = config.model_copy()
 
@@ -147,6 +148,11 @@ async def _discover_for_idp(
         if endpoint.status != 200:
             report(_failed_probe(endpoint))
             return None
+        client = registry.connect(
+            HTTPClient, url=endpoint.url, config=shared, authentication_idp=idp
+        )
+        # Each request checks its own address, because the storage can be elsewhere.
+        credential = RuntimeCredential() if client.uses_runtime_credentials else saved
         if credential is None:
             detail = "No usable credentials to inspect session capabilities."
             report(_probe(endpoint, "error", detail))
@@ -417,7 +423,9 @@ def _enrich_storage(
 
 def _fetch_capabilities(url: AnyHttpUrl, **access: Any) -> str:
     """Fetch the capabilities document of one service."""
-    with HTTPClient.build(url=url, raise_http_errors=False, **access) as client:
+    with registry.connect(
+        HTTPClient, url=url, raise_http_errors=False, **access
+    ) as client:
         http = client.client
         http.headers["Accept"] = "application/xml"
         http.headers.pop("Content-Type", None)
@@ -453,7 +461,9 @@ def _fetch_resources(server: Server, **access: Any) -> Server:
     """
     try:
         url = AnyHttpUrl(f"{server.url}/{server.version}")
-        with Context.build(url=url, raise_http_errors=False, **access) as context:
+        with registry.connect(
+            Context, url=url, raise_http_errors=False, **access
+        ) as context:
             resources = ServerResources.from_context(context.resources())
     except (*_REQUEST_ERRORS, ValueError, TypeError) as exc:
         log.debug("Keeping known resources for %s: %s", server.url, exc)
@@ -494,7 +504,8 @@ def discover(
             Servers did.
         KeyError: ``idp`` is not a known Identity Provider.
         pydantic.ValidationError: A ``CANFAR_*`` variable has an invalid value.
-        FileNotFoundError: ``CANFAR_CERTIFICATE`` names a file that does not exist.
+        FileNotFoundError: ``CANFAR_CERTIFICATE`` names a file that does not exist, and
+            one of the Servers is at ``CANFAR_URL``.
 
     Examples:
         >>> from canfar import server

@@ -50,7 +50,9 @@ def _lines(text: str) -> list[str]:
 
 
 @pytest.mark.parametrize("complete", [True, False], ids=["complete-uri", "plain-uri"])
-def test_srcnet_login_asks_presents_and_saves(serve, browser, complete):
+def test_srcnet_login_asks_presents_and_saves(serve, browser, monkeypatch, complete):
+    monkeypatch.setenv("CANFAR_TOKEN", "cadc-token")
+    monkeypatch.setenv("CANFAR_URL", "https://ws-uv.canfar.net/skaha/v1")
     challenge = (
         CHALLENGE if complete else {**CHALLENGE, "verification_uri_complete": None}
     )
@@ -89,6 +91,12 @@ def test_srcnet_login_asks_presents_and_saves(serve, browser, complete):
         assert expected in result.stdout
     assert "Please select one of the available options" in result.stdout
     assert {item.extensions["timeout"]["read"] for item in requests} == {17}
+    sent = {
+        item.headers.get("Authorization")
+        for item in requests
+        if item.url.host in {"alpha.example", "beta.example"}
+    }
+    assert sent == {None, "Bearer access-token"}
 
     saved = Configuration()
     assert (saved.active.authentication, saved.active.server) == (
