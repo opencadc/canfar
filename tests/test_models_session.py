@@ -76,8 +76,10 @@ def test_create_request_options_depend_on_the_kind(kind):
             CreateRequest(**request, replicas=2)
     ignored = f"cmd, args, cores and ram ignored for {kind} sessions"
     for limit in ("cores", "ram"):
-        with pytest.warns(UserWarning, match=ignored) if single else nullcontext():
+        warns = pytest.warns(UserWarning, match=ignored)
+        with warns if single else nullcontext([]) as warned:
             CreateRequest(**request, **{limit: 8})
+        assert len(warned) == single
 
 
 @pytest.mark.parametrize(
@@ -109,7 +111,7 @@ def test_images_get_a_registry_and_a_tag(image, normalized, host):
 
 def test_images_need_two_or_three_parts():
     """An image is ``PROJECT/IMAGE`` or ``HOST/PROJECT/IMAGE``."""
-    for image in ("terminal", "a/b/c/d"):
+    for image in ("terminal", "a/b/c/d", "/", "/img", "repo/", "a//b"):
         with pytest.raises(ValidationError, match="invalid image container reference"):
             CreateRequest(**{**HEADLESS, "image": image})
 
@@ -140,6 +142,13 @@ def test_assignments_are_validated():
     unknown_host = CreateRequest(**{**HEADLESS, "image": "skaha/proj/a"})
     with pytest.raises(ValidationError, match="HOST/PROJECT/IMAGE"):
         unknown_host.private = True
+    several = CreateRequest(**{**HEADLESS, "kind": "notebook"}, replicas=2)
+    with pytest.raises(ValidationError, match="replicas invalid for desktop"):
+        several.kind = "desktop"
+    desktop = CreateRequest(**{**HEADLESS, "kind": "desktop"})
+    with pytest.warns(UserWarning, match="ignored for desktop") as warned:
+        desktop.cores = 8
+    assert len(warned) == 1
 
 
 def test_fetch_request_accepts_either_name():

@@ -11,7 +11,6 @@ from pydantic import (
     BaseModel,
     ConfigDict,
     Field,
-    ValidationInfo,
     field_validator,
     model_validator,
 )
@@ -94,41 +93,23 @@ class CreateRequest(BaseModel):
     model_config = ConfigDict(validate_assignment=True, populate_by_name=True)
 
     @model_validator(mode="after")
-    def _validate_headless(self) -> Self:
-        """Reject ``cmd``, ``args`` and ``env`` unless the kind is ``headless``."""
+    def _check_options(self) -> Self:
+        """Check the options that depend on ``kind``, and complete the image name."""
         if (self.cmd or self.args or self.env) and self.kind != "headless":
             msg = "cmd, args, env only allowed for headless sessions."
             raise ValueError(msg)
-        return self
-
-    @field_validator("kind", mode="after")
-    @classmethod
-    def _validate_kind(cls, value: Kind, context: ValidationInfo) -> Kind:
-        """Warn about options that ``firefly`` and ``desktop`` ignore."""
-        ignored = ("cmd", "args", "cores", "ram")
-        if value in {"firefly", "desktop"} and any(map(context.data.get, ignored)):
+        single = self.kind in {"firefly", "desktop"}
+        if single and self.replicas > 1:
+            msg = f"multiple replicas invalid for {self.kind} sessions."
+            raise ValueError(msg)
+        image = _normalize_image(self.image, private=self.private)
+        if image != self.image:
+            self.image = image  # This assignment runs all checks again.
+        elif single and (self.cores or self.ram):
             warnings.warn(
-                f"cmd, args, cores and ram ignored for {value} sessions.",
+                f"cmd, args, cores and ram ignored for {self.kind} sessions.",
                 stacklevel=2,
             )
-
-        return value
-
-    @field_validator("replicas")
-    @classmethod
-    def _validate_replicas(cls, value: int, context: ValidationInfo) -> int:
-        """Reject several replicas of a ``firefly`` or ``desktop`` Session."""
-        kind: str = context.data.get("kind", "")
-        if kind in {"firefly", "desktop"} and value > 1:
-            msg = f"multiple replicas invalid for {kind} sessions."
-            raise ValueError(msg)
-        return value
-
-    @model_validator(mode="after")
-    def _normalize_image_reference(self) -> Self:
-        normalized = _normalize_image(self.image, private=self.private)
-        if normalized != self.image:
-            self.image = normalized
         return self
 
     @property
@@ -150,7 +131,7 @@ def _normalize_image(value: str, *, private: bool) -> str:
     msg = "invalid image container reference: "
     msg += "must follow the format [registry/]repository/image[:tag]"
     splits = value.split("/")
-    if len(splits) < 2 or len(splits) > 3:
+    if len(splits) not in {2, 3} or not all(splits):
         raise ValueError(msg)
     if private:
         if not _names_host(splits[0]):
@@ -231,7 +212,7 @@ class FetchResponse(BaseModel):
         None, description="ID of the program, if it runs inside a desktop."
     )
     image: str | None = Field(None, description="Container Image that it runs.")
-    type: Kind = Field("headless", description="Kind of Session.")
+    type: Kind = Field("headless", description="Kind. An unknown one is `headless`.")
     status: str = Field(
         "Unknown", description="State of the Session. `Unknown` when it is missing."
     )
