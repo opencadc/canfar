@@ -20,9 +20,10 @@ def open_sessions(session_ids: SessionIds) -> None:
 
     for info in sessions:
         session_id, url = info.get("id"), connection_url(info)
-        if url:
-            webbrowser.open_new_tab(url)
+        if url and webbrowser.open_new_tab(url):
             typer.echo(f"Opening session {session_id} in a new tab.")
+        elif url:
+            typer.echo(f"No web browser found. Open {url} yourself.", err=True)
         elif info.get("connectURL"):
             typer.echo(
                 f"Session {session_id} is not ready to connect "

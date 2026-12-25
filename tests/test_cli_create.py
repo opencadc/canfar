@@ -70,7 +70,7 @@ def test_create_machine_output_lists_the_created_ids(serve, flags, load):
     replies = {"batch-1": "id-1", "batch-2": 500}
     requests = serve({f"{API}/session": lambda r: replies[r.url.params["name"]]})
     launch = (*LAUNCH, "-n", "batch", "-r", "2", *flags)
-    command = ("--", "echo", "-o", "yaml", "--output", "json")
+    command = ("--", "echo", "-o", "yaml", "--output", "json", "[/arc] a[all]")
 
     quiet, debug = run(*launch), run(*launch, "--debug", *command)
 
@@ -79,7 +79,10 @@ def test_create_machine_output_lists_the_created_ids(serve, flags, load):
     assert "Debug: Parsed parameters:\n  Kind: headless\n" in debug.stderr
     assert "\n  Image: skaha/worker:v1\n" in debug.stderr
     sent = requests[-1].url.params
-    assert (sent["cmd"], sent["args"]) == ("echo", "-o yaml --output json")
+    assert (sent["cmd"], sent["args"]) == (
+        *("echo", "-o yaml --output json [/arc] a[all]"),
+    )
+    assert f"\n  Arguments: {sent['args']}\n" in debug.stderr
 
 
 def test_create_explains_when_nothing_was_created(serve):

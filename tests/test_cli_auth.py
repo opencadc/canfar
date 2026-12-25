@@ -184,6 +184,7 @@ def test_auth_purge_keeps_console_settings():
     ("arguments", "message"),
     [
         ("auth use nope", "Unknown IDP: nope"),
+        ("auth use [/x]", "Unknown IDP: [/x]"),
         ("auth use srcnet", "No servers discovered for IDP 'srcnet'."),
         ("auth rm nope", "Unknown IDP: nope"),
         ("auth purge", "Authentication purge requires --force."),
@@ -191,7 +192,7 @@ def test_auth_purge_keeps_console_settings():
             "server use nope",
             (
                 "Server 'nope' not found for IDP 'cadc'. "
-                "Use a server URI or run discovery with `canfar server ls`."
+                "Run `canfar server ls` to see the names and URIs of saved Servers."
             ),
         ),
     ],

@@ -204,7 +204,7 @@ def auth_purge_command(
         ),
     ] = False,
 ) -> None:
-    """Delete all Authentication Records and their Servers."""
+    """Delete all Authentication Records and Servers, and return to the defaults."""
     emit_cli_active_server_banner()
     if not force:
         output.abort("Authentication purge requires --force.")

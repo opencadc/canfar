@@ -120,9 +120,13 @@ def fail(
 
 
 def abort(error: object, hint: str | None = None) -> NoReturn:
-    """Print an error that has no JSON or YAML form, then exit."""
+    """Print an error that has no JSON or YAML form, then exit.
+
+    ``hint`` can hold Rich markup.
+    """
     console = get_console(stderr=True)
-    console.print(f"[bold red]{error}[/bold red]")
+    text = escape(str(error) or type(error).__name__)
+    console.print(f"[bold red]{text}[/bold red]")
     if hint:
         console.print(hint)
     raise SystemExit(1)

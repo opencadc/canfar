@@ -109,6 +109,7 @@ def activate(
         canfar.server.ServerFetchError: The Server did not answer as expected. The
             selection stays as it was.
         KeyError: ``idp`` is not a known Identity Provider.
+        pydantic.ValidationError: There is no Authentication Record for ``idp``.
 
     Examples:
         >>> from canfar import server
@@ -148,7 +149,7 @@ def activate(
         msg = f"Server '{selector}' not found for IDP '{idp}'."
         raise ServerSelectorError(
             msg,
-            hint="Use a server URI or run discovery with `canfar server ls`.",
+            hint="Run `canfar server ls` to see the names and URIs of saved Servers.",
         )
 
     validated = _validate_server(

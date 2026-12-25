@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import platform
 import sys
 from importlib import metadata
@@ -77,10 +78,6 @@ def _get_installation_info() -> str:
         dist = metadata.distribution("canfar")
     except metadata.PackageNotFoundError:
         return "development (not installed)"
-    if not dist.files:
-        return "unknown"
-    development = any(
-        str(file).endswith(".egg-link") or "site-packages" not in str(file)
-        for file in dist.files
-    )
-    return "development/editable" if development else "pip/wheel"
+    origin = json.loads(dist.read_text("direct_url.json") or "{}")
+    editable = origin.get("dir_info", {}).get("editable")
+    return "development/editable" if editable else "pip/wheel"

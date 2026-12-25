@@ -5,9 +5,10 @@ from __future__ import annotations
 import json
 import logging
 import sys
+from itertools import product
 from pathlib import Path
 from typing import get_args
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 import pytest
 import yaml
@@ -76,7 +77,7 @@ def test_usage_of_commands_with_trailing_arguments(monkeypatch):
     usage = "Usage: canfar create [OPTIONS] KIND IMAGE [-- CMD [ARGS]...]"
     assert create.startswith(usage)
     assert f"kind <{'|'.join(get_args(Pruneable))}>" in create
-    usage = "Usage: canfar prune [OPTIONS] PREFIX KIND STATUS COMMAND [ARGS]..."
+    usage = "Usage: canfar prune [OPTIONS] PREFIX [KIND] [STATUS]"
     assert prune.startswith(usage)
     assert "The default is Pending and Running." in plain(run("ps", "--help").stdout)
 
@@ -97,6 +98,13 @@ def test_version_can_describe_the_installation():
     assert debug.exit_code == 0
     assert short.stdout == f"@canfar\nCANFAR Python Client {__version__}\n"
     assert "CANFAR Python Client Debug Information" in full
+    assert "Source development/editable" in full
+    wheel = Mock(read_text=Mock(return_value=None), version="1.0")
+    with patch("importlib.metadata.distribution", return_value=wheel):
+        assert "Source pip/wheel" in plain(run("version", "--debug").stdout)
+    unknown = run("nope")
+    assert (unknown.exit_code, unknown.stdout) == (2, "")
+    assert "No such command 'nope'." in plain(unknown.stderr)
     assert f"Client Version {__version__}" in full
     for label in (
         *("Python Version", "Python Executable", "Python Impl", "Operating System"),
@@ -365,10 +373,16 @@ def test_a_missing_server_takes_one_line(entry, config_path, command):
 
 
 @pytest.mark.usefixtures("api")
-@pytest.mark.parametrize("command", ["ps", "info abc", "open abc"])
-def test_a_web_page_instead_of_data_takes_one_line(entry, serve, command):
-    """A proxy or a broken server can answer with a page."""
-    serve(lambda _: "<html>Service moved</html>")
+@pytest.mark.parametrize(
+    ("command", "reply"),
+    [
+        *product(["ps", "info abc", "open abc"], ["<html>Service moved</html>"]),
+        *product(["stats", "prune x", "image ls"], ["<html>Service moved</html>", 503]),
+    ],
+)
+def test_a_reply_without_data_takes_one_line(entry, serve, command, reply):
+    """A proxy or a broken server can answer with a page or an error."""
+    serve(lambda _: reply)
 
     assert entry(command)[1] == (
         "Request to the Science Platform failed.\n"
@@ -452,7 +466,49 @@ def test_unreadable_config_is_explained(entry, config_path):
         assert f"rm {config_path}" in failure["hint"]
 
 
-def test_config_errors_hide_credential_values(entry, config_path):
+@pytest.mark.parametrize("command", ["ps", "config show", "config get console.width"])
+def test_a_bad_variable_is_not_blamed_on_the_file(
+    entry, config_path, monkeypatch, command
+):
+    """The first advice is to correct the variable, because the file is fine."""
+    monkeypatch.setenv("CANFAR_CONSOLE__WIDTH", "wide")
+    assert entry(command)[1] == (
+        "console: width: Input should be a valid integer, "
+        "unable to parse string as an integer\n"
+        "Check the CANFAR_* environment variables and retry.\n"
+    )
+
+    config_path.write_text("version: 3\n")
+    failure = json.loads(entry(f"{command} -o json")[1])
+    assert failure["code"] == "config.invalid"
+    assert failure["hint"].startswith("If a CANFAR_* variable sets this value, correct")
+
+    monkeypatch.setenv("CANFAR_CONSOLE", "{wide")
+    failure = json.loads(entry(f"{command} -o json")[1])
+    assert 'error parsing value for field "console"' in failure["message"]
+    assert "CANFAR_* variable" in failure["hint"]
+
+
+def test_a_file_that_nobody_may_read_or_write_is_explained(entry, config_path):
+    """An error of the file system names the file, without a traceback."""
+    config_path.write_text("version: 3\n")
+    config_path.chmod(0)
+
+    assert str(config_path) in entry("config show")[1]
+    out, machine = entry("ps -o json")
+    assert (out, json.loads(machine)["code"]) == ("", "config.invalid")
+
+
+@pytest.mark.usefixtures("api")
+def test_prune_explains_an_invalid_regular_expression(entry, serve):
+    """The command sends nothing."""
+    requests = serve({})
+
+    assert entry("prune [")[1].startswith("Invalid regex pattern '[': unterminated")
+    assert requests == []
+
+
+def test_config_errors_hide_credential_values(entry, config_path, monkeypatch):
     """The error names the field of a bad secret, never its value."""
     config_path.write_text(
         "version: 3\nregistries:\n  images.canfar.net:\n"
@@ -464,3 +520,13 @@ def test_config_errors_hide_credential_values(entry, config_path):
     assert field.endswith(".secret")
     assert "hidden" in value
     assert "hunter2" not in value
+
+    config_path.write_text(
+        "version: 3\nactive: {authentication: cadc, server: canfar}\n"
+        "registries: {images.canfar.net: {username: me, secret: hunter2}}\n"
+    )
+    monkeypatch.setenv("CANFAR_ACTIVE__SERVER", "typo")
+    for command in ("version", "config show -o json", "ps -o yaml"):
+        error = entry(command)[1]
+        assert "Active server 'typo' not found" in error
+        assert "hunter2" not in error

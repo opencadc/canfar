@@ -316,23 +316,26 @@ def creation(
         _require_registry_credential(request, mode)
 
     if dry or debug:
-        (get_console() if dry else get_console(stderr=True)).print(
-            "[dim]Debug: Parsed parameters:[/dim]\n"
-            f"[dim]  Kind: {kind}[/dim]\n"
-            f"[dim]  Image: {image}[/dim]\n"
-            f"[dim]  Resolved image: {request.image}[/dim]\n"
-            f"[dim]  Private: {private}[/dim]\n"
-            f"[dim]  Name: {name}[/dim]\n"
-            f"[dim]  CPUs: {cpu}[/dim]\n"
-            f"[dim]  Memory: {memory}GB[/dim]\n"
-            f"[dim]  GPU: {gpu}[/dim]\n"
-            f"[dim]  Env: {environment}[/dim]\n"
-            f"[dim]  Replicas: {replicas}[/dim]\n"
-            f"[dim]  Command: {cmd}[/dim]\n"
-            f"[dim]  Arguments: {args}[/dim]"
-            + ("\n[yellow]Dry run complete.[/yellow]" if dry else "")
+        get_console(stderr=not dry).print(
+            "Debug: Parsed parameters:\n"
+            f"  Kind: {kind}\n"
+            f"  Image: {image}\n"
+            f"  Resolved image: {request.image}\n"
+            f"  Private: {private}\n"
+            f"  Name: {name}\n"
+            f"  CPUs: {cpu}\n"
+            f"  Memory: {memory}GB\n"
+            f"  GPU: {gpu}\n"
+            f"  Env: {environment}\n"
+            f"  Replicas: {replicas}\n"
+            f"  Command: {cmd}\n"
+            f"  Arguments: {args}",
+            style="dim",
+            markup=False,
+            emoji=False,
         )
     if dry:
+        get_console().print("[yellow]Dry run complete.[/yellow]")
         return
 
     try:

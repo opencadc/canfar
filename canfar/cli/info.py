@@ -1,6 +1,6 @@
 """CLI command to get information for canfar sessions."""
 
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import humanize
@@ -37,8 +37,9 @@ def _format(field: str, value: Any) -> str:
     if field == "startTime" and isinstance(value, datetime):
         return humanize.naturaltime(value)
     if field == "expiryTime" and isinstance(value, datetime):
-        now = datetime.now(UTC)
-        return humanize.precisedelta(value - now, minimum_unit="hours")
+        left = value - datetime.now(UTC)
+        text = humanize.precisedelta(left, minimum_unit="hours")
+        return f"{text} ago" if left < timedelta() else text
     return str(value)
 
 
@@ -91,7 +92,7 @@ def _display(session_info: dict[str, Any], debug: bool = False) -> None:
             "type": str(session_info.get("type", "Unknown") or "Unknown"),
             "status": str(session_info.get("status", "Unknown") or "Unknown"),
             "name": session_info.get("name") or session_id,
-            "isFixedResources": session_info.get("isFixedResources", True),
+            "isFixedResources": bool(session_info.get("isFixedResources", True)),
         }
         data = FetchResponse.model_validate(fallback)
         data.anomalies.append(

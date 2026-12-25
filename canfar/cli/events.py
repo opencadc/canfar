@@ -3,6 +3,7 @@
 import re
 
 from rich import box
+from rich.markup import escape
 from rich.table import Table
 
 from canfar.cli.machine import SessionIds, call
@@ -30,5 +31,5 @@ def get_events(session_ids: SessionIds) -> None:
         for line in text.strip().split("\n")[1:]:
             parts = re.split(r"\s{2,}", line)
             if len(parts) == 5:
-                table.add_row(*parts)
+                table.add_row(*map(escape, parts))
         get_console().print(table)

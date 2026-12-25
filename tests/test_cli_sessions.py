@@ -192,7 +192,12 @@ def test_info_shows_use_of_fixed_and_flexible_resources(serve):
         gpuRAMInUse="0",
         requestedGPUCores="<none>",
     )
-    flexible = _session("flexible", cpuCoresInUse="0.1", isFixedResources=False)
+    flexible = _session(
+        "flexible",
+        expiryTime=(now - timedelta(hours=2)).isoformat(),
+        cpuCoresInUse="0.1",
+        isFixedResources=False,
+    )
     serve({f"{API}/session/fixed": fixed, f"{API}/session/flexible": flexible})
 
     result = run("info", "fixed", "flexible", "--debug")
@@ -205,6 +210,7 @@ def test_info_shows_use_of_fixed_and_flexible_resources(serve):
         "Connect URL Unknown UID Unknown GID Unknown Groups Unknown App ID Unknown "
         "CPU Usage 25% of 2 core(s) RAM Usage 50% of 1Gi GB GPU Usage Not Requested "
     )
+    assert "Expiry Time 2 hours ago" in second
     assert second.endswith("CPU Usage 0.1 core(s) RAM Usage Unknown GPU Usage Unknown")
     assert "Session Response Warnings:" in result.stderr
     assert "- missing or invalid startTime in response\n" in result.stderr
@@ -218,6 +224,7 @@ def test_events_shows_one_table_for_each_session(serve):
             f"{API}/session/abc": (
                 "Type    Reason   Message            First-Seen  Last-Seen\n"
                 "Normal  Created  Created container  1m          2m\n"
+                "Normal  Mounted  volumes=[arc] [/arc/home]  1m  2m\n"
                 "an unrelated line\n"
             )
         }
@@ -227,33 +234,27 @@ def test_events_shows_one_table_for_each_session(serve):
 
     assert plain(result.stdout) == (
         "@canfar Server events for abc Type Reason Message First-Seen Last-Seen "
-        "Normal Created Created container 1m 2m"
+        "Normal Created Created container 1m 2m "
+        "Normal Mounted volumes=[arc] [/arc/home] 1m 2m"
     )
 
 
-@pytest.mark.parametrize(
-    ("text", "shown"),
-    [
-        ("[bold]progress[/bold]\nhello world", "progress\nhello world"),
-        ("[bold]progress[/bold]\nImage for [/arc/projects/foo/bar]", None),
-    ],
-    ids=["markup", "literal-casa-path"],
-)
-def test_logs_renders_markup_or_the_literal_text(serve, text, shown):
-    """A path in brackets looks like markup, but has to stay."""
+def test_logs_prints_the_text_unchanged(serve):
+    """Brackets, names of emoji, tabs and long lines stay as the program wrote them."""
+    text = "[info] x[i] :smile:\ta\n[/arc/projects/foo]\n" + "1000," * 50
     requests = serve({f"{API}/session/abc": text})
 
     result = run("logs", "abc")
 
     assert result.exit_code == 0
-    assert result.stdout == f"@canfar\n\n Logs for session abc \n\n{shown or text}\n"
+    assert result.stdout == f"@canfar\n\n Logs for session abc \n\n{text}\n"
     assert dict(requests[0].url.params) == {"view": "logs"}
 
 
 def test_open_opens_running_sessions_and_explains_the_rest(serve, monkeypatch):
-    """Only a running Session with a URL opens in the browser."""
+    """Only a running Session with a URL opens in the browser, if there is one."""
     opened = []
-    monkeypatch.setattr("webbrowser.open_new_tab", opened.append)
+    monkeypatch.setattr("webbrowser.open_new_tab", lambda url: not opened.append(url))
     url = "https://example.test/session"
     serve(
         {
@@ -271,6 +272,10 @@ def test_open_opens_running_sessions_and_explains_the_rest(serve, monkeypatch):
         "Session old is not ready to connect (status: Stopped).\n"
         "No connectURL found for session bare.\n"
     )
+    monkeypatch.setattr("webbrowser.open_new_tab", lambda _: False)
+    result = run("open", "abc")
+    assert result.stdout == "@canfar\n"
+    assert result.stderr == f"No web browser found. Open {url}/abc yourself.\n"
 
 
 def test_delete_asks_first_unless_forced(serve):
@@ -291,13 +296,13 @@ def test_delete_asks_first_unless_forced(serve):
 def test_renew_counts_successes_and_names_failures(serve, monkeypatch):
     """The summary does not depend on ``CANFAR_ERRORS``."""
     monkeypatch.setenv("CANFAR_ERRORS", "raise")
-    serve({f"{API}/session/abc": 200, f"{API}/session/def": 500})
+    serve({f"{API}/session/abc": 200, f"{API}/session/[def]": 500})
 
-    result = run("renew", "abc", "def")
+    result = run("renew", "abc", "[def]")
 
     assert result.exit_code == 0
     assert result.stdout == "@canfar\nSuccessfully renewed 1 session(s).\n"
-    assert result.stderr == "Failed to renew 1 session(s): def\n"
+    assert result.stderr == "Failed to renew 1 session(s): [def]\n"
     assert run("renew").exit_code != 0
 
 
