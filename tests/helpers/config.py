@@ -74,7 +74,7 @@ def oidc_credential(
     *,
     discovery: str | None = "https://oidc.example.com/.well-known/openid-configuration",
     identity: str = "test-client",
-    secret: str = "test-secret",  # noqa: S107
+    secret: str = "test-secret",
     secret_expires_at: int | None = None,
     access: str | None = "access-token",
     refresh: str | None = "refresh-token",

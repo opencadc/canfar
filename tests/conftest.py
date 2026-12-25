@@ -42,7 +42,7 @@ def isolate_canfar_environment(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 @pytest.fixture
-def api(config_path: Path, monkeypatch: pytest.MonkeyPatch) -> str:  # noqa: ARG001
+def api(config_path: Path, monkeypatch: pytest.MonkeyPatch) -> str:
     """Point clients at a test Science Platform, and return its API address."""
     monkeypatch.setenv("CANFAR_TOKEN", "test-token")
     monkeypatch.setenv("CANFAR_URL", f"{API}/")

@@ -50,7 +50,6 @@ REFRESHED = {
     "scope": "openid profile",
     "expires_in": 300,
 }
-# Claims an expiry in 2286; the saved expiry decides.
 FUTURE_JWT = "e30.eyJleHAiOjk5OTk5OTk5OTl9.e30"
 LEAK = "secret-provider-diagnostic"
 REQUEST = httpx2.Request("GET", PROBE)

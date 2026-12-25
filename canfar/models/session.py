@@ -104,7 +104,7 @@ class CreateRequest(BaseModel):
             raise ValueError(msg)
         image = _normalize_image(self.image, private=self.private)
         if image != self.image:
-            self.image = image  # This assignment runs all checks again.
+            self.image = image
         elif single and (self.cores or self.ram):
             warnings.warn(
                 f"cmd, args, cores and ram ignored for {self.kind} sessions.",

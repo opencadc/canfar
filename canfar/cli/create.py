@@ -20,7 +20,7 @@ from canfar.hooks.httpx.auth import AuthenticationError
 from canfar.models.config import Configuration
 from canfar.models.http import ServerResources
 from canfar.models.session import CreateRequest
-from canfar.models.types import Pruneable  # noqa: TC001 - Typer reads it at runtime
+from canfar.models.types import Pruneable
 from canfar.sessions import AsyncSession
 from canfar.utils import funny
 from canfar.utils.console import get_console
@@ -103,7 +103,6 @@ def _narrow(option: TyperOption, bounds: ResourceRange | None, maximum: int) -> 
         low, high = max(low, bounds.min), min(high, bounds.max)
         if low > high:
             low = high = 0
-    # Typer validates against parameter_info; help reads option.min/max.
     info = option.type_descriptor.parameter_info
     info.min = option.min = low
     info.max = option.max = high

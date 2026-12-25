@@ -1,4 +1,3 @@
-{# The table of a model covers its fields, so they get no entry of their own. #}
 {% if "pydantic-field" not in attribute.labels %}
   {% include "_base/attribute.html.jinja" with context %}
 {% endif %}

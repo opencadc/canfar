@@ -10,7 +10,7 @@ from importlib import import_module
 from importlib.metadata import EntryPoint, entry_points
 from itertools import pairwise
 from json import JSONDecodeError
-from pathlib import Path  # noqa: TC003 - Typer resolves callback annotations at runtime
+from pathlib import Path
 from typing import TYPE_CHECKING, Annotated, Any
 
 import typer

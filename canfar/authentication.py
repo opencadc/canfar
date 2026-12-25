@@ -160,11 +160,11 @@ async def alogin(idp: str, force: bool = False) -> bool:
 
 def _save_login(idp: str, credential: AuthenticationCredential) -> bool:
     """Discover the Servers of ``idp``, and save them with the new record."""
-    config = Configuration()  # Another program may have saved settings by now.
-    config.editor.set(f"authentication.{credential.idp}", credential)
+    latest = Configuration()
+    latest.editor.set(f"authentication.{credential.idp}", credential)
     _print_status(f"Discovering servers for '{idp}'.")
-    server_service.discover(idp, config=config, save=False)
-    config.editor.save()
+    server_service.discover(idp, config=latest, save=False)
+    latest.editor.save()
     _print_status(f"Authenticated for '{idp}'.")
     return True
 
@@ -200,7 +200,7 @@ def use(idp: str) -> None:
     server_service.activate_authentication(idp, config=config)
 
 
-def list() -> builtins.list[Authentication]:  # noqa: A001
+def list() -> builtins.list[Authentication]:
     """List your Authentication Records.
 
     Returns:

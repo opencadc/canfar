@@ -87,7 +87,6 @@ async def _resolve(
         )
         credential = await runtime_credential(client)
     except AuthRequiredError:
-        # The upstream data CLI renders exception text, without structured hints.
         reason = f"Credential cannot be used. Run 'canfar login {idp}'."
         raise AuthRequiredError(idp, reason) from None
     except (KeyError, OSError, TypeError, ValueError):
@@ -209,6 +208,5 @@ def filesystem(
     """
     if identifier == LOCAL:
         return LocalFileSystem(skip_instance_cache=True)
-    # fsspec's sync() runs on its own loop, so this works inside a running loop.
     endpoint, credential = sync(get_loop(), _resolve, identifier, token, certificate)
     return _build(endpoint, credential, asynchronous=False)

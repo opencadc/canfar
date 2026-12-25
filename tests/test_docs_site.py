@@ -31,7 +31,6 @@ def _targets(entries: list[dict[str, Any]]) -> Iterator[str]:
 
 
 FILES = [path.relative_to(ROOT / "docs") for path in (ROOT / "docs").rglob("*.md")]
-# Published release notes link to this page, which shows client/get-started.md.
 SECOND_ADDRESS = "client/home.md"
 PAGES = [
     page
@@ -47,7 +46,6 @@ AGENTS = {"Claude Code", "Codex", "Cursor", "GitHub Copilot"}
 
 
 def test_navigation_names_every_page_once() -> None:
-    # The ALMA page links to its guides, which the sidebar leaves out.
     guides = "platform/community/alma/*/*"
     expected = [page for page in PAGES if not fnmatch(page, guides)]
     assert Counter(_targets(PROJECT["nav"])) == Counter(expected)

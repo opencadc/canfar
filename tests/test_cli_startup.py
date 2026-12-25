@@ -36,7 +36,7 @@ def _loaded_after(code: str) -> dict[str, list[str]]:
         " {'canfar.cli.main', 'canfar.cli.output'})"
         "}), file=sys.stderr)"
     )
-    result = subprocess.run(  # noqa: S603
+    result = subprocess.run(
         [sys.executable, "-c", probe],
         capture_output=True,
         check=True,
@@ -82,6 +82,12 @@ def test_a_command_loads_only_its_own_module(command: str) -> None:
     assert loaded["commands"] == [f"canfar.cli.{command}"]
     if command == "feedback":
         assert loaded["deferred"] == []
+
+
+def test_local_commands_do_not_load_the_http_stack() -> None:
+    """``config`` and ``registry`` send no request."""
+    loaded = _loaded_after("import canfar.cli.config, canfar.cli.registry")
+    assert loaded["deferred"] == []
 
 
 def test_every_root_command_loads_as_root_help_lists_it() -> None:

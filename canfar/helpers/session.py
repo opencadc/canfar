@@ -20,9 +20,9 @@ if TYPE_CHECKING:
 log = logging.getLogger("canfar.sessions")
 
 _Errors = Literal["ignore", "raise"]
-_Key = str | int  # A Session ID, or a 1-based replica number.
-_Request = tuple[_Key, dict[str, Any]]  # The arguments for one httpx2 request.
-_Reply = tuple[_Key, Any]  # The parsed reply, or the HTTP error raised instead.
+_SessionOrReplica = str | int
+_Request = tuple[_SessionOrReplica, dict[str, Any]]
+_Reply = tuple[_SessionOrReplica, Any]
 
 
 def _requests(
@@ -47,10 +47,10 @@ def _launches(config: Configuration, request: CreateRequest) -> list[_Request]:
 
 def _collect(
     failure: str, replies: Iterable[_Reply]
-) -> tuple[list[_Reply], dict[_Key, HTTPError]]:
+) -> tuple[list[_Reply], dict[_SessionOrReplica, HTTPError]]:
     """Split the replies into results and HTTP errors, and log every error."""
     results: list[_Reply] = []
-    failures: dict[_Key, HTTPError] = {}
+    failures: dict[_SessionOrReplica, HTTPError] = {}
     for key, reply in replies:
         if isinstance(reply, HTTPError):
             failures[key] = reply
@@ -61,7 +61,10 @@ def _collect(
 
 
 def _finish(
-    operation: str, errors: _Errors, results: Any, failures: dict[_Key, HTTPError]
+    operation: str,
+    errors: _Errors,
+    results: Any,
+    failures: dict[_SessionOrReplica, HTTPError],
 ) -> Any:
     """Return ``results``, or raise the failures when the policy is ``raise``."""
     log.debug("Session %s results: %s", operation, results)
@@ -117,8 +120,8 @@ def _confirm(
     operation: str, replies: Iterable[_Reply], errors: _Errors
 ) -> dict[str, bool]:
     """Return for each Session ID whether its request succeeded."""
-    results: dict[_Key, bool] = {}
-    failures: dict[_Key, HTTPError] = {}
+    results: dict[_SessionOrReplica, bool] = {}
+    failures: dict[_SessionOrReplica, HTTPError] = {}
     for key, reply in replies:
         if isinstance(reply, HTTPError):
             message = "Failed to %s session %s: %s"

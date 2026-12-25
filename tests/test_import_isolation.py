@@ -67,7 +67,7 @@ def _homes(directory: Path, home: str | None = None) -> list[tuple[str, str]]:
     if home is not None:
         environment["CANFAR_TEST_HOME"] = home
     options = ("-p", "tests.conftest", "-n2", "--no-cov", "-q")
-    result = subprocess.run(  # noqa: S603
+    result = subprocess.run(
         [sys.executable, "-m", "pytest", str(probes), *options],
         capture_output=True,
         check=False,
@@ -92,7 +92,7 @@ def test_imports_ignore_saved_configuration_and_global_state(tmp_path, content):
     (tmp_path / ".canfar").mkdir()
     (tmp_path / ".canfar/config.yaml").write_text(content)
 
-    result = subprocess.run(  # noqa: S603
+    result = subprocess.run(
         [sys.executable, "-c", _IMPORTS, str(tmp_path)],
         capture_output=True,
         check=False,
@@ -110,7 +110,7 @@ def test_config_package_does_not_need_the_configuration_model():
     )
 
     script = "import canfar.config, canfar.models.config"
-    subprocess.run([sys.executable, "-c", script], check=True)  # noqa: S603
+    subprocess.run([sys.executable, "-c", script], check=True)
 
 
 def test_release_please_can_update_the_version():

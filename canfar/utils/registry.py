@@ -13,9 +13,7 @@ from canfar.exceptions.auth import AuthenticationError
 from canfar.exceptions.context import AuthContextError, AuthExpiredError
 from canfar.idp import get_idp, registry_sources
 from canfar.models.auth import RuntimeCredential
-from canfar.models.registry import (
-    Server as RegistryResource,  # noqa: TC001 - Pydantic resolves field annotations at runtime
-)
+from canfar.models.registry import Server as RegistryResource
 from canfar.utils import discover
 
 if TYPE_CHECKING:

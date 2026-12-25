@@ -22,7 +22,6 @@ from tests.helpers.config import oidc_credential
 
 pytestmark = pytest.mark.usefixtures("config_path")
 
-# Read before any test starts, because ``config_path`` replaces it.
 DEFAULT_CERTIFICATE = default_authentication["cadc"].path
 
 SAVED = """\

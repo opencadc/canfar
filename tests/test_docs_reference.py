@@ -72,7 +72,6 @@ def test_cli_page_has_every_option(name: str) -> None:
         row = next(row for first, row in rows.items() if first in each.opts)
         if getattr(each, "max", None) is not None:
             assert f"{each.min} to {each.max}" in row
-        # The default name of a Session is a new random name each time.
         if each.default not in {None, False, "", ()} and each.name != "name":
             assert f"`{each.default}`" in row
 

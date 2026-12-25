@@ -45,7 +45,6 @@ def _refresh(
         log.debug("Skipping auth refresh without a saved OIDC record.")
         return None, None
     if not credential.access_usable:
-        # Another program may have refreshed this login and got a new refresh token.
         saved = Configuration().authentication.get(credential.idp)
         if isinstance(saved, OIDCCredential) and saved.client == credential.client:
             client.config.editor.set(f"authentication.{saved.idp}", saved)

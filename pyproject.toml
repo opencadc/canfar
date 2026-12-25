@@ -70,14 +70,11 @@ dev = [
 docs = [
     "zensical>=0.1.7",
     "mkdocstrings[python]>=1.0.6",
-    # docs/templates builds on the templates of 1.3; 1.4 draws fields itself.
     "griffe-pydantic>=1.3.2,<1.4",
     "mike",
 ]
 
 [tool.uv.sources]
-# mike on PyPI builds with MkDocs. This fork by the author of Zensical builds with
-# Zensical, until Zensical publishes versions itself.
 mike = { url = "https://github.com/squidfunk/mike/releases/download/2.2.0+zensical-0.1.2/mike-2.2.0+zensical.0.1.2-py3-none-any.whl" }
 
 [project.urls]
@@ -92,93 +89,106 @@ canfar = "canfar.cli.main:main"
 
 [tool.ruff.lint]
 select = [
-    "E",    # pycodestyle errors
-    "W",    # pycodestyle warnings
-    "F",    # pyflakes
-    "I",    # isort
-    "N",    # pep8-naming
-    "D",    # pydocstyle
-    "UP",   # pyupgrade
-    "YTT",  # flake8-2020
-    "ANN",  # flake8-annotations
-    "ASYNC", # flake8-async
-    "S",    # flake8-bandit
-    "BLE",  # flake8-blind-except
-    "FBT",  # flake8-boolean-trap
-    "B",    # flake8-bugbear
-    "A",    # flake8-builtins
-    "COM",  # flake8-commas
-    "C4",   # flake8-comprehensions
-    "DTZ",  # flake8-datetimez
-    "T10",  # flake8-debugger
-    "EM",   # flake8-errmsg
-    "EXE",  # flake8-executable
-    "FA",   # flake8-future-annotations
-    "ISC",  # flake8-implicit-str-concat
-    "ICN",  # flake8-import-conventions
-    "G",    # flake8-logging-format
-    "INP",  # flake8-no-pep420
-    "PIE",  # flake8-pie
-    "T20",  # flake8-print
-    "PYI",  # flake8-pyi
-    "PT",   # flake8-pytest-style
-    "Q",    # flake8-quotes
-    "RSE",  # flake8-raise
-    "RET",  # flake8-return
-    "SLF",  # flake8-self
-    "SLOT", # flake8-slots
-    "SIM",  # flake8-simplify
-    "TID",  # flake8-tidy-imports
-    "TCH",  # flake8-type-checking
-    "INT",  # flake8-gettext
-    "ARG",  # flake8-unused-arguments
-    "PTH",  # flake8-use-pathlib
-    "ERA",  # eradicate
-    "PGH",  # pygrep-hooks
-    "PL",   # pylint
-    "TRY",  # tryceratops
-    "FLY",  # flynt
-    "PERF", # perflint
-    "FURB", # refurb
-    "LOG",  # flake8-logging
-    "RUF",  # ruff-specific rules
+    "E",
+    "W",
+    "F",
+    "I",
+    "N",
+    "D",
+    "UP",
+    "YTT",
+    "ANN",
+    "ASYNC",
+    "S",
+    "BLE",
+    "FBT",
+    "B",
+    "A",
+    "COM",
+    "C4",
+    "DTZ",
+    "T10",
+    "EM",
+    "EXE",
+    "FA",
+    "ISC",
+    "ICN",
+    "G",
+    "INP",
+    "PIE",
+    "T20",
+    "PYI",
+    "PT",
+    "Q",
+    "RSE",
+    "RET",
+    "SLF",
+    "SLOT",
+    "SIM",
+    "TID",
+    "TCH",
+    "INT",
+    "ARG",
+    "PTH",
+    "ERA",
+    "PGH",
+    "PL",
+    "TRY",
+    "FLY",
+    "PERF",
+    "FURB",
+    "LOG",
+    "RUF",
 ]
 
 ignore = [
-    "ANN401",  # Dynamically typed expressions (Any) are disallowed
-    "D100",    # Missing docstring in public module
-    "D104",    # Missing docstring in public package
-    "D107",    # Missing docstring in `__init__`
-    "FBT001",  # Boolean-typed positional argument in function definition
-    "FBT002",  # Boolean default positional argument in function definition
-    "PLR0913", # Too many arguments in function definition
-    "PLR0917", # Too many positional arguments in function definition
-    "PLR2004", # Magic value used in comparison
-    "S101",    # Use of assert detected (allow in tests)
-    "TRY003",  # Avoid specifying long messages outside the exception class
-    "COM812",  # missing-trailing-comma
-    "ASYNC109", # HTTP client timeouts, not asyncio.timeout
+    "ANN401",
+    "D100",
+    "D104",
+    "D107",
+    "FBT001",
+    "FBT002",
+    "PLR0913",
+    "PLR0917",
+    "PLR2004",
+    "S101",
+    "TRY003",
+    "COM812",
+    "ASYNC109",
 ]
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**/*.py" = [
-    "ANN",     # Type annotations
-    "D103",    # Missing docstring in public function
-    "S105",    # Possible hardcoded password
-    "S106",    # Possible hardcoded password
-    "S108",    # Probable insecure usage of temporary file/directory
-    "TID253",  # Import of a module that the package must load late
+    "ANN",
+    "ARG001",
+    "D103",
+    "S102",
+    "S105",
+    "S106",
+    "S107",
+    "S108",
+    "S307",
+    "S603",
+    "S607",
+    "TID253",
 ]
+"canfar/authentication.py" = ["A001"]
+"canfar/cli/create.py" = ["TC001"]
+"canfar/cli/machine.py" = ["PLC0415"]
+"canfar/cli/main.py" = ["TC003"]
+"canfar/exceptions/session.py" = ["N818"]
+"canfar/models/config.py" = ["ARG003"]
 "canfar/models/session.py" = ["N815"]
+"canfar/utils/logging.py" = ["ARG002", "N802", "PTH112"]
+
+[tool.ruff.lint.flake8-type-checking]
+runtime-evaluated-base-classes = ["pydantic.BaseModel"]
 
 [tool.ruff.lint.flake8-tidy-imports]
-# Import these inside the function that needs them. Authlib adds 0.1 s to each command
-# that uses the network, and canfar.storage loads the configuration.
 banned-module-level-imports = ["authlib", "canfar.storage"]
 
 [tool.ruff.lint.isort]
 known-first-party = ["canfar"]
-
 
 [tool.ruff.lint.pydocstyle]
 convention = "google"
@@ -202,7 +212,7 @@ addopts = [
     "--cov-report=term-missing:skip-covered",
     "--cov-report=html",
     "--cov-report=xml",
-    "-n=auto",  # Enable parallel execution with pytest-xdist
+    "-n=auto",
 ]
 testpaths = ["tests"]
 asyncio_mode = "auto"

@@ -369,7 +369,7 @@ class HTTPClient(BaseSettings):
             options["verify"] = self._get_ssl_context(self.certificate)
         elif isinstance(credential, X509Credential) and credential.path is not None:
             options["verify"] = self._saved_ssl_context(credential.idp, credential.path)
-            credential.expiry = 0.0  # Another tool may have replaced the file.
+            credential.expiry = 0.0
         return options
 
     def _resolved_authentication_record(self) -> AuthenticationCredential | None:

@@ -26,7 +26,7 @@ from canfar._server_discovery import (
 )
 from canfar.exceptions.server import ServerSelectorError
 from canfar.models.config import Configuration
-from canfar.models.http import Server  # noqa: TC001
+from canfar.models.http import Server
 
 __all__ = [
     "ServerActivation",

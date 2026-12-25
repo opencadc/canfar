@@ -153,6 +153,16 @@ def test_failing_file_keeps_stderr_and_warns_once(
     assert warning.code == "logging.file_sink_unavailable"
 
 
+def test_file_in_an_unreadable_folder_is_only_a_warning(tmp_path):
+    """An error of the file system never stops a command."""
+    folder, warn = tmp_path / "locked", Mock()
+    folder.mkdir(mode=0)
+
+    configure_logging(log_file=folder / "canfar.jsonl", warning_writer=warn)
+
+    warn.assert_called_once()
+
+
 def test_logs_through_borrows_a_console_for_a_while():
     borrowed = StringIO()
     console = Console(file=borrowed, width=120)

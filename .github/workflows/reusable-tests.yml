@@ -92,10 +92,10 @@ jobs:
       if: ${{ !cancelled() && env.CODECOV_TOKEN != '' }}
       uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
       with:
-        fail_ci_if_error: true # Fail CI if an error occurs during the upload
+        fail_ci_if_error: true
         token: ${{ env.CODECOV_TOKEN }}
         flags: ${{ matrix.python-version }}
-        verbose: true # optional (default = false)
+        verbose: true
     -
       name: Upload test results to Codecov
       if: ${{ !cancelled() && env.CODECOV_TOKEN != '' }}

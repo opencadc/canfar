@@ -27,7 +27,7 @@ def config_path(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
 
 
 @pytest.fixture(params=["Session", "AsyncSession"])
-def call(request: pytest.FixtureRequest, api: str) -> Callable[..., Any]:  # noqa: ARG001
+def call(request: pytest.FixtureRequest, api: str) -> Callable[..., Any]:
     """Call one method of a new sync or async Session client, then close it."""
 
     async def call(method: str, *arguments: Any, **options: Any) -> Any:

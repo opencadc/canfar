@@ -28,9 +28,8 @@ PAGES = [
     for path in sorted([*DOCS.rglob("*.md"), ROOT / "README.md"])
     if "```python" in path.read_text(encoding="utf-8")
     and not {"agents", "releases"} & {*path.relative_to(ROOT).parts}
-    and path.name != "migration.md"  # It shows removed code on purpose.
+    and path.name != "migration.md"
 ]
-# These need an account, a VOSpace, or files of the reader.
 NOT_RUN = re.compile(
     r"login\(|filesystem\(|authentication\.|server\.|config\.|argparse"
 )
@@ -50,7 +49,7 @@ VARIABLES = {
 )
 def test_python_examples_run(
     page: Path,
-    api: str,  # noqa: ARG001
+    api: str,
     serve: Callable[[Any], list[httpx2.Request]],
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
@@ -74,7 +73,7 @@ def test_python_examples_run(
         sys.stdout.write(f"{source}\n")
         code = compile(source, page.name, "exec", flags=ast.PyCF_ALLOW_TOP_LEVEL_AWAIT)
         try:
-            result = eval(code, names)  # noqa: S307
+            result = eval(code, names)
             if asyncio.iscoroutine(result):
                 asyncio.run(result)
         except ModuleNotFoundError as error:
@@ -88,7 +87,7 @@ def test_headless_practice_script_prints_what_the_page_shows(
     """The first cell makes the data, and the second one is the script."""
     page = (DOCS / "platform/sessions/batch.md").read_text(encoding="utf-8")
     for cell in _blocks(page, "python")[:2]:
-        exec(cell, {})  # noqa: S102
+        exec(cell, {})
     assert capsys.readouterr().out == _blocks(page, "text")[0]
 
 
@@ -106,8 +105,8 @@ def test_headless_shell_scripts_keep_the_error_of_a_failed_run(tmp_path: Path) -
         for code, last_line in enumerate(["Done", "ValueError: bad file"]):
             source = ["print('Done')", "raise ValueError('bad file')"][code]
             (tmp_path / first).write_text(source)
-            run = subprocess.run(  # noqa: S603
-                ["bash", "-c", command],  # noqa: S607
+            run = subprocess.run(
+                ["bash", "-c", command],
                 env={"PATH": path},
                 capture_output=True,
                 text=True,

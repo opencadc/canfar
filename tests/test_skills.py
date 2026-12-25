@@ -33,18 +33,13 @@ SKILLS = ROOT / "skills"
 DOCS = ROOT / "docs"
 
 SKILL_FILES = sorted(SKILLS.rglob("*.md"))
-# Contributor records, historical release notes, and the migration guide name
-# removed interfaces on purpose; other pages describe the current interface.
 DOC_FILES = sorted(
     path
     for path in DOCS.rglob("*.md")
     if path.relative_to(DOCS).parts[0] not in {"agents", "releases"}
     and path.relative_to(DOCS).as_posix() not in {"client/migration.md", "changelog.md"}
 )
-# The current launch notes must describe commands and APIs this client has.
 DOC_FILES += [DOCS / "releases/2026-3.md", ROOT / "README.md"]
-# Removed commands the user docs name while telling readers what replaced them.
-# The skill gets no such allowance: it names only commands that exist.
 REMOVED_COMMANDS = {"storage"}
 
 DOCS_SITES = (
@@ -170,8 +165,7 @@ def _output_owners(command: Any, *path: str) -> set[str]:
     """Return the command paths that own the ``-o/--output`` option."""
     owned = any("--output" in getattr(p, "opts", []) for p in command.params)
     owners = {" ".join(path)} if owned else set()
-    # `data` mounts an upstream application that owns its own stdout.
-    if hasattr(command, "list_commands") and path != ("data",):
+    if hasattr(command, "list_commands"):
         context = typer.Context(command)
         for name in command.list_commands(context):
             leaf = command.get_command(context, name)
@@ -247,9 +241,8 @@ def _call_error(target: Any, call: ast.Call) -> str | None:
     """Return why a call does not fit the signature of its target, if so."""
     names = {keyword.arg: None for keyword in call.keywords}
     if None in names or any(isinstance(arg, ast.Starred) for arg in call.args):
-        return None  # The source does not show what `*` and `**` pass.
+        return None
     signature = inspect.signature(target)
-    # Example instance names resolve to classes, whose methods still have self.
     method = next(iter(signature.parameters), None) == "self"
     try:
         signature.bind(*[None] * (len(call.args) + method), **names)
@@ -323,7 +316,6 @@ def _doc_page(url: str) -> tuple[Path | None, str]:
     site = next(base for base in DOCS_SITES if url.startswith(base))
     location, _, anchor = url.removeprefix(site).partition("#")
     parts = [part for part in location.split("/") if part]
-    # `mike` publishes each version under an alias such as `latest`.
     if parts and not (DOCS / parts[0]).exists() and parts[0] != "index.md":
         parts = parts[1:]
     stem = DOCS.joinpath(*parts)
@@ -343,7 +335,6 @@ def test_skill_links_resolve(example: Example) -> None:
     """Links lead to a docs page or a file of the installed skill."""
     link = example.text
     if link.startswith(DOCS_SITES) and link.endswith("/llms.txt"):
-        # The docs build writes it into the site. It is not kept under docs/.
         assert "[project.plugins.llmstxt" in (ROOT / "zensical.toml").read_text()
         return
     if link.startswith(DOCS_SITES):

@@ -8,7 +8,7 @@ if TYPE_CHECKING:
     from httpx2 import HTTPError
 
 
-class RegistryCredentialsRequired(Exception):  # noqa: N818
+class RegistryCredentialsRequired(Exception):
     """A private launch needs a credential for the Container Registry of the image.
 
     Nothing was sent. Save a credential with ``canfar registry login HOST``, or set

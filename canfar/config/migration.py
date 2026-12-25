@@ -46,7 +46,7 @@ class ConfigResetRequiredError(Exception):
         problems = []
         for item in error.errors():
             loc = item["loc"]
-            if not loc:  # The input is the whole configuration, with its secrets.
+            if not loc:
                 problems.append(item["msg"])
                 continue
             key = ".".join(str(part) for part in loc)

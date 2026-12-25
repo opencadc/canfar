@@ -39,7 +39,7 @@ def _members(item: Any) -> Iterator[str]:
         yield from getattr(item, "__all__", own)
     elif inspect.isclass(item) and item.__module__.startswith("canfar"):
         yield from (name for name in vars(item) if name != "__init__")
-        if not issubclass(item, Exception):  # The pages hide how one is made.
+        if not issubclass(item, Exception):
             yield "__init__"
 
 

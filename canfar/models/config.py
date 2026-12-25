@@ -152,7 +152,6 @@ class Configuration(BaseSettings):
         default=3,
         description="Version of the file format.",
     )
-    # Pydantic deep-copies these mutable defaults for each instance.
     active: ActiveConfig = Field(
         default=default_active,
         description=(
@@ -186,8 +185,8 @@ class Configuration(BaseSettings):
         cls,
         settings_cls: type[BaseSettings],
         init_settings: PydanticBaseSettingsSource,
-        env_settings: PydanticBaseSettingsSource,  # noqa: ARG003
-        dotenv_settings: PydanticBaseSettingsSource,  # noqa: ARG003
+        env_settings: PydanticBaseSettingsSource,
+        dotenv_settings: PydanticBaseSettingsSource,
         file_secret_settings: PydanticBaseSettingsSource,
     ) -> tuple[PydanticBaseSettingsSource, ...]:
         """Use arguments before environment variables, and both before the file."""

@@ -69,6 +69,7 @@ Single-context layout: root `CONTEXT.md` is the domain glossary. Read relevant e
 - Use domain Pydantic models under `canfar/models/` directly; do not introduce a separate DTO/request-model layer. Use those models for structured output where applicable.
 - Prefer Python stdlib utilities and Pydantic built-ins (`logging`, `model_dump`, `model_dump_json`, `SecretStr`, `to_jsonable_python`) over custom serialization, configuration glue, or telemetry stacks. Preserve CLI `--log-file` behavior.
 - Prefer deleting unused code and dependencies over adding abstraction layers. Keep the supported native sync and async interfaces and distributed helpers.
+- Write no comments in code, tests, styles, or configuration. Names, docstrings, tests, and commit messages carry the meaning. Lint exceptions go into `per-file-ignores` in `pyproject.toml`, never into `noqa`. Only comments that a tool reads stay: the `syntax` line of the `Dockerfile`, the version beside a pinned action, which Dependabot updates, and the markers in Markdown pages. Comments inside the examples of Markdown pages and slides are text for readers and stay too.
 - Prefer functional tests at public seams (`CliRunner`, `httpx2.MockTransport`) over large Authlib-mock matrices or near-duplicate unit cases.
 
 ## Current Interface Contracts

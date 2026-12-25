@@ -140,8 +140,7 @@ async def _discover_for_idp(
         if resource.uri.endswith(f"/{evidence.leaf}")
     ]
     saved = await registry.worker_credential(config, idp)
-    # A new client assigns to its configuration. The threads must not change yours.
-    shared = config.model_copy()
+    worker_config = config.model_copy()
 
     async def inspect(http: AsyncClient, endpoint: RegistryResource) -> Server | None:
         await check(http, endpoint)
@@ -149,9 +148,8 @@ async def _discover_for_idp(
             report(_failed_probe(endpoint))
             return None
         client = registry.connect(
-            HTTPClient, url=endpoint.url, config=shared, authentication_idp=idp
+            HTTPClient, url=endpoint.url, config=worker_config, authentication_idp=idp
         )
-        # Each request checks its own address, because the storage can be elsewhere.
         credential = RuntimeCredential() if client.uses_runtime_credentials else saved
         if credential is None:
             detail = "No usable credentials to inspect session capabilities."
@@ -161,7 +159,7 @@ async def _discover_for_idp(
             _discovered_to_server,
             endpoint,
             idp,
-            config=shared,
+            config=worker_config,
             token=credential.token,
             certificate=credential.certificate,
             timeout=timeout,

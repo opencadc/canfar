@@ -109,4 +109,4 @@ def test_importing_the_adapter_reads_no_configuration(config_path):
     code = (
         "import canfar.cli.data, sys; sys.exit('canfar.models.config' in sys.modules)"
     )
-    subprocess.run([sys.executable, "-c", code], check=True)  # noqa: S603
+    subprocess.run([sys.executable, "-c", code], check=True)

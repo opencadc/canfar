@@ -47,7 +47,7 @@ def begin(output_format: str | None) -> output.OutputMode:
 
 def call(method: Callable[[AsyncSession], Awaitable[T]]) -> T:
     """Call one method of a new Session client. This leaves out failed requests."""
-    from canfar.sessions import AsyncSession  # noqa: PLC0415 - Loads the HTTP stack.
+    from canfar.sessions import AsyncSession
 
     async def run() -> T:
         async with AsyncSession(errors="ignore") as session:

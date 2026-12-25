@@ -91,8 +91,7 @@ class InvalidLogFilePathError(ValueError):
 def _resolve_log_file_path(log_file: Path) -> Path:
     """Return the absolute path of the log file, or raise when it cannot be one."""
     path = log_file.absolute()
-    # Unlike Path.is_dir(), an unreadable parent counts as "not a directory".
-    if str(log_file) == "-" or os.path.isdir(path):  # noqa: PTH112
+    if str(log_file) == "-" or os.path.isdir(path):
         raise InvalidLogFilePathError
     return path
 
@@ -149,10 +148,7 @@ class _ResilientRotatingFileHandler(logging.handlers.RotatingFileHandler):
         if not self._disabled:
             super().emit(record)
 
-    def handleError(  # noqa: N802
-        self,
-        record: logging.LogRecord,  # noqa: ARG002
-    ) -> None:
+    def handleError(self, record: logging.LogRecord) -> None:
         self._disabled = True
         with suppress(OSError):
             self.close()
