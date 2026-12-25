@@ -56,7 +56,7 @@ A Server launches images only from the registries that its operator trusts. By d
     canfar image ls --kind notebook
     ```
 
-    The registry stands in the title of the table, not in the names:
+    The title of the table names the registry. The names in the table leave it out:
 
     ```text
                CANFAR Registry Server: images.canfar.net

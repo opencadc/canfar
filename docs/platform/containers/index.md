@@ -78,16 +78,14 @@ file that you write outside your storage is gone when the Session ends. Three wa
 | A compiler, a library, or a tool that the Alliance provides | Load a module of the Alliance from [CVMFS](../cvmfs.md), on a Server that mounts it. | In the shell that loaded it |
 | A system package, or the same software for every run and every collaborator | [Build your own image](build.md). | In each Session of that image |
 
-Keep software that must stay the same in an image. Keep your scripts and your settings under `/arc`.
-
 <span id="storage-mounting-and-integration"></span>
 <span id="canfar-storage-integration"></span>
 <span id="storage-hierarchy"></span>
 <span id="storage-best-practices"></span>
 <span id="runtime-storage"></span>
 
-An image holds no data. Each Session mounts [your storage](../storage/index.md#locations), where `/arc` keeps
-files and `/scratch` is gone with the Session.
+Keep software that must stay the same in an image. An image holds no data, so keep your files, your scripts, and
+your settings [under `/arc`](../storage/index.md#locations).
 
 <span id="user-context-and-permissions"></span>
 <span id="resource-and-security-considerations"></span>

@@ -89,9 +89,10 @@ RUN python -m pip install --no-cache-dir \
 The base image has `bash`, `/bin/sh`, and `cp`, and `pip` puts `jupyter` on the `PATH` of every user. The image
 needs no `ENTRYPOINT` line and no `USER` line, because the Server starts JupyterLab itself, as you.
 
-Choose a base image that fits your software and its processor architecture. For CASA, GPU libraries, and other
-system packages, follow the installation and licence instructions of the software. If the build cannot install a
-package, check the package name, the architecture of the base image, and those instructions.
+Choose a base image that fits your software and its processor architecture, such as a documented image of your
+Container Registry. For CASA, GPU libraries, and other system packages, follow the installation and licence
+instructions of the software. If the build cannot install a package, check the package name, the architecture of the
+base image, and those instructions.
 
 <span id="version-management-and-tagging"></span>
 <span id="multi-stage-builds-for-complex-software"></span>
@@ -107,7 +108,8 @@ package, check the package name, the architecture of the base image, and those i
 
 - Keep the Dockerfile and the files that it copies in a repository under version control, so that another
   researcher can rebuild the image.
-- Pin the versions of the packages that matter, as in the example. Rebuild the image when a security fix arrives.
+- Pin the versions of the base image and of the packages that matter, as in the example. Rebuild the image when a
+  security fix arrives.
 - Keep one installation in each `RUN` line, and remove the package cache in the same line. A small image starts
   sooner.
 - List `.git`, data, local environments, and test output in a `.dockerignore` file.

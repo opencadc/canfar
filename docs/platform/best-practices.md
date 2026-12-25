@@ -6,8 +6,13 @@ icon: lucide/list-checks
 
 # Best Practices for Research Workflows
 
-Build a workflow that you and your colleagues can run again with the same result. Develop in an interactive Session,
-check the command on a small input, and run the same command in a `headless` Session.
+Build a workflow that you and your colleagues can run again with the same result. Develop in an
+[interactive Session](sessions/index.md#kinds), check the command on a small input, and run the same command in a
+`headless` Session.
+
+<span id="writing-scalable-and-batch-friendly-code"></span>
+<span id="headless-processing-vs-gui-tools"></span>
+<span id="separate-interactive-and-batch-work"></span>
 
 ## Make commands reproducible
 
@@ -64,37 +69,18 @@ canfar create --cpu 4 --memory 16 headless skaha/astroml:latest \
 
 ## Request measured resources
 
-Start with a flexible request while you test. When you have
-[measured the workload](sessions/limits.md#measure), ask for the cores, the memory, and the GPUs that it uses. A
-fixed request reserves the full amount, so an oversized one can wait for capacity.
+Start with a flexible request while you test. When you have [measured the workload](sessions/limits.md#measure),
+request the cores, the memory, and the GPUs that it uses. [A larger request](sessions/limits.md#scheduling) can wait
+longer. With a flexible request, numerical libraries start [only one thread](sessions/limits.md#threads).
 
-Many small requests do not always finish before one large request. Measure the workload, and count the time in the
-queue, the startup, the data movement, and the work to combine the results.
-
-Threaded libraries read the number of threads from variables that the Server sets to the number of cores that you
-asked for. With a flexible request, the value is 1 by default. In a `headless` Session, the option
-`--env OMP_NUM_THREADS=4` has no effect, because the value of the Server wins.
-[Threads](sessions/limits.md#threads) lists the ways that work.
-
-<span id="writing-scalable-and-batch-friendly-code"></span>
-<span id="headless-processing-vs-gui-tools"></span>
-
-## Separate interactive and batch work
-
-Use a notebook, a desktop, CARTA, or Firefly to explore and to look at data. Use `headless` for reductions and
-parameter sweeps that need no attention. Save a small sample of the output, and check it by eye in an interactive
-Session.
+Many small requests do not always finish before one large request. Count the time in the queue, the startup, the
+data movement, and the work to combine the results.
 
 ## Plan data movement
 
-Decide where each file is before the run starts:
-
-- **Data under `/arc`.** Read it at its normal path. Do not copy it.
-- **Remote data.** [Copy it once to `/scratch`](storage/transfers.md#scratch) when a program needs a local file, or
-  reads the data many times.
-- **A cache.** Use a [cache of `fsspec`](../client/data.md#cache) under `/scratch` only when the reuse is worth it.
-- **Results.** Write products, checkpoints, and logs that must stay to
-  [`/arc` or to a VOSpace Service](storage/index.md#locations).
+Read data under `/arc` at its normal path. [Copy remote data once to `/scratch`](storage/transfers.md#scratch) when a
+program needs a local file, or reads the data many times. Write products, checkpoints, and logs that must stay to
+[`/arc` or to a VOSpace Service](storage/index.md#locations).
 
 <span id="managing-dependencies-and-python-environments"></span>
 <span id="container-packaging"></span>
@@ -102,20 +88,11 @@ Decide where each file is before the run starts:
 
 ## Keep environments reproducible
 
-Declare the Python packages in the Container Image or in an environment file with versions. Test the imports and the
-command before you launch many replicas.
+Declare the Python packages in the Container Image, or in a lock file or another environment file with versions. Test
+the imports and the command before you launch many replicas.
 
-A package that you install in a running Session
-[stays only under your home directory or a project directory](containers/index.md#add-software). If you install at
-run time, record exactly what you installed, and move stable packages into a new image for the next run.
-
-When you [build your own image](containers/build.md), follow these rules:
-
-- Start from a documented image in your Container Registry.
-- Pin the versions of the important packages and of the base image.
-- Keep credentials and large data out of the image.
-- Remove the caches of the package manager and temporary files of the build.
-- Make the image work without administrator rights. The Server always runs the command as your user.
+If you [install a package at run time](containers/index.md#add-software), record exactly what you installed, and move
+stable packages into [an image of your own](containers/build.md#keep-the-image-reproducible) for the next run.
 
 <span id="saving-results"></span>
 <span id="related-guides"></span>
@@ -124,14 +101,7 @@ When you [build your own image](containers/build.md), follow these rules:
 
 For a reduction that runs for hours, split the work into stages, and write a checkpoint after each stage. Make a
 second run safe. Do not overwrite a valid output unless the command asks for it, and record which inputs are
-complete. By default, the Server ends a `headless` Session after 14 days.
+complete. Check a small sample of the output by eye in an interactive Session.
 
-When a Session ends before you expect it, read its events and its log soon. By default, the Server removes both
-1 hour after the end of a `headless` Session.
-
-```bash title="On your computer"
-canfar events SESSION_ID
-canfar logs SESSION_ID
-```
-
-[A launch or a Session fails](support/index.md#failed) lists the common causes.
+The Server ends each Session after [its lifetime](sessions/limits.md#lifetime) and then removes the log, so
+[save the output to a file](sessions/batch.md#keep-log). If a run ends early, [find out why](support/index.md#failed).

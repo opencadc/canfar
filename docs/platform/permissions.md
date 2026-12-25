@@ -101,7 +101,7 @@ the group access in a separate step.
     !!! warning "**Recursive** replaces the settings of everything inside"
 
         Every file and subdirectory gets the values of this dialog, even where it had another group. An empty field
-        removes the group. Items that you may not change stay as they are.
+        removes the group. Items whose permissions you cannot change stay as they are.
 
 5. Select **Save**.
 
@@ -149,7 +149,8 @@ canfar data ls -lh arc:/projects/PROJECT
 canfar data head -c 1 arc:/projects/PROJECT/catalog.csv
 ```
 
-`head` fails if you may not read the file. `ls` does not fail. If you may not read the directory, it looks empty.
+`head` fails if you have no read access to the file. `ls` does not fail. Without read access to the directory, it
+looks empty.
 
 In a Session, ask the file system what it sees:
 
@@ -160,7 +161,7 @@ namei -l /arc/projects/PROJECT/results/catalog.csv
 ```
 
 `id` lists the groups that this Session started with. `namei -l` shows the owner, the group, and the mode of every
-directory on the way to a file. You see the one that blocks you. A small image may not have `namei`.
+directory on the way to a file. You see the one that blocks you. Some small images lack `namei`.
 
 Every program in a Session runs with your user ID and your groups, including the command of a `headless` Session. A batch
 run can therefore read and write exactly what you can.
@@ -170,6 +171,18 @@ credential to the client when it runs, as [Credentials](../client/client.md#cred
 
 <span id="common-issues-troubleshooting"></span>
 <span id="when-access-is-denied"></span>
+<span id="authentication-authorisation-layers"></span>
+<span id="api-authentication-programmatic-access"></span>
+<span id="authentication-framework"></span>
+<span id="authentication-methods"></span>
+<span id="registry-overview"></span>
+<span id="container-registry-access-harbor"></span>
+<span id="harbor-permission-levels"></span>
+<span id="harbor-access-management"></span>
+<span id="working-with-harbor"></span>
+<span id="related-guides"></span>
+<span id="container-images"></span>
+<span id="session-resources"></span>
 
 ## Fix "Permission denied" { #denied }
 
@@ -179,8 +192,10 @@ until one fails.
 1. **Login.** Your credential must be valid for the Identity Provider (IDP) of the Server. For `canfar data`, that
    is the Server that owns the storage, so `arc` and `vault` need a CADC login, even when another Server is active.
    [Log in again](../cli/authentication-contexts.md#log-in).
-2. **Access to the Server.** Your account must [have access](get-started.md#get-access) to this Science Platform
-   Server. The operator grants it once, through an access group or a permissions service.
+2. <span id="identity-and-server-access"></span>**Access to the Server.** Your account must
+   [have access](get-started.md#get-access) to this Science Platform Server. The operator grants it once, through an
+   access group or a permissions service. A Server in the list of `canfar server ls` is no proof of access, so
+   [select it](../cli/authentication-contexts.md#select-a-server) and run `canfar ps`.
 3. **Group membership.** You must belong to the group of the project. Ask the project administrator. If you joined
    after your Session started, launch a new Session.
 4. **Allocation.** The project must have storage, and the path must lie inside it. Ask the project administrator
@@ -197,28 +212,3 @@ path. If both are right, [contact support](support/index.md#contact). Include th
 with its path or image. Leave out credentials.
 
 Do not repeat an operation that deletes or overwrites while the owner or the path is uncertain.
-
-<span id="authentication-authorisation-layers"></span>
-<span id="api-authentication-programmatic-access"></span>
-<span id="authentication-framework"></span>
-<span id="authentication-methods"></span>
-<span id="registry-overview"></span>
-<span id="container-registry-access-harbor"></span>
-<span id="harbor-permission-levels"></span>
-<span id="harbor-access-management"></span>
-<span id="working-with-harbor"></span>
-<span id="related-guides"></span>
-
-## Access that a group does not give
-
-Three kinds of access have their own rules:
-
-- <span id="identity-and-server-access"></span>**Servers.** An account with one IDP gives you nothing on a Server
-  of another. If `canfar server ls` does not list a Server, another IDP is active, or the Server did not answer when
-  you logged in. A Server in the list is no proof that your account may use it. To test your access,
-  [select the Server](../cli/authentication-contexts.md#select-a-server) and run `canfar ps`.
-- <span id="container-images"></span>**Images.** The project in the
-  [Container Registry](containers/registry.md) decides who sees an image and who may push one.
-- <span id="session-resources"></span>**Cores, memory, and GPUs.** The Server checks a request for resources
-  against [its limits](sessions/limits.md#server-limits) when it accepts a Session. The request changes no
-  permission and no membership.

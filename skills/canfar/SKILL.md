@@ -98,7 +98,7 @@ Three states mark progress. Claim only the one you observed:
    exits 2 with `Invalid value` on stderr.
 
    ```bash
-   canfar create notebook IMAGE --name analysis -o json
+   canfar create notebook skaha/astroml:latest --name analysis -o json
    ```
 
    Stdout is a JSON array of Session IDs, such as `["a1b2c3d4"]`. Done when
@@ -166,18 +166,20 @@ copied to storage that Session mounts, or built into the image.
 With `-o`, stdout carries only the payload, and a failure exits nonzero with
 `code`, `message`, and `hint` as JSON on stderr. Select list items by ID or
 name rather than by position. Human-text commands print an `@SERVER` banner
-first and report problems in plain text. Releases up to 1.4.1 exit 0 on an
-authentication failure, so judge those commands by what they print:
+first and report problems in plain text. Releases up to 1.4.1, and `delete`
+and `renew` up to 1.6.0, exit 0 on an authentication failure, so judge those
+commands by what they print:
 `canfar image ls` showing no image rows beside an authentication message
 means login, not an empty registry. Root logging options go before the
 command, as in `canfar --log-level debug ps -o json`; debug logs can include
 response bodies, so keep them out of shared reports. `--log-file PATH` adds a
 rotating JSON Lines log.
 
-`canfar stats` shows CPU and RAM usage, and GPU usage when reported by the
-server. Maximum Resource Requests lists Fixed and
-Flexible maxima from the selected server's saved resources; missing limits
-remain unknown. Request limits do not guarantee current capacity.
+`canfar stats` shows the CPU and RAM that the Server has set aside for
+Sessions, not what they use, and the GPUs when the Server reports them.
+Maximum Resource Requests lists Fixed and Flexible maxima from the selected
+server's saved resources; missing limits remain unknown. Request limits do not
+guarantee current capacity.
 
 Cleanup scope is the Session IDs this work created, deleted only when the user
 asks: `canfar delete SESSION_ID`, adding `--force` to skip the confirmation
@@ -237,19 +239,10 @@ wait for the user's explicit instruction.
 Use the [community guidelines](https://www.opencadc.org/canfar/edge/platform/community/guidelines/)
 for questions, feedback, ideas, roadmap statuses, and private support. Skip
 login, credential inspection, and server discovery for a feedback request.
-
-Clients from v1.5.0 onward provide `canfar feedback`, which prints
-https://github.com/opencadc/canfar/issues/new/choose without reading
-configuration, collecting diagnostics, opening a browser, or submitting a
-report. If that command is unavailable, use the URL directly.
+`canfar feedback` prints
+https://github.com/opencadc/canfar/issues/new/choose and submits nothing.
 
 Help the user draft a short description of their task and what happened.
-Include reviewed examples only when useful; do not attach credentials,
-configuration files, or unreviewed logs. Publishing a report requires the
-user's instruction to publish. Email and Discord remain available for users
-who prefer those channels.
-
-Maintainers review intake weekly and summarize progress in the existing
-platform release notes every three months with each new release. Distinguish
-reported, investigated, merged, released, and user-verified outcomes. A merged
-fix is not necessarily available in the user's installed client.
+Do not attach credentials, configuration files, or unreviewed logs. Publishing
+a report requires the user's instruction to publish. Distinguish reported,
+merged, and released fixes: the user's installed client can lack a merged one.

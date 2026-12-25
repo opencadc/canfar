@@ -21,8 +21,7 @@ CARTA. You can do each step in the browser. The command line is an option for th
     - For the `canfar data` commands, which are in beta, [install the client](../../../client/get-started.md#install)
       and run `canfar login cadc`.
 
-In the examples, replace `PROJECT` with the name of your project directory and `SESSION_ID` with the ID of your
-Session.
+In the examples, replace `PROJECT` with the name of your project directory.
 
 <span id="workflow"></span>
 <span id="2-stage-the-archive-data"></span>
@@ -57,10 +56,8 @@ canfar data cp vault:/ALMA/test-data/cutouts/test-4d-cube.fits \
 ## 2. Start CASA in a Desktop Session
 
 1. [Launch a Desktop Session](../../sessions/desktop.md), and open it.
-2. In the desktop, open **Applications**, and then **AstroSoftware**. Choose the CASA version that the README of
-   your delivery requires.
-3. [Answer the question about resources](../CASA_and_more.md#start-casa-with-its-windows), and wait for the
-   terminal window of CASA.
+2. Start the CASA version that the README of your delivery requires
+   [from the **AstroSoftware** menu](../../sessions/desktop.md#start-an-application-from-the-astrosoftware-menu).
 
 !!! warning "Work under `/arc`, or copy back before you close CASA"
 
@@ -102,7 +99,6 @@ To check the copy from your computer, run:
 
 ```bash title="On your computer"
 canfar data ls -lh arc:/projects/PROJECT/alma/results
-canfar data info arc:/projects/PROJECT/alma/results/result.fits
 ```
 
 <span id="4-inspect-and-analyse-the-products"></span>
@@ -121,11 +117,8 @@ CARTA reads files under `/arc`, and it cannot open `/scratch`. For analysis in P
     Check that the results are under `/arc` before you delete the Session. The Server deletes each `/scratch` of
     the Session, and nobody can bring those files back.
 
-Then delete the Desktop Session. The command asks you to confirm:
-
-```bash title="On your computer"
-canfar delete SESSION_ID
-```
+Then [delete each Session](../../sessions/manage.md#delete) that you launched here, also the one with CARTA. In a
+terminal, the command is `canfar delete SESSION_ID`.
 
 <span id="expected-results"></span>
 

@@ -38,8 +38,7 @@ If the Session is `Running` but the page of the application does not open, see
 The application starts with your home directory, `/arc/home/USERNAME`, as its `HOME`. It also sees
 `/arc/projects/PROJECT/` and `/scratch`.
 
-Save notebooks, code, and results under `/arc`, or in a VOSpace Service. Use `/scratch` only for temporary files,
-because the Server deletes it when the Session ends.
+Save your work under `/arc` or in a VOSpace Service. [Nothing else stays](index.md#what-stays) after the Session.
 
 An application can have a file dialog and path rules of its own. Check its documentation before you rely on a path.
 
@@ -60,14 +59,8 @@ By default, the rules for a contributed image are the same on every Server.
       `https://HOST/session/contrib/SESSION_ID/`, and the Server removes this prefix before the request reaches the
       application. The variable `skaha_sessionid` holds the Session ID.
 
-2. **Test it on your computer.** Run the image as a user without privileges, then open `http://localhost:5000`.
-
-    ```bash title="On your computer"
-    docker run --rm --user 12345:12345 --cap-drop ALL -p 5000:5000 IMAGE
-    ```
-
-    This test does not cover the prefix in the address. On the platform, `HOME` is also another directory.
-
+2. **Test it on your computer.** [Test the image](../containers/build.md#test) as the Server runs it, and open
+   `http://localhost:5000`. This test does not cover the prefix in the address.
 3. **Push the image and label it.** [Push it](../containers/registry.md#push) to a registry that the Server trusts,
    and give it the [label](../containers/registry.md#label) `contributed`, so that the Server lists it.
 4. **Launch it.** Run `canfar create contributed images.canfar.net/PROJECT/IMAGE:TAG` and open the Session.

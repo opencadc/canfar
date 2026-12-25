@@ -11,10 +11,8 @@ remove private data from what you attach.
 
 !!! info "Messages up to v1.6.0"
 
-    The messages below are those of the client after v1.6.0. Up to v1.6.0, a rejected setting and a missing Server
-    end in a Python traceback, with the same reason near its end. When no Server is active, `canfar info`,
-    `events`, `open` and `logs` say there that they found nothing, and `canfar delete` reports success. A debug log
-    also holds the `--env` values of each launch there.
+    The messages below are those of the client after v1.6.0. Up to v1.6.0, some of them stand near the end of a
+    Python traceback. [What's New](updates.md#after-v160) lists the other differences.
 
 For a Session that stays `Pending`, does not open, or lost its files, see
 [Troubleshooting & Support](../platform/support/index.md).
@@ -37,7 +35,7 @@ For a Session that stays `Pending`, does not open, or lost its files, see
 | A Python traceback that ends in `ReadTimeout`, `ConnectError` or `HTTPStatusError` | [Timeouts and failed requests](#timeouts) |
 | `Check the CANFAR_* environment variables and retry.` | [Environment variables](configuration.md#variables) |
 | `Invalid value for`, or `No such option` | [Exit codes](../cli/cli-help.md#exit-codes) |
-| `logging.invalid_env_value`, or `logging.invalid_file_path` | [When the log setup fails](../cli/logging.md#when-the-setup-fails) |
+| `logging.invalid_env_value`, or `logging.invalid_file_path` | [Error codes](../cli/cli-help.md#error-codes) |
 
 ## Installation problems { #install-problems }
 
@@ -232,18 +230,14 @@ download of the image happen on the Server. `canfar login` has its own option `-
 
 The report form on GitHub takes a problem in a few lines.
 
-1. Open the [report form](https://github.com/opencadc/canfar/issues/new/choose). `canfar feedback` prints this
-   link in clients from v1.5.0. The command opens no browser, reads no configuration, collects nothing and sends
-   nothing.
+1. Open the [report form](https://github.com/opencadc/canfar/issues/new/choose), or run `canfar feedback` for the link.
 2. Give the report a title that describes the problem.
 3. Say what you tried to do, what happened, and what you expected.
 4. Add details if you have them, after you have removed private data from them.
 
-You need not know which part of CANFAR caused the problem, have a complete way to reproduce it, or update the
-client first. If you cannot make a short example, describe your workflow, and the maintainers help you to narrow the
-problem down. For a question or general feedback, use
-[CANFAR Discussions](https://github.com/opencadc/canfar/discussions) instead.
-[Where to post](../platform/community/guidelines.md#where-to-post) names the category for each purpose.
+You need not update the client first. If you cannot make a short example, describe your workflow, and the maintainers
+help you to narrow the problem down. [Community & Feedback](../platform/community/guidelines.md) names the place for a
+question or an idea, and says what happens after you post.
 
 !!! danger "Read every log and output before you attach it"
 
@@ -268,10 +262,10 @@ These details help. The form requires only the description.
 main dependencies in one block.
 
 <span id="avoid-these-common-issues"></span>
+<span id="after-reporting"></span>
 
 Keep one problem per report. If a report about the same problem exists, add your experience to it, or start a new
-report that the maintainers link. The maintainers find out which component a report belongs to, and they keep you
-informed.
+report that the maintainers link.
 
 To fix the bug yourself, read [Contributing](../contributing.md).
 
@@ -306,11 +300,3 @@ For account or service help that cannot be public, email [support@canfar.net](ma
 
 Do not open a public report for a vulnerability. Follow the [security policy](../security.md) to report it
 privately.
-
-<span id="after-reporting"></span>
-
-## After you report
-
-The team reviews feedback weekly. It may ask a question, link your report to existing work, or create an issue
-from a discussion. [Community & Feedback](../platform/community/guidelines.md) says how the team follows a report up to its
-release.

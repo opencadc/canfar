@@ -47,8 +47,8 @@ documentation of that image.
 
 ## Save your work under `/arc`
 
-JupyterLab opens in your home directory, `/arc/home/USERNAME`. Its file browser starts at `/`, so it also reaches
-`/arc/projects/PROJECT`.
+JupyterLab opens in your home directory, `/arc/home/USERNAME`. In its file browser you can go up to `/`, and from
+there to `/arc/projects/PROJECT`.
 
 Save notebooks, code, and results under `/arc`. To save a notebook, select **File > Save Notebook**. Files under
 `/arc` stay [when the Session ends](index.md#what-stays). Files in `/scratch` and the variables of the kernel do not.
@@ -59,8 +59,6 @@ Save notebooks, code, and results under `/arc`. To save a notebook, select **Fil
 
 To share a notebook with your project, save it under `/arc/projects/PROJECT`, where you need
 [write access](../permissions.md).
-
-<span id="close-the-tab-and-come-back"></span>
 
 Closing the browser tab does not end the Session. [Open it again](manage.md#open) to come back,
 [renew it](manage.md#renew) before its lifetime is over, and [delete it](manage.md#delete) when you are done.
@@ -152,8 +150,8 @@ To change the size of the text, use the **Settings** menu of JupyterLab or the z
 ## Move a notebook to a script
 
 For a reduction that you repeat, save the code as a script under `/arc`, with the input and output paths as
-arguments. Then [run it as a `headless` Session](batch.md#run-one-script) with the same image. Record the image, the
-resources, the paths, and the revision of the code with each run.
+arguments. Then [run it as a `headless` Session](batch.md#run-one-script) with the same image, and
+[record what each run used](../best-practices.md#make-commands-reproducible).
 
 <span id="common-issues"></span>
 <span id="kernel-not-starting"></span>

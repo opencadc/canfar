@@ -92,8 +92,7 @@ places:
     canfar.configure_logging("debug", log_file=Path("canfar.jsonl"))
     ```
 
-- **Only this option** turns the file on. The client has no default log file and no temporary file as a
-  replacement.
+- **Only this option** turns the file on. The client has no default log file.
 - **Path.** A relative path starts at the current directory. The client creates missing parent directories.
 - **Size.** Each run adds to the file. At 10 MiB the client starts a new file and keeps the last 10 older ones.
 
@@ -116,18 +115,9 @@ The file is UTF-8 text in the JSON Lines format: one JSON object on each line.
 <span id="setup-diagnostics"></span>
 <span id="stable-logging-diagnostics"></span>
 
-### When the setup fails
-
-Two mistakes stop the command before it starts, with exit code 2.
-
-| Code | Cause |
-| --- | --- |
-| `logging.invalid_env_value` | `CANFAR_LOGLEVEL` holds no level, and no root option sets one. |
-| `logging.invalid_file_path` | `--log-file` is `-` or an existing directory. |
-
-A third code, `logging.file_sink_unavailable`, is only a warning that the client cannot open, write or rotate the
-file. The command goes on, logs to standard error, and keeps its exit code. With `-o`, the warning is one object
-in that format on standard error.
+[Error codes](cli-help.md#error-codes) lists the messages for a wrong `CANFAR_LOGLEVEL` or `--log-file`. If the client
+cannot open, write or rotate the file, it only warns. The command goes on, logs to standard error, and keeps its exit
+code. With `-o`, the warning is one object in that format on standard error.
 
 ## What a log can reveal
 
@@ -153,13 +143,9 @@ the rest:
 
 ## Commands with a `--debug` option { #debug }
 
-Only four commands have a `--debug` option. It is not a log level, and it stands after the command.
-
-| Command | What `--debug` does |
-| --- | --- |
-| `canfar create KIND IMAGE --debug` | Prints the request on standard error, with the values of `--env`, then sends it. |
-| `canfar ps --debug`, `canfar info SESSION_ID --debug` | Warns about values that are missing or unreadable in the reply. For `ps`, it has no effect with `-q` or `-o`. |
-| `canfar version --debug` | Prints details of your environment and of the dependencies, for a bug report. |
+Only four commands have a `--debug` option: [`canfar create`](cli-help.md#canfar-create),
+[`canfar ps`](cli-help.md#canfar-ps), [`canfar info`](cli-help.md#canfar-info) and
+[`canfar version`](cli-help.md#canfar-version). It is not a log level, and it stands after the command.
 
 To see more log messages of any command, use a root option, as in `canfar --log-level debug login srcnet`. You can
 combine the two: `canfar --log-level debug info SESSION_ID --debug`.

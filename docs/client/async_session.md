@@ -56,11 +56,8 @@ asyncio.run(main())
 ## Results and failures
 
 Each method takes the arguments of its counterpart in `Session`, and returns the same result once you `await` it.
-[What the methods return](session.md#what-the-methods-return), [Raise on failures](session.md#raise-on-failures),
-and [Find the method for a task](session.md#find-the-method-for-a-task) therefore hold here too.
-
-After v1.6.0, a failure that is not an HTTP error, such as a reply to `info()` that is not JSON, raises as in
-`Session`. Up to v1.6.0, `AsyncSession` logs it and returns the other results.
+[What the methods return](session.md#what-the-methods-return) and [Raise on failures](session.md#raise-on-failures)
+therefore hold here too.
 
 `AsyncSession` uses an `httpx2.AsyncClient` of its own, not a synchronous client in a thread. To share its
 connections with other clients, pass an `httpx2.AsyncBaseTransport`. See

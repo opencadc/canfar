@@ -44,7 +44,6 @@ If the installer asks for a
 [method](https://github.com/vercel-labs/skills/blob/main/docs/commands.md#scope-and-methods), keep the symbolic
 link, which it recommends. Choose the copy method if your system does not support symbolic links.
 
-<span id="next-steps"></span>
 With the skill alone, the agent can answer questions from the documentation. To launch Sessions or copy data, the
 agent also needs the [client](../client/get-started.md), and you need an
 [account with access](get-started.md#get-access). The agent installs the client only when you ask for it.
@@ -56,40 +55,30 @@ a request fits its description.
 
 === "Claude Code"
 
-    In Claude Code, [type `/canfar`](https://code.claude.com/docs/en/skills) and your request:
-
-    ```text { .canfar-wrap }
-    /canfar explain where I should save my CANFAR results so they survive the end of a session.
-    ```
+    In Claude Code, [type `/canfar`](https://code.claude.com/docs/en/skills) and your request.
 
 === "Codex"
 
     In the Codex CLI or the Codex editor extension,
     [type `$` and select `canfar`](https://learn.chatgpt.com/docs/build-skills#how-chatgpt-and-codex-use-skills), or
-    find the skill with `/skills`. Then send your request:
-
-    ```text { .canfar-wrap }
-    $canfar explain where I should save my CANFAR results so they survive the end of a session.
-    ```
+    find the skill with `/skills`. Then send your request.
 
 === "Cursor"
 
     In the Agent chat of Cursor, [type `/`, select `canfar`](https://cursor.com/docs/skills#how-skills-work), and
-    add your request:
-
-    ```text { .canfar-wrap }
-    /canfar explain where I should save my CANFAR results so they survive the end of a session.
-    ```
+    add your request.
 
 === "GitHub Copilot"
 
     In the chat of GitHub Copilot in Visual Studio Code,
     [type `/`, select `canfar`](https://code.visualstudio.com/docs/agent-customization/agent-skills#use-skills-as-slash-commands),
-    and add your request:
+    and add your request.
 
-    ```text { .canfar-wrap }
-    /canfar explain where I should save my CANFAR results so they survive the end of a session.
-    ```
+Try this request first:
+
+```text { .canfar-wrap }
+Explain where I should save my CANFAR results so they survive the end of a session.
+```
 
 ## Ask for what you want
 

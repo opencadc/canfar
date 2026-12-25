@@ -86,16 +86,6 @@ every VOSpace address, archive, table format, or remote service. Do not put a pa
 <span id="cross-matching-catalogues"></span>
 <span id="time-series-visualisation"></span>
 <span id="typical-workflow"></span>
-
-## Look at the data
-
-A typical inspection has these steps:
-
-1. Open a FITS image, a table, or the result of an archive search.
-2. Inspect the metadata and the coordinates of an image before you interpret what you see.
-3. Use the tools for images, tables, and catalogues.
-4. Export what you want to keep to a directory under `/arc`.
-
 <span id="data-export"></span>
 <span id="integration-with-canfar"></span>
 <span id="collaborative-features"></span>
@@ -103,8 +93,7 @@ A typical inspection has these steps:
 
 ## Save what you export
 
-Figures, tables, and regions under `/arc` stay when the Session ends. With each file, record the path of the input,
-the image, and the display settings that matter.
+Figures, tables, and regions under `/arc` stay when the Session ends. With a figure, record its display settings.
 
 Some analysis must run again later, or needs more than a Firefly Session has. For that, use Python in a
 [Notebook Session](notebook.md) or a [`headless` Session](batch.md).

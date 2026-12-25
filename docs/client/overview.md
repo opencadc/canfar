@@ -25,8 +25,6 @@ with Overview() as overview:
 
 If the Server does not answer at all, `availability()` raises an `httpx2.HTTPError`, which also ends the script.
 
-After v1.6.0, `Overview` uses the `transport` that you pass, so you can
-[test it without a Server](client.md#test-without-a-server). Up to v1.6.0, it replaces your transport and sends
-real requests.
+[Up to v1.6.0](updates.md#after-v160), `Overview` ignores the `transport` that you pass and sends real requests.
 
 ::: canfar.overview.Overview

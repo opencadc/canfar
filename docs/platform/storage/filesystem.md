@@ -35,7 +35,6 @@ outside a Session, or when the file is in Vault.
 <span id="ephemeral-and-persistent-caches"></span>
 <span id="session-local-cache"></span>
 <span id="persistent-cache"></span>
-<span id="read-the-same-file-many-times"></span>
 
 Each `open()` in a recipe downloads the whole file before the first read. That is right for a file that you read
 completely and once. To read a small part of a large file, [pass `block_size`](../../client/data.md#ranges). To read

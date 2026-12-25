@@ -10,7 +10,7 @@ to the details.
 ## What is the CANFAR Science Platform?
 
 CANFAR runs interactive and batch Sessions for astronomy, next to your project storage, VOSpace Services, and
-published Container Images. [Platform concepts](../concepts.md#parts) names the parts.
+published Container Images. [How CANFAR Works](../concepts.md#parts) names the parts.
 
 <span id="authentication-and-access-issues"></span>
 <span id="cant-access-files-or-storage"></span>

@@ -80,13 +80,7 @@ finally:
 `certificate="/home/USERNAME/.ssl/cadcproxy.pem"` passes an X.509 certificate file in the same way. If you pass
 both, the token wins. Neither changes your saved configuration.
 
-`filesystem()` raises these errors, and the reference of [`canfar.storage`](storage.md) has every argument:
-
-| Error | Cause |
-| --- | --- |
-| `KeyError` | Your configuration has no such Storage Identifier. |
-| `canfar.exceptions.context.AuthContextError` | The saved login or the certificate is missing, has expired, or does not work. The message names the `canfar login` command to run. It never shows the credential. |
-| `canfar.hooks.httpx.auth.AuthenticationError` | The client could not renew the saved token. |
+The reference of [`canfar.storage`](storage.md) has every argument and every error.
 
 <span id="byte-ranges"></span>
 

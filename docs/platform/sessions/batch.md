@@ -384,9 +384,8 @@ Each option has its rules:
 - Without `--cpu` and `--memory`, the Session is [flexible](limits.md#flexible-and-fixed). Set them when you have
   measured what the script needs. A larger request [does not start sooner](limits.md#scheduling).
 - Repeat `--env KEY=VALUE` for each variable. You cannot set some names: the Server sets `HOME`, `PWD`,
-  `OMP_NUM_THREADS`, and the names that start with `skaha_`, and the client sets `REPLICA_ID` and `REPLICA_COUNT`.
-- `--env OMP_NUM_THREADS=4` therefore has no effect. To get 4 [threads](limits.md#threads), request 4 cores, or
-  write `export OMP_NUM_THREADS=4` into `run.sh`.
+  [`OMP_NUM_THREADS`](limits.md#threads), and the names that start with `skaha_`, and the client sets `REPLICA_ID`
+  and `REPLICA_COUNT`.
 - To request a GPU, add `--gpu 1` on a [Server with GPUs](limits.md#gpus).
 
 <span id="private-images"></span>
@@ -527,21 +526,9 @@ Write results under `/arc/home/USERNAME/` or `/arc/projects/PROJECT/`. They stay
 `/scratch` is faster, but each Session has its own, and the Server deletes it with the Session. If the script
 works in `/scratch`, let it [copy the results to `/arc`](../storage/transfers.md#scratch) as its last step.
 
-The Server removes a finished `headless` Session by itself. To delete Sessions sooner, use `canfar prune`.
-
-!!! danger "`canfar prune` asks no question"
-
-    It deletes every Session that fits, with its logs. List the Sessions first with
-    `canfar ps --all --kind headless`.
-
-```bash title="On your computer"
-canfar prune reduce- headless Completed
-```
-
-This command deletes your `Completed` `headless` Sessions whose names start with `reduce-`, such as the replicas
-`reduce-1` to `reduce-100`. For the failed ones, write `Failed` in place of `Completed`. To delete one Session, also
-when it still waits or runs, run `canfar delete SESSION_ID`.
-[Delete many Sessions](manage.md#delete-many) has the Python form.
+The Server removes a finished `headless` Session by itself. To delete Sessions sooner, or while they still wait or
+run, see [Delete a Session](manage.md#delete). For all replicas of one run, see
+[Delete many Sessions](manage.md#delete-many).
 
 <span id="troubleshooting"></span>
 
@@ -553,9 +540,7 @@ Read the log first. Then correct the script, test it in the notebook, and launch
 | --- | --- |
 | `No such file or directory` | Check the path. The full path of a file on CANFAR starts with `/arc`, and not with a directory of your computer. |
 | `ModuleNotFoundError` | The image does not have the package. [Install it under your home directory](notebook.md#packages) in a notebook with the same image, or choose another image. |
-| `EOFError` | The script asks a question. [Prepare the script](#prepare-the-script) without `input()`. |
 | `Killed` | The script needs more memory. [Request a fixed amount](#set-cores-memory-and-variables). |
 | `Completed`, but a result is missing | Look for its path in the script. A file outside `/arc` was inside the container, and it is gone. |
 | An empty log | `canfar events SESSION_ID` shows what the Server did with the Session. |
-| No log and no Session | The script ended more than 1 hour ago. [Save the output to a file](#keep-log), and launch it again. |
 | Something else | [Troubleshooting & Support](../support/index.md#failed) has more cases, and tells you how to get help. |

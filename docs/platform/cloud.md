@@ -71,7 +71,6 @@ cloud. Keep to these rules while you still use the VM:
    [`/arc` or in a VOSpace Service](storage/index.md#locations).
 3. Explore in a notebook or a desktop Session. Run commands that need no attention in a
    [`headless` Session](sessions/batch.md).
-4. Copy remote files to `/scratch` when a program needs a local file. Then copy the results to persistent storage,
-   because `/scratch` ends with the Session.
+4. [Work in `/scratch`](storage/transfers.md#scratch) when a program needs a local file, and copy the results to `/arc`.
 
 For help with the choice of a workflow, [contact support](support/index.md#contact).

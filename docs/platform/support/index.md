@@ -228,15 +228,11 @@ Do not repeat a command that deletes or moves data while you do not know who own
 
 ## An image is not in the list { #image-not-listed }
 
-The Server lists an image for a kind only under these conditions:
-
-- The image is in a public project of a registry that the Server trusts.
-- The image has the label of that kind in the registry. A new push needs
-  [the label again](../containers/registry.md#label).
-- The tag is the first one that the registry reports for the image.
-- The Server has read the registry since then. By default it does so every 30 minutes.
-
-Until the image is in the list, [launch it with a registry credential](../containers/registry.md#private).
+The Server lists an image for a kind only if the image is in a public project, has the label of that kind, and the
+Server has read the registry since then, by default every 30 minutes.
+[Label the image after every push](../containers/registry.md#label) has all the rules, for example for an image with
+several tags. Until the image is in the list,
+[launch it with a registry credential](../containers/registry.md#private).
 
 <span id="critical-data-issues"></span>
 

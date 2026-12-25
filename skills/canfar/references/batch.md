@@ -18,12 +18,9 @@ Use an image that holds the worker's dependencies, plus `canfar` when the
 worker imports the distributed helpers, and pin a version tag. The platform's
 standard images, such as `skaha/astroml`, ship the client, a release or two
 behind at times. Confirm the image is listed by
-`canfar image ls --kind headless`. A private image uses its full
-`HOST/PROJECT/IMAGE:TAG` name and `--private` (or `private=True` in Python).
-A private launch needs a saved credential or
-`CANFAR_REGISTRY__USERNAME` and `CANFAR_REGISTRY__SECRET`. Public images need
-none. Details are under
-[Container Registry](https://www.opencadc.org/canfar/edge/platform/containers/registry/#private).
+`canfar image ls --kind headless`. For a private image, pass `--private`
+(`private=True` in Python) and follow step 2 of
+[Launch a Session](../SKILL.md#launch-a-session).
 
 ## 2. Write one manifest
 
@@ -98,7 +95,7 @@ spaces into the container command, which drops shell quoting. Keep paths free
 of spaces and pass inputs through the manifest.
 
 ```bash
-canfar create headless IMAGE --name RUN --replicas 64 --env RUN_DIR=/arc/projects/PROJECT/runs/RUN --env MANIFEST=/arc/projects/PROJECT/runs/RUN/manifest.json -o json -- python /arc/projects/PROJECT/runs/RUN/worker.py
+canfar create headless skaha/astroml:latest --name RUN --replicas 64 --env RUN_DIR=/arc/projects/PROJECT/runs/RUN --env MANIFEST=/arc/projects/PROJECT/runs/RUN/manifest.json -o json -- python /arc/projects/PROJECT/runs/RUN/worker.py
 ```
 
 - Stdout is a JSON array of accepted Session IDs. Replicas are named `RUN-1`
@@ -141,7 +138,7 @@ async def submit(replicas: int) -> list[str]:
     async with AsyncSession(concurrency=64, timeout=120) as sessions:
         ids = await sessions.create(
             name=RUN.name,
-            image="IMAGE",
+            image="skaha/astroml:latest",
             kind="headless",
             cmd="python",
             args=str(RUN / "worker.py"),
@@ -194,9 +191,10 @@ IDs per call:
 canfar delete SESSION_ID_1 SESSION_ID_2 --force
 ```
 
-`delete` and `prune` exit 1 and name on stderr any Session they could not
-delete. Python `destroy(ids)` returns a success boolean per ID; report any
-`False`.
+After v1.6.0, `delete` and `prune` exit 1 and name on stderr any Session they
+could not delete. Up to v1.6.0, both exit 0 and `prune` counts a failed
+deletion as done, so confirm with `canfar ps --all -o json`. Python
+`destroy(ids)` returns a success boolean per ID; report any `False`.
 Results, manifests, and records stay on storage.
 
 Cleanup by name is the fallback when IDs were lost. It removes one status per

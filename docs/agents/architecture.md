@@ -4,13 +4,8 @@ Use these notes to find your way in the code. They are not a list of refactoring
 
 ## Module map
 
-- Domain request, response, and configuration models are in `canfar/models/`.
-- HTTP composition, credential precedence, and the sync and async clients are in `canfar/client.py`. It attaches the hooks of `canfar/hooks/httpx/`.
-- The library operations for users are in `canfar/sessions.py`, `canfar/images.py`, `canfar/context.py`, and `canfar/overview.py`.
-- The Typer command adapters are in `canfar/cli/`. Keep them thin over the library modules. `canfar/cli/main.py` loads the built-in commands from `_COMMANDS` and extensions from installed `canfar.commands` entry points. Root help and root completion use summaries. A call and nested completion load the selected command. See [CLI Extensions](../cli/extensions.md). `canfar/__init__.py` also loads `authentication`, `server`, `login`, and `alogin` on first use.
-- The login flows are in `canfar/auth/`. The request and response hooks are in `canfar/hooks/`.
-- `canfar/server.py` has the public operations for Servers. `canfar/_server_discovery.py` finds the Servers.
-- Logging, request builders, the registry lookup, and other helper modules are in `canfar/utils/`. The request, failure-logging, and `errors` policy helpers of the Session clients are in `canfar/helpers/session.py`.
+[`AGENTS.md`](https://github.com/opencadc/canfar/blob/main/AGENTS.md) maps the modules. `canfar/__init__.py` loads
+`authentication`, `server`, `login`, and `alogin` on first use.
 
 ## Current seams
 
@@ -21,21 +16,8 @@ Use these notes to find your way in the code. They are not a list of refactoring
 - The request builders in `canfar/utils/build.py` are good test targets for the shape and validation of a payload.
 - Logging is stdlib `logging`, Rich on stderr, and an optional JSON Lines file with `--log-file` (`canfar/utils/logging.py`). There is no Logfire, OTLP, or `telemetry.py` layer.
 
-## Authentication configuration
-
-The Authentication Records, `OIDCCredential` and `X509Credential`, are in `Configuration.authentication`. The bound
-`config.editor` owns validated edits and atomic saves. The operations in `canfar.authentication` and `canfar.server`
-own the decisions about credentials, Servers, and Server Selection. `ActiveConfig` stores the references to the active
-Authentication Record and Server. `HTTPClient` composes `Configuration` and resolves those records for transport.
-The history of Server Selection is on `ActiveConfig` and in `canfar.server`. There is no separate `selection.py`.
-
-## Test caveats
-
-- A test that contacts a live CANFAR endpoint must have the markers `slow` and `integration`, also when it is fast. Continuous integration leaves out only `slow` tests.
-- `pytest -m "not slow"` needs no CANFAR credentials.
-- The full `uv run --no-sync pytest` needs a valid CANFAR login in `CANFAR_TEST_HOME`, and a platform that answers.
-
-[Run the Tests](../client/testing.md) has the commands.
+<span id="authentication-configuration"></span>
+<span id="test-caveats"></span>
 
 ## Change rules
 

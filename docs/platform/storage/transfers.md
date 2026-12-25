@@ -222,7 +222,7 @@ canfar data du -s arc:/projects/PROJECT/run-42
 canfar data du -s vault:/USERNAME/archive/run-42
 ```
 
-!!! danger "A directory that you may not read looks empty"
+!!! danger "A directory that you cannot read looks empty"
 
     `cp -R` and `du` print no error for such a directory. The check passes, although the files of that directory are
     not in the copy. In a Session, run `find /arc/projects/PROJECT/run-42 ! -readable`. It must print nothing.
@@ -321,8 +321,8 @@ cp /scratch/result.fits /arc/projects/PROJECT/result.fits
 
 These points keep the work safe and fast:
 
-- **`canfar data` in a Session needs the client and a login there.**
-  [Install the client](../../client/get-started.md#install) if the image lacks it, and run `canfar login cadc` once.
+- **`canfar data` in a Session needs the client.** [Install it](../../client/get-started.md#install) if the image
+  lacks it. In a Session on the CANFAR Server, [you are logged in](../../cli/authentication-contexts.md#cadc).
 - **For an input in ARC, use plain `cp`.** `cp /arc/projects/PROJECT/cube.fits /scratch/` needs no login.
 - **The Server deletes `/scratch` with the Session.** Copy the results out as the last step. In a `headless`
   Session, [the script itself must do that](../sessions/batch.md#results).

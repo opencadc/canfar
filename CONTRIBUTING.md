@@ -66,12 +66,8 @@ uv run pytest tests -m "not slow"
 `pre-commit` runs every hook on all files that Git tracks, so run `git add` for a new file first. The hooks include
 Ruff for format and lint, ty for types, and scanners for secrets. `pytest` runs the fast tests.
 
-Continuous integration (CI) runs the same two checks on every pull request to `main`. It runs the tests with
-Python 3.11 to 3.15, and fails when they cover less than 75% of the code.
-
-Tests with the marker `slow` use a real Server and need a CANFAR account. CI runs them after a change of
-`canfar/` or `tests/` reaches `main`. To run one test file or the slow tests, see
-[Run the Tests](https://www.opencadc.org/canfar/edge/client/testing/).
+[Run the Tests](https://www.opencadc.org/canfar/edge/client/testing/) says what continuous integration runs, and how to
+run one test file or the slow tests, which need a CANFAR account.
 
 <span id="contributing-to-documentation"></span>
 <span id="documentation"></span>
@@ -104,7 +100,7 @@ Five more rules apply:
   name of a coding agent.
 - **Headings** that other pages link to have a fixed id, such as `## Renew a Session { #renew }`. Keep the id
   when you change the heading.
-- **Links** stand in the text where the reader needs them. Do not end a page with a list such as "Next steps".
+- **Links** go into the text where the reader needs them. Do not end a page with a list such as "Next steps".
 - **Examples** work as shown, and use the image `skaha/astroml:latest`.
 
 These fast tests compare the pages with the code:

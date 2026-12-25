@@ -7,11 +7,21 @@ title: Sessions Overview
 # Sessions
 
 A Session is a computing environment that a Science Platform Server runs for you. It has the software of one
-Container Image, the cores and memory that you request, and your CANFAR storage.
+[Container Image](../containers/index.md#choose), the [cores and memory](limits.md#flexible-and-fixed) that you
+request, and your [CANFAR storage](../storage/index.md).
 
 <span id="session-management"></span>
 <span id="creating-sessions"></span>
 <span id="start-a-session"></span>
+<span id="integration-with-platform-services"></span>
+<span id="container-environments"></span>
+<span id="cvmfs-software-repositories"></span>
+<span id="authentication-permissions"></span>
+<span id="flexible-allocation-default"></span>
+<span id="fixed-allocation"></span>
+<span id="resource-allocation"></span>
+<span id="resource-selection-guide"></span>
+<span id="resource-requests"></span>
 
 To launch a Session now, follow [Launch a Session](manage.md#launch). [Settings](manage.md#settings) explains each
 field of the launch form.
@@ -58,8 +68,7 @@ stops the Session to make room for work with a higher priority. After such a sto
 beginning, with an empty `/scratch`.
 
 You cannot stop a Session and start it again. It runs until you delete it, until its command ends, or until its
-[lifetime](limits.md#lifetime) is over. By default that is 4 days for an interactive Session and 14 days for a
-`headless` Session.
+[lifetime](limits.md#lifetime) is over.
 
 The portal hides `Failed` and `headless` Sessions. [`canfar ps --all`](manage.md#status) lists every status.
 
@@ -83,27 +92,6 @@ You cannot get files in `/scratch` back. Copy your results to
 [`/arc` or a VOSpace Service](../storage/index.md#locations) before you delete a Session, and before its lifetime is
 over.
 
-<span id="integration-with-platform-services"></span>
-<span id="container-environments"></span>
-<span id="cvmfs-software-repositories"></span>
-<span id="authentication-permissions"></span>
-<span id="flexible-allocation-default"></span>
-<span id="fixed-allocation"></span>
-<span id="resource-allocation"></span>
-<span id="resource-selection-guide"></span>
-<span id="resource-requests"></span>
-
-## What you choose at launch
-
-Each launch combines three choices.
-
-- **Image.** [Choose an image](../containers/index.md#choose) that holds your software, or load
-  [Alliance software from CVMFS](../cvmfs.md).
-- **Resources.** Leave out cores and memory for a [flexible Session](limits.md#flexible-and-fixed), or request a
-  fixed amount, which can wait longer.
-- **Storage.** Every Session sees the same `/arc`. Your [groups and permissions](../permissions.md) decide what you
-  may read there.
-
 <span id="api-access-to-sessions"></span>
 <span id="session-apis"></span>
 <span id="related-guides"></span>
@@ -111,7 +99,7 @@ Each launch combines three choices.
 ## Sessions from a program
 
 The client has every Session operation as a [CLI command](../../cli/cli-help.md) and as a method of the Python
-class [Session](../../client/session.md), synchronous and asynchronous. The Python methods return plain lists and
-dictionaries. [Common Tasks in Python](../../client/examples.md) has examples that run.
+classes [Session](../../client/session.md) and [AsyncSession](../../client/async_session.md). The methods return plain
+lists and dictionaries. [Common Tasks in Python](../../client/examples.md) has examples that run.
 
 Some applications have an API of their own when the Session is `Running`, which their documentation describes.

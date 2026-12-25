@@ -24,16 +24,10 @@ case, as in `Session(timeout=120)`.
 | `CANFAR_RAISE_HTTP_ERRORS` | `true` | Treat a reply with the HTTP status 4xx or 5xx as an error. With `false`, a launch reports the text of such a reply as a Session ID. |
 | `CANFAR_ERRORS` | `ignore` | What `Session` and `AsyncSession` do with a failed request. `ignore` logs it and returns the other results. `raise` raises `SessionRequestError` after the last request. The `canfar` commands always use `ignore`. |
 
-`canfar data` reads only `CANFAR_TOKEN` and `CANFAR_CERTIFICATE`, and uses them for each storage.
+Of these variables, `canfar data` uses only `CANFAR_TOKEN` and `CANFAR_CERTIFICATE`, for each storage. An invalid
+`CANFAR_TIMEOUT`, `CANFAR_CONCURRENCY` or `CANFAR_RAISE_HTTP_ERRORS` stops it with `Credential cannot be used.`
 
-To use a token instead of a certificate, set `CANFAR_TOKEN` and `CANFAR_URL`.
-[Credentials](client.md#credentials) has the Python form.
-
-```bash title="On your computer"
-export CANFAR_TOKEN=TOKEN
-export CANFAR_URL=https://ws-uv.canfar.net/skaha/v1
-canfar ps
-```
+To use a token instead of a saved login, see [Give a program a token](../cli/authentication-contexts.md#token).
 
 !!! danger "Unset both credential variables before you log in to another IDP"
 
@@ -87,7 +81,8 @@ The file is `~/.canfar/config.yaml`. `canfar config path` prints the path on you
 no file and works with the [defaults](#keys). The client creates the file when it first saves something, for
 example at `canfar login`.
 
-This is a complete file after `canfar login cadc` and `canfar registry login`. The client sorts the keys by name.
+This is the file after `canfar login cadc` and `canfar registry login`, without the `resources` of the Server, which
+[Limits for a program](../platform/sessions/limits.md#limits-for-a-program) shows. The client sorts the keys by name.
 
 ```yaml title="~/.canfar/config.yaml"
 active:
@@ -114,25 +109,6 @@ servers:
     - x509
     idp: cadc
     name: canfar
-    resources:
-      fixed:
-        cores:
-          max: 16
-          min: 1
-        ram:
-          max: 192
-          min: 1
-      flexible:
-        cores:
-          max: 16
-          min: 1
-        ram:
-          max: 32
-          min: 4
-      gpus:
-        max: 28
-        min: 1
-      sessions: 5
     storage:
       arc:
         uri: ivo://cadc.nrc.ca/arc
@@ -148,8 +124,6 @@ servers:
     version: v1
 version: 3
 ```
-
-The numbers under `resources` are examples. Each Server reports its own.
 
 !!! danger "The file holds secrets as plain text"
 
@@ -170,12 +144,8 @@ file. These values are the exceptions:
 
 ### Files of older clients
 
-The client upgrades a file of version 1 (v1.4.1) or version 2 (v1.5.x) when it first reads it. It rewrites the
-file and prints a line such as `Migrating canfar client config v2 → v3` on standard error. The upgrade removes the
-keys that no longer exist: `cores`, `ram`, `gpus` and `status` of each Server, `console.file`, and the `registry`
-block with its credential. Run `canfar registry login` again after it.
-
-An older client cannot read a file that a newer client wrote. The [Upgrade Guide](migration.md) has the steps.
+The client upgrades an older file when it first reads it, and an older client cannot read the new file. The
+[Upgrade Guide](migration.md#upgrade-from-v15-to-v16) says what the upgrade keeps and removes.
 
 ## Keys { #keys }
 

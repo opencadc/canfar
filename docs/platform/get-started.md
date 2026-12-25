@@ -25,8 +25,7 @@ You need an account, and the account needs access to the platform before it can 
    username and a short description of your research.
 
 The operator of a Science Platform Server decides
-[who can use it](support/faq.md#who-can-use-canfar-and-what-does-it-cost). If you can sign in to CANFAR but cannot
-launch a Session, write to its operator at [support@canfar.net](mailto:support@canfar.net).
+[who can use it](support/faq.md#who-can-use-canfar-and-what-does-it-cost).
 
 <span id="4-launch-your-first-session"></span>
 <span id="2-run-your-first-notebook"></span>
@@ -96,16 +95,11 @@ the same way.
     Below the cell, the path `/arc/home/USERNAME` and a list of file names. The list has the file that you uploaded.
 
 The cell saved the list as `first-result.txt` in your home directory. To keep a file, save it under `/arc`. The
-Server deletes everything else, including `/scratch`, together with the Session.
+Server deletes everything else, including `/scratch`, together with the Session, and you cannot get it back.
 
 ## Delete the Session
 
 Closing the browser tab does not end the Session. It runs until you delete it or until it expires.
-
-!!! danger "You lose the files in `/scratch`"
-
-    The Server deletes `/scratch` together with the Session, and you cannot get the files back. In this guide, all
-    files are under `/arc`, so you lose nothing.
 
 1. Go back to the Science Portal.
 2. On the card of the Session, select **Delete session**. The buttons on a card are icons, and their names appear

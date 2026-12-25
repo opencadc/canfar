@@ -48,26 +48,12 @@ queued requests do not time out on your side.
 
 ## Credentials { #credentials }
 
-A client uses the first credential that it finds: `token`, then `certificate`, then the saved Authentication
-Record of `authentication_idp`, then the active one. To
-[give a program a token](../cli/authentication-contexts.md#token) instead of your saved login, pass `token` and
-`url`, or set `CANFAR_TOKEN` and `CANFAR_URL`:
+[Give a program a token](../cli/authentication-contexts.md#token) shows how to replace your saved login for one client.
+The reference below has the order of the credentials. If a `certificate` has expired, or `token` or `certificate` comes
+without `url`, the constructor raises `pydantic.ValidationError`.
 
-```python
-from canfar.sessions import Session
-
-with Session(token="TOKEN", url="https://ws-uv.canfar.net/skaha/v1") as session:
-    print(session.fetch())
-```
-
-A `token` or a `certificate` replaces your saved login for this client only:
-
-- It needs `url`, the address of the Server with its API version. Without `url`, or with a `certificate` that
-  has expired, the constructor raises `pydantic.ValidationError`.
-- The client never saves it or refreshes it, and nothing checks when a `token` expires.
-- An empty `token` counts as no token.
-
-Without them, the client reads the saved Authentication Record when you first use `client` or `asynclient`:
+Without a `token` or a `certificate`, the client reads the saved Authentication Record when you first use `client` or
+`asynclient`:
 
 - If an OpenID Connect (OIDC) token has expired, the client refreshes it and saves the new token.
 - If the certificate file is missing or damaged, or the record has no refresh token, that first use raises a

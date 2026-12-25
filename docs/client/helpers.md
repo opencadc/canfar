@@ -124,9 +124,6 @@ for replica in (1, 2, 3):
 
 <span id="validation-and-errors"></span>
 
-The two functions treat a wrong `replica` differently. `chunk` raises `ValueError` unless `replica` is between 1
-and `total`. `stripe` returns no items for such a `replica`. A `total` of 0 or less raises `ValueError` in both.
-
 <span id="api-reference"></span>
 
 ::: canfar.helpers.distributed

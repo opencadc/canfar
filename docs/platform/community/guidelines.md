@@ -75,8 +75,7 @@ guarantee nothing. A date appears only when the team has committed to a delivery
 
 ## Give feedback on the Data beta
 
-The `canfar data` commands and the Python tools in `canfar.storage` are in beta. The help of `canfar data` says so.
-The commands themselves and the Python calls print no notice.
+The `canfar data` commands and the Python tools in `canfar.storage` are in beta.
 
 Start a discussion in [Feedback](https://github.com/opencadc/canfar/discussions/categories/feedback), or join one
 about the same workflow. Maintainers link each issue or proposal that grows out of your report.

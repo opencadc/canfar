@@ -10,14 +10,7 @@ The `canfar` command launches and manages Sessions, copies files, and keeps your
 
 !!! info "Newer than v1.6.0"
 
-    These behaviours came after v1.6.0:
-
-    - `canfar delete` and `canfar prune` name the Sessions that they could not delete, and exit with 1.
-    - `canfar prune` deletes `Completed` Sessions by default. v1.6.0 selects `Succeeded`.
-    - `canfar info`, `open`, `events`, `logs` and `delete` exit with 1 when no Server is active. In v1.6.0 they
-      exit with 0.
-    - An invalid client setting, such as `CANFAR_TIMEOUT`, gives one line for each problem. v1.6.0 prints a Python
-      traceback.
+    [What's New](../client/updates.md#after-v160) lists the exit codes and messages that changed after v1.6.0.
 
 Words in capitals, such as `SESSION_ID`, stand for your own values. `--help` after `canfar` or after any command
 prints the options of the client that you have installed.
@@ -100,10 +93,6 @@ out, were unreachable, or failed. After a timeout, it names a command with twice
 
 Show the active Authentication Record and its Server. `canfar auth` alone does the same.
 
-```text
-canfar auth show [OPTIONS]
-```
-
 | Option | Value | Meaning |
 | --- | --- | --- |
 | `--output`, `-o` | `json` or `yaml` | Print the record as JSON or YAML. |
@@ -114,10 +103,6 @@ your certificate. To test a login, run `canfar ps`.
 ### `canfar auth ls` { #canfar-auth-ls }
 
 List your Authentication Records, and mark the active one.
-
-```text
-canfar auth ls [OPTIONS]
-```
 
 | Option | Value | Meaning |
 | --- | --- | --- |
@@ -145,7 +130,7 @@ canfar auth rm [OPTIONS] IDP
 
 | Option | Value | Meaning |
 | --- | --- | --- |
-| `--force`, `-f` | | Delete the active record without asking. The command asks for no other record. |
+| `--force`, `-f` | | Delete the active record without asking. For any other record, the command does not ask. |
 
 When you delete the active record, another record becomes active, without a Server. Run
 `canfar server use SERVER_NAME` next. When you delete your only record, everything returns to the defaults: the
@@ -154,10 +139,6 @@ record `cadc` and the Server `canfar`. The certificate file stays on your disk.
 ### `canfar auth purge` { #canfar-auth-purge }
 
 Delete all Authentication Records and their Servers, and return to the defaults `cadc` and `canfar`.
-
-```text
-canfar auth purge --force
-```
 
 | Option | Value | Meaning |
 | --- | --- | --- |
@@ -171,10 +152,6 @@ Your registry credentials, your console settings and your certificate files stay
 ### `canfar server ls` { #canfar-server-ls }
 
 List the Servers of the active IDP with their limits. If none is saved, the command looks for them first.
-
-```text
-canfar server ls [OPTIONS]
-```
 
 | Option | Value | Meaning |
 | --- | --- | --- |
@@ -245,7 +222,7 @@ canfar create [OPTIONS] KIND IMAGE [-- CMD [ARGS]...]
 - **A value outside its range** is a usage error with exit code 2, before any request and even with `--dry-run`.
   When the Server offers no GPU, the client accepts only `--gpu 0`. A Server can also
   [offer GPUs that it does not have](../platform/sessions/limits.md#gpus).
-- **Your command starts after `--`.** Everything after it belongs to your command, also words that look like
+- **Your command starts after `--`.** Everything after it belongs to your command, even words that look like
   options of `canfar`. `canfar create headless skaha/astroml:latest -- python run.py --debug` passes `--debug` to
   the script. Put `-o` before `--`. The Server splits the command at each space, so
   [an argument with spaces breaks apart](../platform/sessions/batch.md#put-several-steps-into-a-script-file).
@@ -268,10 +245,6 @@ canfar create [OPTIONS] KIND IMAGE [-- CMD [ARGS]...]
 ### `canfar ps` { #canfar-ps }
 
 List your Sessions. Without options, the list holds the `Pending` and `Running` ones.
-
-```text
-canfar ps [OPTIONS]
-```
 
 | Option | Value | Meaning |
 | --- | --- | --- |
@@ -410,10 +383,6 @@ others.
 
 Show the load of the active Server and the largest Session that you can request.
 
-```text
-canfar stats
-```
-
 Under **CPU** and **RAM**, `Usage` is what the Server has set aside for Sessions, not what they use, and `Total` is
 what the Server has. The reply has GPU numbers only on some Servers. **Maximum Resource Requests** shows the fixed and
 flexible maxima that the client saved for the active Server, or `unknown`. A maximum does not mean that this capacity
@@ -424,10 +393,6 @@ is free now.
 ### `canfar image ls` { #canfar-image-ls }
 
 List the Container Images that the active Server offers.
-
-```text
-canfar image ls [OPTIONS]
-```
 
 | Option | Value | Meaning |
 | --- | --- | --- |
@@ -480,10 +445,6 @@ credential.
 
 List your registry credentials with host, username and source, and never the secret.
 
-```text
-canfar registry ls [OPTIONS]
-```
-
 | Option | Value | Meaning |
 | --- | --- | --- |
 | `--output`, `-o` | `json` or `yaml` | Print the credentials as JSON or YAML. |
@@ -499,10 +460,6 @@ and serves every host that has no saved credential.
 ### `canfar config show` { #canfar-config-show }
 
 Show the whole [configuration](../client/configuration.md#keys), with each secret as `**********`.
-
-```text
-canfar config show [OPTIONS]
-```
 
 | Option | Value | Meaning |
 | --- | --- | --- |
@@ -534,17 +491,9 @@ An invalid value changes nothing, and the command exits with 1.
 
 Print the path of the configuration file.
 
-```text
-canfar config path
-```
-
 ### `canfar version` { #canfar-version }
 
 Print the version of the client.
-
-```text
-canfar version [OPTIONS]
-```
 
 | Option | Value | Meaning |
 | --- | --- | --- |
@@ -557,10 +506,6 @@ The path of the Python program in the `--debug` output can hold your username. R
 ### `canfar feedback` { #canfar-feedback }
 
 Print the link for problems, questions, ideas and feedback on the documentation. Clients from v1.5.0 have it.
-
-```text
-canfar feedback
-```
 
 The command prints `https://github.com/opencadc/canfar/issues/new/choose` and nothing else. It needs no login,
 reads no configuration, opens no browser and sends nothing.
@@ -577,8 +522,8 @@ Nine commands print JSON or YAML when you add `-o json` or `-o yaml`: `canfar au
 - **Standard output** holds only the result, without the Server line. Logs, warnings and errors go to standard
   error.
 - **No envelope.** `canfar create` prints a list of Session IDs, and `canfar ps` prints a list of Session objects.
-- **Place.** Put `-o` after the command that owns it, and for `canfar create` before `--`. `--json` and `--yaml`
-  are no options.
+- **Place.** Put `-o` after the command that owns it, and for `canfar create` before `--`. The options `--json` and
+  `--yaml` do not exist.
 
 To keep the ID of a new Session in a shell variable, read the first item of the list. This example uses `jq`:
 
@@ -616,7 +561,7 @@ Without `-o`, most commands first print a line that names the active Server, suc
 Exit code 0 does not always mean success:
 
 - `canfar create` launched only some of the replicas. It does not say how many failed, so count the IDs.
-- `canfar renew` failed to renew a Session, or you are not logged in.
+- `canfar renew` failed to renew a Session.
 - `canfar info`, `canfar events`, `canfar logs` or `canfar open` got no reply for a Session.
 - You answered No to `canfar delete` or `canfar auth rm`.
 - You cancelled the choice of an IDP or a Server in `canfar login`, or its input ended there. Nothing is saved
@@ -649,7 +594,7 @@ With `-o`, a failed command prints one of these codes on standard error.
 | `server.discovery_failed` | The search for Servers failed, because no registry of Servers answered. | Check your network, then run `canfar login IDP` with a longer `--timeout`. |
 | `server.none_available` | No Server is active, or the search found none. | Run `canfar server ls`, then `canfar server use SERVER_NAME`. |
 | `config.invalid` | The client cannot read the configuration file. | Correct the file, or delete it and log in again. |
-| `logging.invalid_env_value` | `CANFAR_LOGLEVEL` holds no level. The command exits with 2 before it starts. | Set it to a level, or remove it. |
+| `logging.invalid_env_value` | `CANFAR_LOGLEVEL` holds no level, and no root option sets one. The command exits with 2 before it starts. | Set it to a level, or remove it. |
 | `logging.invalid_file_path` | `--log-file` is `-` or a directory. The command exits with 2 before it starts. | Name a file. |
 | `logging.file_sink_unavailable` | A warning that the client cannot write the log file. The command goes on and logs to standard error. | Check the path and its permissions. |
 | `transport.failure` | A request to the Server or the IDP failed, or the client could not read the reply. | Run the command again with `-v` before it, and read the HTTP status. Without a status in the log, the Server did not answer. |

@@ -121,16 +121,12 @@ queue, but its [events](sessions/manage.md#events) name what it waits for. By de
 The Server knows the address of an interactive Session from the start. The portal and the client offer it only when
 the Session is `Running`.
 
-The programs of a Session run with your user ID and with the groups that you had when you launched it. A `headless`
-command can therefore read and write exactly what you can. A group that you joined later
-[needs a new Session](permissions.md#denied).
-
 <span id="authentication-and-server-selection"></span>
 
 ## Logins and Servers
 
-CANFAR is one Science Platform Server among several, and an account with one Identity Provider (IDP) gives you
-nothing on a Server of another. The client knows the Server `canfar` from the start. It finds others, such as the
+The Server `canfar` is one Science Platform Server among several, and an account with one Identity Provider (IDP)
+gives you nothing on a Server of another. The client knows `canfar` from the start. It finds others, such as the
 Servers of the SKA Regional Centre Network (SRCNet), when you [log in](../cli/authentication-contexts.md#log-in).
 
 If you [select another Server](../cli/authentication-contexts.md#select-a-server), new Sessions go there and

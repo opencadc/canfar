@@ -18,7 +18,7 @@ from canfar.sessions import Session
 with Session() as sessions:
     ids = sessions.create(
         name="analysis",
-        image="IMAGE",
+        image="skaha/astroml:latest",
         kind="notebook",
     )
     if not ids:

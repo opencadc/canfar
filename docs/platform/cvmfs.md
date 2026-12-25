@@ -88,17 +88,12 @@ canfar create headless skaha/astroml:latest -- bash /arc/projects/PROJECT/run.sh
 <span id="advanced-cvmfs-containers-hybrid-model"></span>
 <span id="platform-evolution"></span>
 <span id="related-guides"></span>
-
-## Choose where software lives
-
-| You need | Use |
-| --- | --- |
-| The same environment for every run and every collaborator | A versioned [Container Image](containers/index.md) |
-| A compiler, a library, or a tool that the Alliance already provides | A module from CVMFS |
-| An environment of your project that changes often | An environment under `/arc/projects/PROJECT`, created from a lock file |
-
 <span id="trade-offs"></span>
-Before you build on CVMFS, know its limits:
+
+## Limits of CVMFS { #choose-where-software-lives }
+
+[Add software that an image lacks](containers/index.md#add-software) compares CVMFS with an image and with a package
+under `/arc`. Before you build on CVMFS, know its limits:
 
 - **The first use is slower.** CVMFS fetches metadata and files when a program first reads them.
 - **You cannot write to it.** Keep notebooks, code, intermediate files, and results under `/arc` or `/scratch`, not

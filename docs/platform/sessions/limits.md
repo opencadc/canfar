@@ -264,9 +264,10 @@ canfar create --name train --cpu 4 --memory 16 --gpu 1 \
   headless skaha/astroml:latest -- bash /arc/projects/PROJECT/train.sh
 ```
 
-To check that you got it, run `nvidia-smi` in the Session, or at the start of your script. It lists the GPU and how
-much your programs use it. If the command is missing, the Session has no GPU, or the image lacks the NVIDIA tools. The
-row **GPU Usage** of `canfar info` does not measure the GPU.
+Use an image that is built for the GPUs of the Server. To check that you got one, run `nvidia-smi` in the Session, or
+at the start of your script. It lists the GPU and how much your programs use it. If the command is missing, the
+Session has no GPU, or the image lacks the NVIDIA tools. The row **GPU Usage** of `canfar info` does not measure the
+GPU.
 
 ## Temporary storage
 
@@ -280,8 +281,8 @@ start again, with an empty `/scratch`. For the message `No space left on device`
 [`/scratch` is full or empty](../support/index.md#scratch-full).
 
 In an interactive Session, `/scratch` survives a restart of the container. It does not survive the end of the
-Session, or [a stop for work with a higher priority](index.md#states). Files in `/dev/shm` are in memory and count
-towards the memory of the Session.
+Session, a stop at the limit above, or [a stop for work with a higher priority](index.md#states). Files in `/dev/shm`
+are in memory and count towards the memory of the Session.
 
 <span id="what-a-running-session-really-has"></span>
 

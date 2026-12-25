@@ -194,7 +194,8 @@ def filesystem(
         KeyError: ``identifier`` is not configured.
         ValueError: The Server that owns the storage has no Identity Provider.
         canfar.exceptions.context.AuthContextError: The saved record or
-            ``certificate`` is missing or does not work.
+            ``certificate`` is missing, has expired, or does not work. The message
+            names the ``canfar login`` command to run, and never shows the credential.
         canfar.hooks.httpx.auth.AuthenticationError: The client could not renew the
             saved token.
 

@@ -5,7 +5,8 @@ icon: lucide/image
 # CARTA Sessions
 
 [CARTA](https://cartavis.org/), the Cube Analysis and Rendering Tool for Astronomy, shows astronomical images and
-data cubes in your browser. Use a CARTA Session to inspect a cube on CANFAR, without a download to your computer.
+data cubes in your browser. Use a CARTA Session to inspect the channels, the Stokes axes, the spectra, and the moment
+maps of a cube on CANFAR, without a download to your computer.
 
 <span id="overview"></span>
 <span id="key-features"></span>
@@ -93,14 +94,6 @@ If the path is right, you may lack the [permission to read it](../permissions.md
 <span id="custom-colour-maps"></span>
 <span id="display-problems"></span>
 <span id="interactive-analysis"></span>
-
-A typical analysis has these steps:
-
-1. Open an image or a cube.
-2. Inspect the coordinates, the channels, the Stokes axes, and the statistics of the image.
-3. Draw regions, and look at their spectra or moment maps.
-4. Export regions, tables, or figures to a directory under `/arc`.
-
 <span id="export-capabilities"></span>
 <span id="collaboration-features"></span>
 <span id="real-time-sharing"></span>
@@ -109,8 +102,7 @@ A typical analysis has these steps:
 ## Save what you export
 
 Files under `/arc` stay when the Session ends. To share them with your project, export to
-`/arc/projects/PROJECT/`. With each exported file, record the path of the input, the image, and the version of
-CARTA.
+`/arc/projects/PROJECT/`.
 
 Closing the tab does not end the Session. The Server starts CARTA with an idle limit of 100000 seconds, which is
 about 28 hours. After a longer break, check with `canfar ps --all` whether the Session still runs.

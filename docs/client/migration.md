@@ -211,42 +211,17 @@ of the service and the `X-Skaha-*` request headers keep the old name, because th
 
 <span id="code-examples"></span>
 
-`Session` and `AsyncSession` have the same methods. `create()` returns the IDs of the Sessions that the Server
-accepted, as `list[str]`, and `[]` when every request fails. `fetch()` returns a list of dictionaries. `kind` and
-`status` of `destroy_with()` are keyword-only.
-
-```python
-from canfar.sessions import Session
-
-with Session() as session:
-    ids = session.create(
-        name="migrated-session",
-        image="skaha/astroml:latest",
-        kind="notebook",
-    )
-    print(ids)
-```
-
-Without `kind`, `create()` launches a `headless` Session, which runs the default command of the image. Only a
-`headless` Session takes `cmd`, `args`, and `env`.
+[Common Tasks](examples.md) has complete examples. [Session](session.md) says what each method takes and returns.
 
 <span id="environment-variables"></span>
 
 ### Rename runtime environment variables
 
-Replace the prefix `SKAHA_` with `CANFAR_` in shell profiles, notebooks, and job scripts.
+Replace the prefix `SKAHA_` with `CANFAR_` in shell profiles, notebooks, and job scripts. This applies to `SKAHA_TOKEN`,
+`SKAHA_CERTIFICATE`, `SKAHA_URL`, `SKAHA_TIMEOUT`, and `SKAHA_CONCURRENCY`.
 
-| Old variable | New variable |
-| --- | --- |
-| `SKAHA_TOKEN` | `CANFAR_TOKEN` |
-| `SKAHA_CERTIFICATE` | `CANFAR_CERTIFICATE` |
-| `SKAHA_URL` | `CANFAR_URL` |
-| `SKAHA_TIMEOUT` | `CANFAR_TIMEOUT` |
-| `SKAHA_CONCURRENCY` | `CANFAR_CONCURRENCY` |
-
-A token or a certificate needs `CANFAR_URL`, which includes the API version of the Server, and
-[wins over your saved login](configuration.md#order) for that client. An argument of the constructor wins over its
-own variable. A token always wins over a certificate, so `CANFAR_TOKEN` wins even over a `certificate` argument.
+A token or a certificate needs `CANFAR_URL`, which includes the API version of the Server.
+[Which value wins](configuration.md#order) has the order of the settings.
 
 `CANFAR_LOGLEVEL` sets the default logging level of the command line.
 [Environment variables](configuration.md#variables) lists every variable with its range and its default.

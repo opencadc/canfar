@@ -18,15 +18,12 @@ directories.
 
 ## Choose a tool
 
-Most tasks need no vostools:
+Most tasks need no vostools. [Copy Files](transfers.md) names the tool for each copy.
+<span id="integration-with-archives"></span>For the CADC archives, use [`cadcget`](archives.md), because vostools do
+not reach them. vostools do these tasks:
 
 | Task | Tool |
 | --- | --- |
-| Upload or download in your browser | [Storage Management](transfers.md#browser) |
-| Work with files of ARC in a Session | The paths under `/arc` |
-| Copy, list, and inspect from a terminal | [`canfar data`](transfers.md#terminal) |
-| Read and write from Python | [`canfar.storage`](../../client/data.md) |
-| <span id="integration-with-archives"></span>Download from the CADC archives | [`cadcget`](archives.md). vostools and `canfar data` do not reach them. |
 | Give a group access | [Storage Management](../permissions.md#give-access), or `vchmod` |
 | Send only the new and changed files of a local directory | `vsync` |
 | Delete a directory with its files from a terminal | `vrm -R` |
@@ -43,14 +40,12 @@ that `canfar data` does not do.
 
 [VOSpace](https://www.ivoa.net/documents/VOSpace/) is a standard of the International Virtual Observatory Alliance
 (IVOA) for remote storage. A Server can have one or more VOSpace Services, and the CANFAR Server has ARC and Vault.
-Four things follow for your work:
+Three things follow for your work:
 
 - **A VOSpace Service is not a disk.** For example, you cannot append to a file. Inside a Session, use the files of
   ARC under `/arc`, where they behave like files on a disk.
-- **The client knows each service by its [Storage Identifier](index.md#identifiers)**, such as `arc` and `vault`.
 - **vostools use other words.** A file is a data node, a directory is a container node, and a link is a link node.
-- **Each service has its own rules.** How long files stay, the quota, and who may read are set by the service and
-  by your project. Check the destination and your access before a large copy.
+- **Each service has its own rules** for the quota, for who can read, and for how long files stay.
 
 <span id="python-access"></span>
 <span id="python-api"></span>

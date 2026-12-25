@@ -337,6 +337,6 @@ Replace `TOKEN` with your token. These rules apply:
 - A token without a URL raises an error. The client does not guess the Server.
 - With a token, the client ignores the saved login. It does not check the expiry of the token and does not renew it.
 - A certificate file works the same way, with `certificate=` or `CANFAR_CERTIFICATE`. If you set both, the client uses
-  the token, by the [order of credentials](../client/client.md#credentials).
+  the token, by the [order of credentials](../client/configuration.md#order).
 - Unset both variables before you log in to another IDP. The login commands
   [send them to every Server that they ask](../client/configuration.md#variables).

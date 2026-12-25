@@ -42,8 +42,7 @@ A reader must understand and reuse the package without you. Before you request t
 - **Terms.** Include a licence, and say how to cite the data.
 - **Checksums.** Include checksums of the data files, so that readers can verify their copies.
 
-Keep the package under `/arc` while you build it. Use [`/scratch`](storage/index.md#locations) only for temporary
-copies, because the Server deletes it with the Session.
+Keep the package [under `/arc`](storage/index.md#locations), and not in `/scratch`, while you build it.
 
 <span id="step-1-request-a-doi"></span>
 <span id="managing-your-dois"></span>

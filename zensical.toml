@@ -6,13 +6,10 @@ site_description = "CANFAR Science Platform"
 repo_url = "https://github.com/opencadc/canfar/"
 repo_name = "opencadc/canfar"
 edit_uri = "edit/main/docs/"
-remote_branch = "gh-pages"
 copyright = "Copyright &copy; 1986-2026 Canadian Astronomy Data Centre"
 extra_css = ["stylesheets/extra.css"]
 watch = ["canfar"]
 
-# Dated engineering records stay in the repository for maintainers but are not
-# user-facing site pages.
 exclude_docs = """
 overrides/**
 agents/adrs/**
@@ -20,10 +17,6 @@ agents/research/**
 agents/reviews/**
 """
 
-# A page also needs a place in the llms.txt sections below.
-# tests/test_docs_site.py reports pages that are missing from either list.
-# With `status: hidden` in its front matter, a page shows in the menu only while it is open.
-# A group that opens and closes takes its icon from its index page.
 nav = [
   { "Home" = "index.md" },
   { "Platform" = [
@@ -166,10 +159,8 @@ features = [
   "content.action.copy",
   "content.action.edit",
   "content.action.view",
-  "content.code.annotate",
   "content.code.copy",
   "content.code.select",
-  "content.footnote.tooltips",
   "content.tabs.link",
   "content.tooltips",
   "navigation.footer",
@@ -248,10 +239,8 @@ enable_creation_date = true
 fallback_to_build_date = true
 strict = false  # A new page has no date before its first commit.
 
-# The first paragraph of a page is its description, unless its front matter has one.
 [project.plugins.meta-descriptions]
 
-# Publishes llms.txt and a Markdown copy of every page for coding agents.
 [project.plugins.llmstxt.sections]
 "Home" = ["index.md"]
 "Platform" = [
@@ -331,7 +320,6 @@ strict = false  # A new page has no date before its first commit.
 ]
 "About" = ["about/home.md", "about/*.md"]
 
-# Old addresses of pages that are part of another page now. A link keeps its anchor.
 [project.plugins.redirects.redirect_maps]
 "cli/quick-start.md" = "client/get-started.md"
 "client/agents.md" = "platform/agent-skill.md"
@@ -367,14 +355,9 @@ summary.functions = true
 admonition = {}
 attr_list = {}
 def_list = {}
-footnotes = {}
 md_in_html = {}
 toc.permalink = true
 toc.toc_depth = 3
-pymdownx.arithmatex.generic = true
-pymdownx.betterem.smart_enable = "all"
-pymdownx.caret = {}
-pymdownx.critic = {}
 pymdownx.details = {}
 pymdownx.emoji.emoji_generator = "zensical.extensions.emoji.to_svg"
 pymdownx.emoji.emoji_index = "zensical.extensions.emoji.twemoji"
@@ -382,16 +365,10 @@ pymdownx.emoji.options.custom_icons = ["docs/overrides/.icons"]
 pymdownx.highlight.anchor_linenums = true
 pymdownx.highlight.line_spans = "__span"
 pymdownx.highlight.pygments_lang_class = true
-pymdownx.inlinehilite = {}
-pymdownx.keys = {}
 pymdownx.magiclink = {}
-pymdownx.mark = {}
-pymdownx.smartsymbols = {}
 pymdownx.snippets.check_paths = true
 pymdownx.snippets.dedent_subsections = true
 pymdownx.superfences.custom_fences = [
   { name = "mermaid", class = "mermaid", format = "pymdownx.superfences.fence_code_format" },
 ]
 pymdownx.tabbed.alternate_style = true
-pymdownx.tasklist.custom_checkbox = true
-pymdownx.tilde = {}

@@ -29,8 +29,6 @@ Run `canfar version` to see which release you have. Then use the command for the
 | `pipx install canfar` | `pipx upgrade canfar` |
 | `uv add canfar` | `uv sync --upgrade-package canfar`, in the project |
 
-After an upgrade, check the help of a command and the Python API as well as the version.
-
 <span id="unreleased-changes-after-v152"></span>
 
 ## After v1.6.0
@@ -39,15 +37,18 @@ After an upgrade, check the help of a command and the Python API as well as the 
 
     Only the development branch has these changes. To try them, [install the development branch](#development).
 
-Three changes concern scripts that read an exit status:
+Four changes concern scripts that read an exit status:
 
 - `canfar delete` and `canfar prune` count only the Sessions that they deleted. If a Session remains, they name it
   on standard error and exit with status 1.
 - `canfar prune PREFIX` deletes `Completed` Sessions by default, without confirmation. Up to v1.6.0 the default
   status is `Succeeded`, which Servers do not report, so the short form deletes nothing. There, run
   `canfar prune PREFIX headless Completed`.
-- `canfar info`, `canfar open`, `canfar events`, `canfar logs`, and `canfar delete` exit with status 1 when no
-  Server is active. Up to v1.6.0 they exit with status 0, and `canfar delete` even reports success.
+- `canfar info`, `canfar open`, `canfar events`, `canfar logs`, `canfar delete`, and `canfar renew` exit with
+  status 1 when no Server is active. Up to v1.6.0 they exit with status 0. The first four then say that they found
+  nothing, and `canfar delete` even reports success.
+- `canfar delete` and `canfar renew` exit with status 1 when you are not logged in. Up to v1.6.0 they exit with
+  status 0.
 
 Two Python clients changed:
 
@@ -222,38 +223,22 @@ The Session clients gained three features, and three older calls became stricter
 
 ### Update scripts and configuration
 
-Several commands and settings have new names. The Upgrade Guide has the old and the new form of each:
+The [Upgrade Guide](migration.md#upgrade-from-v141) has the old and the new form of each changed command, setting,
+import and Server field. v1.5 also made these changes:
 
-- [`-o json` and `-o yaml` replace `--json` and `--yaml`](migration.md#update-command-lines). The data goes to
-  standard output, and every message to standard error. `canfar create --dry-run` shows the request, and does not
-  combine with `-o`.
-- Only the command names in `canfar --help` work. [Other spellings](migration.md#update-command-lines), such as
-  the login command under `auth`, are gone.
+- `canfar create --dry-run` shows the request, and does not combine with `-o`.
 - `canfar login` and `canfar auth use` list the choices by number, and you type a number.
 - `canfar feedback` prints the link for feedback. It needs no login and no valid configuration.
-- [`config.editor.get()`, `.set()`, and `.save()`](migration.md#update-python-configuration-edits) replace the
-  editing methods of `Configuration`.
 - `console.banner` turns the line that names the active Server on or off. Commands with machine output leave
-  that line out.
-- The limits of a Server are [under `resources`](migration.md#read-server-limits-from-resources). The Server
-  fields `cores`, `ram`, `gpus`, and `status` are gone, and so is the setting `console.file`.
+  that line out. The setting `console.file` is gone.
 - On its first run, v1.5 rewrites a version 1 configuration file as version 2.
 - `--log-level`, `-v` for one line per reply of the Server, and `-vv` for debugging
   [stand before the command](../cli/logging.md). `--log-file PATH` also writes the log to a rotating JSON Lines
   file. Python programs use the standard `logging` module and `canfar.configure_logging()`.
-
-<span id="backend-upgrades"></span>
-
-### Updated HTTP and storage dependencies
-
-The client changed the packages that it builds on:
-
-- It requires `httpx2` 2.0.0 or later, and Authlib 1.8.0 or later. If your code catches HTTP errors or passes a
-  transport, [import the types from `httpx2`](migration.md#update-http-client-imports).
-- It no longer installs `cadcutils`, `questionary`, or `click`. If you run `cadc-get-cert` or import `cadcutils`,
-  [install it yourself](migration.md#install-cadcutils-for-cadc-tools).
-
-v1.5 still runs on Python 3.10.
+- <span id="backend-upgrades"></span><span id="updated-http-and-storage-dependencies"></span>The client requires
+  `httpx2` 2.0.0 or later and Authlib 1.8.0 or later. It no longer installs
+  [`cadcutils`](migration.md#install-cadcutils-for-cadc-tools), `questionary`, or `click`. v1.5 still runs on
+  Python 3.10.
 
 <span id="previous-versions"></span>
 

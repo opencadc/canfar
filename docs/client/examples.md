@@ -261,13 +261,8 @@ ikvp1jtp my-notebook Running
 Each record is a dictionary as the Server sends it, and not every value is text. `fetch()` raises an error when the
 request fails, so an empty list means that no Session matches.
 
-| Filter | Values |
-| --- | --- |
-| `kind` | `notebook`, `desktop`, `carta`, `firefly`, `contributed`, `headless`, `desktop-app` |
-| `status` | `Pending`, `Running`, `Terminating`, `Completed`, `Failed` |
-
-Without `kind`, the list has no `desktop-app` Sessions. The client also accepts the status values `Succeeded` and
-`Error`, which the Server never reports, so these two filters find nothing.
+[Kinds & States](models/types.md) lists the values of both filters. Without `kind`, the list has no `desktop-app`
+Sessions.
 
 `info(ids)` returns the same records for the IDs that you name. By default, the Server removes a `headless` Session
 one hour after it ends, and then neither `fetch()` nor `info()` finds it.
@@ -599,47 +594,5 @@ Still listed: []
 
 ## Launch a private image
 
-For an image in a private project, save a credential for its registry once, in a terminal:
-`canfar registry login images.canfar.net`. Then name the image with its host and pass `private=True`. Replace
-`PROJECT/IMAGE:TAG` with your image.
-
-=== "Python"
-
-    ```python
-    from canfar.sessions import Session
-
-    with Session() as session:
-        ids = session.create(
-            name="private-test",
-            image="images.canfar.net/PROJECT/IMAGE:TAG",
-            kind="notebook",
-            private=True,
-        )
-    print(ids)
-    ```
-
-=== "Async Python"
-
-    ```python
-    import asyncio
-
-    from canfar.sessions import AsyncSession
-
-
-    async def main() -> None:
-        async with AsyncSession() as session:
-            ids = await session.create(
-                name="private-test",
-                image="images.canfar.net/PROJECT/IMAGE:TAG",
-                kind="notebook",
-                private=True,
-            )
-        print(ids)
-
-
-    asyncio.run(main())
-    ```
-
-The client refuses `PROJECT/IMAGE:TAG` without its host when `private=True`. Without a credential, or
-[the variables that can replace it](../platform/containers/registry.md#private), the launch raises
-`RegistryCredentialsRequired` before any request. If you pass a `CreateRequest`, set `private=True` on the request.
+[Launch a private or unlisted image](../platform/containers/registry.md#private) has the command that saves the
+credential, and the Python code.

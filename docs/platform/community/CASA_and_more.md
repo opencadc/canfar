@@ -16,26 +16,17 @@ the CASA version that you need from its **AstroSoftware** menu.
 
 !!! warning "CASA has its own `/scratch`"
 
-    Each application of a Desktop Session has its own `/scratch`. The Desktop and the other applications do not see
-    it, and it is gone when you close the CASA window. Keep scripts and measurement sets under `/arc`, or copy
-    the results to `/arc` in the CASA window before you close it.
+    No other window sees it, and it is
+    [gone when you close the CASA window](../sessions/desktop.md#keep-files-under-arc-where-every-window-sees-them).
+    Keep scripts and measurement sets under `/arc`, or copy the results to `/arc` in the CASA window before you
+    close it.
 
 1. [Launch a Desktop Session](../sessions/desktop.md), and open it. The image of the Desktop does not matter,
    because CASA is not part of it.
-2. In the desktop, open **Applications**, and then **AstroSoftware**. The menu has one submenu for each project of
-   the Container Registry.
-3. Choose the CASA version that your data needs. A launcher window asks whether you want to specify resources.
-   Press Enter for the default size, or
-   [type `y` for a fixed size](../sessions/desktop.md#start-an-application-from-the-astrosoftware-menu).
-4. A terminal window of the CASA image opens. Start CASA in it:
-
-    ```bash title="In your Session"
-    casa
-    ```
-
-    For the ALMA pipeline, run `casa --pipeline` in an image that has the pipeline.
-
-Check the version of CASA in that window before you rely on it.
+2. Start the CASA version that your data needs
+   [from the **AstroSoftware** menu](../sessions/desktop.md#start-an-application-from-the-astrosoftware-menu).
+3. Type `casa` in the terminal window that opens. For the ALMA pipeline, type `casa --pipeline` in an image that has
+   the pipeline. Check the version of CASA before you rely on it.
 
 ## Find the CASA versions
 
@@ -47,8 +38,6 @@ canfar image ls --kind desktop-app
 
 To use CASA in a notebook or in a script, look for a CASA image with the kind `notebook` or `headless`. The column
 `KIND` of `canfar image ls` names the kinds of each image.
-
-The maintainers of an image can move a tag to a new build. Note the image and its digest with your results.
 
 <span id="known-issues"></span>
 

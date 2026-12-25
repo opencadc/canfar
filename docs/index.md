@@ -1,6 +1,6 @@
 ---
 title: Science Platform
-description: Analyze astronomical data in notebooks, astronomy applications, and batch runs on CANFAR, the Canadian Advanced Network for Astronomical Research.
+description: Analyze astronomical data in notebooks, astronomy applications, and batch runs on CANFAR, the Canadian Advanced Network for Astronomy Research.
 hide:
   - navigation
   - toc
@@ -12,7 +12,7 @@ hide:
 
 # CANFAR Science Platform
 
-Canadian Advanced Network for Astronomical Research
+Canadian Advanced Network for Astronomy Research
 { .canfar-hero-name }
 
 Analyze astronomical data in notebooks, in astronomy applications, and in batch runs. Work in the browser, on the

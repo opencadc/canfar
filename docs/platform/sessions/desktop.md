@@ -109,8 +109,7 @@ its own `/scratch`, which the others do not see. Three rules follow from this:
 
 <span id="cvmfs-software-repositories"></span>
 
-Some Servers also offer read-only software through [CVMFS](../cvmfs.md). Record the module and the version that
-your work uses.
+Some Servers also offer read-only software through [CVMFS](../cvmfs.md).
 
 <span id="font-size-adjustment"></span>
 <span id="changing-terminal-font-size"></span>

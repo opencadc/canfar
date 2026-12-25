@@ -41,9 +41,10 @@ canfar data info arc:/projects/PROJECT/input.fits
 `canfar data --help` lists the installed commands (`ls`, `du`, `find`,
 `tree`, `head`, `tail`, `cat`, `cp`, `mv`, `mkdir`, `rmdir`, `unlink`, `rm`,
 and more). The data application owns its stdout, so read its text output.
-`cp -R` copies a directory. `mv` works within one identifier, and `rm` takes
-files one at a time: to move between identifiers or clear a tree, copy, verify
-the destination with `info` or `ls`, then remove what the user authorized.
+`cp -R` copies a directory. `mv` works within one identifier. `rm` takes
+several files, and no directory that has files in it. To move between
+identifiers or clear a tree, copy, verify the destination with `info` or `ls`,
+then remove what the user authorized.
 
 Transfer is done when the destination is **verified**: it lists with the
 expected size.
