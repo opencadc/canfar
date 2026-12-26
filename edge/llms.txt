@@ -2,98 +2,165 @@
 
 > CANFAR Science Platform
 
-Every link is the Markdown source of one documentation page. Links
-inside those files are relative to the file that contains them.
-
 ## Home
 
-- [Home](index.md)
+- [Home](<https://www.opencadc.org/canfar/edge/index.md>)
 
 ## Platform
 
-- [Overview](platform/index.md)
-- [Getting Started](platform/get-started.md)
-- [Agent Skill](platform/agent-skill.md)
-- [Concepts](platform/concepts.md)
-- [Best Practices](platform/best-practices.md)
-- [Permissions](platform/permissions.md)
-- [DOI](platform/doi.md)
-- [Software Repositories (CVMFS)](platform/cvmfs.md)
-- [Cloud (legacy)](platform/cloud.md)
-- [Sessions / Overview](platform/sessions/index.md)
-- [Sessions / Notebooks](platform/sessions/notebook.md)
-- [Sessions / CARTA](platform/sessions/carta.md)
-- [Sessions / Firefly](platform/sessions/firefly.md)
-- [Sessions / Desktop](platform/sessions/desktop.md)
-- [Sessions / Batch](platform/sessions/batch.md)
-- [Sessions / Limits](platform/sessions/limits.md)
-- [Sessions / Contributed](platform/sessions/contributed.md)
-- [Storage / Overview](platform/storage/index.md)
-- [Storage / Filesystem](platform/storage/filesystem.md)
-- [Storage / Data Transfers](platform/storage/transfers.md)
-- [Storage / VOSpace](platform/storage/vospace.md)
-- [Storage / CADC Archive Data](platform/storage/archives.md)
-- [Containers / Overview](platform/containers/index.md)
-- [Containers / Building Containers](platform/containers/build.md)
-- [Containers / Registry](platform/containers/registry.md)
-- [Community / Overview](platform/community/index.md)
-- [Community / Get Help and Give Feedback](platform/community/guidelines.md)
-- [Community / CASA](platform/community/CASA_and_more.md)
-- [Community / ALMA](platform/community/alma/index.md)
-- [Support / Help](platform/support/index.md)
-- [Support / FAQ](platform/support/faq.md)
-- [Releases / CANFAR Releases](releases/releases.md)
-- [Releases / 2026.3](releases/2026-3.md)
-- [Releases / 2026.2](releases/2026-2.md)
-- [Releases / 2026.1](releases/2026-1.md)
-- [Releases / 2025.2](releases/2025-2.md)
-- [Releases / 2025.1](releases/2025-1.md)
+- [Platform Overview](<https://www.opencadc.org/canfar/edge/platform/index.md>)
+- [Get Started](<https://www.opencadc.org/canfar/edge/platform/get-started/index.md>)
+- [How CANFAR Works](<https://www.opencadc.org/canfar/edge/platform/concepts/index.md>)
+- [Agent Skill](<https://www.opencadc.org/canfar/edge/platform/agent-skill/index.md>)
+- [Cloud (Legacy)](<https://www.opencadc.org/canfar/edge/platform/cloud/index.md>)
+
+## Platform: Sessions
+
+- [Sessions](<https://www.opencadc.org/canfar/edge/platform/sessions/index.md>)
+- [Launch & Manage](<https://www.opencadc.org/canfar/edge/platform/sessions/manage/index.md>)
+- [Headless](<https://www.opencadc.org/canfar/edge/platform/sessions/batch/index.md>)
+- [CARTA](<https://www.opencadc.org/canfar/edge/platform/sessions/carta/index.md>)
+- [Contributed](<https://www.opencadc.org/canfar/edge/platform/sessions/contributed/index.md>)
+- [Desktop](<https://www.opencadc.org/canfar/edge/platform/sessions/desktop/index.md>)
+- [Firefly](<https://www.opencadc.org/canfar/edge/platform/sessions/firefly/index.md>)
+- [Resources & Limits](<https://www.opencadc.org/canfar/edge/platform/sessions/limits/index.md>)
+- [Notebooks](<https://www.opencadc.org/canfar/edge/platform/sessions/notebook/index.md>)
+
+## Platform: Storage & Data
+
+- [Storage & Data](<https://www.opencadc.org/canfar/edge/platform/storage/index.md>)
+- [Copy Files](<https://www.opencadc.org/canfar/edge/platform/storage/transfers/index.md>)
+- [Groups & Permissions](<https://www.opencadc.org/canfar/edge/platform/permissions/index.md>)
+- [VOSpace & vostools](<https://www.opencadc.org/canfar/edge/platform/storage/vospace/index.md>)
+- [CADC Archive](<https://www.opencadc.org/canfar/edge/platform/storage/archives/index.md>)
+- [Publish Data with a DOI](<https://www.opencadc.org/canfar/edge/platform/doi/index.md>)
+
+## Platform: Software & Images
+
+- [Software & Images](<https://www.opencadc.org/canfar/edge/platform/containers/index.md>)
+- [Build an Image](<https://www.opencadc.org/canfar/edge/platform/containers/build/index.md>)
+- [Container Registry](<https://www.opencadc.org/canfar/edge/platform/containers/registry/index.md>)
+- [CVMFS](<https://www.opencadc.org/canfar/edge/platform/cvmfs/index.md>)
+
+## Platform: Astronomy Workflows
+
+- [Astronomy Workflows](<https://www.opencadc.org/canfar/edge/platform/community/index.md>)
+- [Best Practices](<https://www.opencadc.org/canfar/edge/platform/best-practices/index.md>)
+- [CASA](<https://www.opencadc.org/canfar/edge/platform/community/CASA_and_more/index.md>)
+- [Downloading from the ALMA archive (web)](<https://www.opencadc.org/canfar/edge/platform/community/alma/ALMA_Desktop/archive_download/index.md>)
+- [Using scripts to download ALMA archive data](<https://www.opencadc.org/canfar/edge/platform/community/alma/ALMA_Desktop/archive_script_download/index.md>)
+- [CASA container images](<https://www.opencadc.org/canfar/edge/platform/community/alma/ALMA_Desktop/casa_containers/index.md>)
+- [Starting CASA in a Desktop session](<https://www.opencadc.org/canfar/edge/platform/community/alma/ALMA_Desktop/start_casa/index.md>)
+- [Typical ALMA data reduction workflow](<https://www.opencadc.org/canfar/edge/platform/community/alma/ALMA_Desktop/typical_reduction/index.md>)
+- [File transfer overview](<https://www.opencadc.org/canfar/edge/platform/community/alma/General_tools/File_transfers/index.md>)
+- [Group management](<https://www.opencadc.org/canfar/edge/platform/community/alma/General_tools/Group_management/index.md>)
+- [Using SSHFS](<https://www.opencadc.org/canfar/edge/platform/community/alma/General_tools/Using_sshfs/index.md>)
+- [Using VOS Tools](<https://www.opencadc.org/canfar/edge/platform/community/alma/General_tools/Using_vostools/index.md>)
+- [Using web storage](<https://www.opencadc.org/canfar/edge/platform/community/alma/General_tools/Using_webstorage/index.md>)
+- [Launching CARTA](<https://www.opencadc.org/canfar/edge/platform/community/alma/NewUser/LaunchCARTA/index.md>)
+- [Launching a Desktop session](<https://www.opencadc.org/canfar/edge/platform/community/alma/NewUser/LaunchDesktop/index.md>)
+- [Launching a Notebook](<https://www.opencadc.org/canfar/edge/platform/community/alma/NewUser/LaunchNotebook/index.md>)
+- [Logging in to the Science Portal](<https://www.opencadc.org/canfar/edge/platform/community/alma/NewUser/Login/index.md>)
+- [New user overview](<https://www.opencadc.org/canfar/edge/platform/community/alma/NewUser/Overview/index.md>)
+- [Project spaces](<https://www.opencadc.org/canfar/edge/platform/community/alma/NewUser/ProjectSpace/index.md>)
+- [Uploading files in a Notebook session](<https://www.opencadc.org/canfar/edge/platform/community/alma/Notebook/transfer_file/index.md>)
+- [Direct URL downloads](<https://www.opencadc.org/canfar/edge/platform/community/alma/TipsTricks/Direct_url/index.md>)
+- [Increase font size](<https://www.opencadc.org/canfar/edge/platform/community/alma/TipsTricks/Increase_font/index.md>)
+- [Using the clipboard](<https://www.opencadc.org/canfar/edge/platform/community/alma/TipsTricks/Using_clipboard/index.md>)
+- [ALMA](<https://www.opencadc.org/canfar/edge/platform/community/alma/index.md>)
+
+## Platform: Troubleshooting & Support
+
+- [Troubleshooting & Support](<https://www.opencadc.org/canfar/edge/platform/support/index.md>)
+- [FAQ](<https://www.opencadc.org/canfar/edge/platform/support/faq/index.md>)
+- [Community & Feedback](<https://www.opencadc.org/canfar/edge/platform/community/guidelines/index.md>)
+
+## Platform: Releases
+
+- [CANFAR Releases](<https://www.opencadc.org/canfar/edge/releases/releases/index.md>)
+- [2025.1](<https://www.opencadc.org/canfar/edge/releases/2025-1/index.md>)
+- [2025.2](<https://www.opencadc.org/canfar/edge/releases/2025-2/index.md>)
+- [2026.1](<https://www.opencadc.org/canfar/edge/releases/2026-1/index.md>)
+- [2026.2](<https://www.opencadc.org/canfar/edge/releases/2026-2/index.md>)
+- [2026.3](<https://www.opencadc.org/canfar/edge/releases/2026-3/index.md>)
 
 ## Client
 
-- [Home](client/home.md)
-- [Authentication and Servers](cli/authentication-contexts.md)
-- [What's New / Updates](client/updates.md)
-- [What's New / Migration Guide](client/migration.md)
-- [Get Started / Installation & Setup](client/get-started.md)
-- [Get Started / 5-Minute Tutorial](client/quick-start.md)
-- [Examples / Basic](client/examples.md)
-- [Examples / Advanced](client/advanced-examples.md)
-- [Data Access](client/data.md)
-- [Reference / Python API / AsyncSession](client/async_session.md)
-- [Reference / Python API / Session](client/session.md)
-- [Reference / Python API / Images](client/images.md)
-- [Reference / Python API / Context](client/context.md)
-- [Reference / Python API / Overview](client/overview.md)
-- [Reference / Python API / HTTPClient](client/client.md)
-- [Reference / Python API / Helpers](client/helpers.md)
-- [CLI / 5-Minute Tutorial](cli/quick-start.md)
-- [CLI / Data Commands](cli/data.md)
-- [CLI / Logging](cli/logging.md)
-- [CLI / Extensions](cli/extensions.md)
-- [CLI / Reference](cli/cli-help.md)
-- [Demos / SRCnet Workshop](demos/srcnet-workshop.md)
-- [Bug Reports](client/bug-reports.md)
+- [Get Started](<https://www.opencadc.org/canfar/edge/client/get-started/index.md>)
+- [Updates](<https://www.opencadc.org/canfar/edge/client/updates/index.md>)
+- [Upgrade Guide](<https://www.opencadc.org/canfar/edge/client/migration/index.md>)
+- [Troubleshooting](<https://www.opencadc.org/canfar/edge/client/bug-reports/index.md>)
+
+## Client: Guides
+
+- [Login](<https://www.opencadc.org/canfar/edge/cli/authentication-contexts/index.md>)
+- [Common Tasks](<https://www.opencadc.org/canfar/edge/client/examples/index.md>)
+- [Batch Processing](<https://www.opencadc.org/canfar/edge/client/advanced-examples/index.md>)
+- [Accessing Files](<https://www.opencadc.org/canfar/edge/client/files/index.md>)
+- [Remote Files](<https://www.opencadc.org/canfar/edge/client/data/index.md>)
+- [Pandas, Dask & Zarr](<https://www.opencadc.org/canfar/edge/platform/storage/filesystem/index.md>)
+- [Logging](<https://www.opencadc.org/canfar/edge/cli/logging/index.md>)
+
+## Client: Presentations
+
+- [SRCNet Workshop](<https://www.opencadc.org/canfar/edge/demos/srcnet-workshop/index.md>)
+
+## Client: Reference
+
+- [CLI Commands](<https://www.opencadc.org/canfar/edge/cli/cli-help/index.md>)
+- [Data Commands](<https://www.opencadc.org/canfar/edge/cli/data/index.md>)
+- [Settings & Variables](<https://www.opencadc.org/canfar/edge/client/configuration/index.md>)
+
+## Client: Python API
+
+- [Python API](<https://www.opencadc.org/canfar/edge/client/api/index.md>)
+- [Session](<https://www.opencadc.org/canfar/edge/client/session/index.md>)
+- [AsyncSession](<https://www.opencadc.org/canfar/edge/client/async_session/index.md>)
+- [Helpers](<https://www.opencadc.org/canfar/edge/client/helpers/index.md>)
+- [Images](<https://www.opencadc.org/canfar/edge/client/images/index.md>)
+- [Context](<https://www.opencadc.org/canfar/edge/client/context/index.md>)
+- [Overview](<https://www.opencadc.org/canfar/edge/client/overview/index.md>)
+- [HTTPClient](<https://www.opencadc.org/canfar/edge/client/client/index.md>)
+- [canfar.authentication](<https://www.opencadc.org/canfar/edge/client/authentication/index.md>)
+- [canfar.server](<https://www.opencadc.org/canfar/edge/client/server/index.md>)
+- [canfar.storage](<https://www.opencadc.org/canfar/edge/client/storage/index.md>)
+- [Exceptions](<https://www.opencadc.org/canfar/edge/client/exceptions/index.md>)
+
+## Client: Data Models
+
+- [Data Models](<https://www.opencadc.org/canfar/edge/client/models/index.md>)
+- [Session Requests](<https://www.opencadc.org/canfar/edge/client/models/session/index.md>)
+- [Selection](<https://www.opencadc.org/canfar/edge/client/models/active/index.md>)
+- [Authentication Records](<https://www.opencadc.org/canfar/edge/client/models/auth/index.md>)
+- [Configuration](<https://www.opencadc.org/canfar/edge/client/models/config/index.md>)
+- [Container Images](<https://www.opencadc.org/canfar/edge/client/models/containers/index.md>)
+- [Servers](<https://www.opencadc.org/canfar/edge/client/models/http/index.md>)
+- [Registries](<https://www.opencadc.org/canfar/edge/client/models/registry/index.md>)
+- [Kinds & States](<https://www.opencadc.org/canfar/edge/client/models/types/index.md>)
+
+## Client: Advanced
+
+- [CLI Extensions](<https://www.opencadc.org/canfar/edge/cli/extensions/index.md>)
 
 ## Contribute
 
-- [Code of Conduct](conduct.md)
-- [License](license.md)
-- [Dev Guide / Contributing](contributing.md)
-- [Dev Guide / Testing](client/testing.md)
-- [Dev Guide / Agent Guidance / CANFAR Skill](agents/skill.md)
-- [Dev Guide / Agent Guidance / Architecture](agents/architecture.md)
-- [Dev Guide / Agent Guidance / Domain Docs](agents/domain.md)
-- [Dev Guide / Agent Guidance / Issue Tracker](agents/issue-tracker.md)
-- [Dev Guide / Agent Guidance / Triage Statuses](agents/triage-labels.md)
-- [Dev Guide / Agent Guidance / Community Triage](agents/community.md)
-- [Dev Guide / Agent Guidance / Upstream Provenance](agents/upstream-provenance.md)
-- [Security Issues](security.md)
-- [Changelog](changelog.md)
+- [Contributing](<https://www.opencadc.org/canfar/edge/contributing/index.md>)
+- [Run the Tests](<https://www.opencadc.org/canfar/edge/client/testing/index.md>)
+- [Architecture](<https://www.opencadc.org/canfar/edge/agents/architecture/index.md>)
+- [Community Triage](<https://www.opencadc.org/canfar/edge/agents/community/index.md>)
+- [Domain Docs](<https://www.opencadc.org/canfar/edge/agents/domain/index.md>)
+- [Issue Trackers](<https://www.opencadc.org/canfar/edge/agents/issue-tracker/index.md>)
+- [CANFAR Skill](<https://www.opencadc.org/canfar/edge/agents/skill/index.md>)
+- [Triage Statuses](<https://www.opencadc.org/canfar/edge/agents/triage-labels/index.md>)
+- [Upstream Provenance](<https://www.opencadc.org/canfar/edge/agents/upstream-provenance/index.md>)
+- [Code of Conduct](<https://www.opencadc.org/canfar/edge/conduct/index.md>)
+- [Security Issues](<https://www.opencadc.org/canfar/edge/security/index.md>)
+- [License](<https://www.opencadc.org/canfar/edge/license/index.md>)
+- [Changelog](<https://www.opencadc.org/canfar/edge/changelog/index.md>)
 
 ## About
 
-- [Home](about/home.md)
-- [Terms of Reference](about/terms.md)
-- [Partners](about/partners.md)
-- [Acknowledgement](about/acknowledgement.md)
+- [Organization](<https://www.opencadc.org/canfar/edge/about/home/index.md>)
+- [Acknowledgement](<https://www.opencadc.org/canfar/edge/about/acknowledgement/index.md>)
+- [Partners](<https://www.opencadc.org/canfar/edge/about/partners/index.md>)
+- [Terms of Reference](<https://www.opencadc.org/canfar/edge/about/terms/index.md>)

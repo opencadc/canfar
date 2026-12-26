@@ -1,58 +1,33 @@
-<span id="platform-documentation"></span>
-
 # CANFAR Science Platform
 
-CANFAR provides authenticated compute and storage for astronomical research.
-Launch a Session from a Container Image, work with mounted project storage or
-configured VOSpace Services, and preserve results outside temporary compute.
-
-<span id="quick-access"></span>
-<span id="getting-started-resources"></span>
-
-<span id="core-platform-guides"></span>
-<span id="advanced-topics"></span>
+CANFAR gives you compute and storage for astronomical research. You launch a Session from a Container Image and work on the files of your project. Your results stay in storage when the Session ends.
 
 ## Choose a starting point
 
-- [Get started](get-started.md): account, first Session, and first workflow.
-- [Agent Skill](agent-skill.md): install the official skill and use CANFAR
-  with your coding agent.
-- [Platform concepts](concepts.md): Authentication, Server Selection, Sessions,
-  Container Images, and Storage Identifiers.
-- [Sessions](sessions/index.md): Notebook, Desktop, CARTA, Firefly, contributed,
-  and headless workflows.
-- [Storage](storage/index.md): `/arc`, `/scratch`, VOSpace, fsspec, and data
-  transfers.
-- [Containers](containers/index.md): choose or build a software environment.
-- [Permissions](permissions.md): accounts, groups, and access control.
-- [Support](support/index.md): troubleshooting and contact options.
+- [Get Started](<https://www.opencadc.org/canfar/edge/platform/get-started/index.md>)
 
-## Typical workflow
+  Get access, and run your first notebook in the browser.
+- [How CANFAR Works](<https://www.opencadc.org/canfar/edge/platform/concepts/index.md>)
 
-```mermaid
-flowchart LR
-    Account[Account and group access] --> Login[Authenticate]
-    Login --> Session[Launch a Session]
-    Session --> Data[Read mounted or remote data]
-    Data --> Work[Run analysis]
-    Work --> Result[Save result to persistent storage]
-```
+  Sessions, images, and storage, and the words that these pages use for them.
+- [Agent Skill](<https://www.opencadc.org/canfar/edge/platform/agent-skill/index.md>)
 
-Use the [Python client](../client/get-started.md) or [CLI](../cli/cli-help.md)
-when the workflow should be repeatable from a script. Use the [Demos](../demos/srcnet-workshop.md)
-for a guided command-line exercise.
+  Let a coding agent work on CANFAR for you.
+- [Sessions](<https://www.opencadc.org/canfar/edge/platform/sessions/index.md>)
 
-<span id="support-community"></span>
+  Launch, open, renew, and delete notebooks, desktops, applications, and batch runs.
+- [Storage & Data](<https://www.opencadc.org/canfar/edge/platform/storage/index.md>)
 
-<span id="getting-help"></span>
-<span id="external-resources"></span>
-<span id="canfar-ecosystem"></span>
+  Where your files stay, and how to copy, share, and publish them.
+- [Software & Images](<https://www.opencadc.org/canfar/edge/platform/containers/index.md>)
 
-## Community and publication
+  Choose a Container Image, add software, or build your own image.
+- [Astronomy Workflows](<https://www.opencadc.org/canfar/edge/platform/community/index.md>)
 
-The [Community](community/index.md) pages collect domain workflows such as
-ALMA. The [DOI guide](doi.md) describes the Data Publication Service. If you
-use CANFAR in a publication, follow the [acknowledgement](../about/acknowledgement.md)
-wording.
+  Best practices for pipelines, and guides for CASA and ALMA data.
+- [Troubleshooting & Support](<https://www.opencadc.org/canfar/edge/platform/support/index.md>)
 
-Deployment and operator material lives in [OpenCADC Deployments](https://www.opencadc.org/deployments/).
+  Find the cause of a problem by its symptom, or ask for help.
+- [Releases](<https://www.opencadc.org/canfar/edge/releases/releases/index.md>)
+
+  What changed on the platform, by release.

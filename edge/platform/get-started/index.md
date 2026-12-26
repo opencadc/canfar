@@ -1,0 +1,90 @@
+# Get Started
+
+We launch a notebook on CANFAR, read a file from your computer in it, save a result, and delete the Session. You need only a web browser, and the steps take about 15 minutes once you have access.
+
+## Get access
+
+You need an account, and the account needs access to the platform before it can launch a Session.
+
+1. Request an account from the [Canadian Astronomy Data Centre (CADC)](<https://www.cadc-ccda.hia-iha.nrc-cnrc.gc.ca/en/auth/request.html>).
+2. Ask for access to the platform. If your project already uses CANFAR, ask its project administrator to add you to the group of the project. If not, write to [support@canfar.net](<mailto:support@canfar.net>) with your CADC username and a short description of your research.
+
+The operator of a Science Platform Server decides [who can use it](<https://www.opencadc.org/canfar/edge/platform/support/faq/index.md#who-can-use-canfar-and-what-does-it-cost>).
+
+## Launch a notebook
+
+1. Open the [Science Portal](<https://www.canfar.net/science-portal/>) and select **Sign in**. Enter your CADC username and password.
+2. Go to **Launch Session**. The form already has what we need: the **Kind** `notebook`, the **Project** `skaha`, the **Image** `astroml:latest`, and **Flexible** resources. The Server provides the list of images, so choose another notebook image if yours differs.
+3. Select **Launch**. A card for the Session appears under **Active Sessions**.
+4. Wait until the card shows the status `Running`. Then click the card.
+
+> [!TIP]
+>
+> **You should see**
+>
+> JupyterLab opens in a new tab. On the left, it lists the files of your home directory, `/arc/home/USERNAME`. `USERNAME` is your CADC username.
+
+If the card stays `Pending`, select **View launch info** on the card to see [what the Session waits for](<https://www.opencadc.org/canfar/edge/platform/support/index.md#pending>).
+
+A Session is a computer that CANFAR runs for you, and the image is its software. [How CANFAR Works](<https://www.opencadc.org/canfar/edge/platform/concepts/index.md>) explains both.
+
+## Upload a file
+
+1. Open [Storage Management](<https://www.canfar.net/storage/arc/list>) in another tab.
+2. Open the folder `home`, then the folder with your username.
+3. Select **Add**, then **Upload File**.
+4. Choose a small file from your computer, such as a FITS image, and select **Upload**.
+
+> [!TIP]
+>
+> **You should see**
+>
+> A message that confirms the upload. Close it, and the folder lists your file.
+
+The folder `home/USERNAME` in Storage Management is the directory `/arc/home/USERNAME` in your Session.
+
+To [share files with your project](<https://www.opencadc.org/canfar/edge/platform/permissions/index.md>), use [`/arc/projects/PROJECT`](<https://www.opencadc.org/canfar/edge/platform/storage/index.md#locations>) in the same way.
+
+## Run a cell and save the result
+
+1. Go back to the tab with JupyterLab. In the launcher, select a Python notebook.
+2. Enter this code in the first cell:
+
+   ```python
+   from pathlib import Path
+
+   home = Path.home()
+   files = sorted(path.name for path in home.iterdir() if path.is_file())
+   (home / "first-result.txt").write_text("\n".join(files))
+   print(home)
+   print(files)
+   ```
+3. Press **Shift+Enter** to run the cell.
+4. Rename the notebook to `first-analysis.ipynb`. Then select **File \> Save Notebook**.
+
+> [!TIP]
+>
+> **You should see**
+>
+> Below the cell, the path `/arc/home/USERNAME` and a list of file names. The list has the file that you uploaded.
+
+The cell saved the list as `first-result.txt` in your home directory. To keep a file, save it under `/arc`. The Server deletes everything else, including `/scratch`, together with the Session, and you cannot get it back.
+
+## Delete the Session
+
+Closing the browser tab does not end the Session. It runs until you delete it or until it expires.
+
+1. Go back to the Science Portal.
+2. On the card of the Session, select **Delete session**. The buttons on a card are icons, and their names appear when you point at them.
+3. In the dialog **Delete Session**, select **Delete**.
+4. Go to Storage Management and load the folder `home/USERNAME` again.
+
+> [!TIP]
+>
+> **You should see**
+>
+> The card is gone. The folder still has `first-analysis.ipynb`, `first-result.txt`, and the file that you uploaded. Your next Session finds them at the same place.
+
+If a step does not work, find the symptom in [Troubleshooting & Support](<https://www.opencadc.org/canfar/edge/platform/support/index.md>).
+
+To do the same steps from a terminal or from Python, [get started with the client](<https://www.opencadc.org/canfar/edge/client/get-started/index.md>).

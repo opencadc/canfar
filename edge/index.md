@@ -1,72 +1,47 @@
----
-hide:
-  - navigation
-  - toc
----
-
-<div class="canfar-home" markdown>
-
 # CANFAR Science Platform
 
-<p class="canfar-standards" id="built-on-ivoa-standards-fair-principles" markdown="span">
-Built on [IVOA standards](https://www.ivoa.net/documents/ "International Virtual Observatory Alliance")
-<span>&amp;</span>
-[FAIR principles](https://www.go-fair.org/fair-principles/ "Findable, Accessible, Interoperable, and Reusable")
-</p>
+Canadian Advanced Network for Astronomy Research
 
-<div class="canfar-intro" markdown>
+Analyze astronomical data in notebooks, in astronomy applications, and in batch runs. Work in the browser, on the command line, or from Python.
 
-<div class="canfar-intro-copy" markdown>
+[Get Started](<https://www.opencadc.org/canfar/edge/platform/get-started/index.md>) [Open Portal](<https://www.canfar.net/science-portal/>) [Use Agent Skill](<https://www.opencadc.org/canfar/edge/platform/agent-skill/index.md>)
 
-<p class="canfar-name">Canadian Advanced Network for Astronomical Research</p>
-<p class="canfar-description">A scalable, cloud-native workspace for astronomy research.</p>
-
-</div>
-
-<div class="canfar-actions" markdown>
-
-[Get Started](platform/get-started.md){ .md-button .md-button--primary }
-[Open Portal](https://www.canfar.net/science-portal/){ .md-button .md-button--primary }
-[Use Agent Skill](platform/agent-skill.md){ .md-button .md-button--primary }
-
-</div>
-
-</div>
-
-<span id="what-would-you-like-to-do"></span>
-<span id="explore-the-platform"></span>
+Built on [IVOA standards](<https://www.ivoa.net/documents/> "International Virtual Observatory Alliance") & [FAIR principles](<https://www.go-fair.org/fair-principles/> "Findable, Accessible, Interoperable, and Reusable")
 
 ## Explore CANFAR
 
-<div class="grid cards canfar-grid" markdown>
+- [Sessions](<https://www.opencadc.org/canfar/edge/platform/sessions/index.md>)
 
-- [:material-monitor-shimmer:<span class="canfar-card-copy"><strong>Interactive Sessions</strong><span>Notebooks and astronomy apps</span></span>](platform/sessions/index.md)
-- [:material-lightning-bolt:<span class="canfar-card-copy"><strong>Batch Processing</strong><span>Run scripts and pipelines</span></span>](platform/sessions/batch.md)
-- [:material-database-outline:<span class="canfar-card-copy"><strong>Storage</strong><span>Access, save, and share your data</span></span>](platform/storage/index.md)
-- [:simple-docker:<span class="canfar-card-copy"><strong>Software Containers</strong><span>Choose or build your environment</span></span>](platform/containers/index.md)
-- [:simple-python:<span class="canfar-card-copy"><strong>Python API</strong><span>Automate from Python</span></span>](client/home.md)
-- [:material-console:<span class="canfar-card-copy"><strong>CLI</strong><span>Work from your terminal</span></span>](cli/quick-start.md)
-- [:simple-doi:<span class="canfar-card-copy"><strong>Publications</strong><span>Publish and cite your data</span></span>](platform/doi.md)
-- [:material-history:<span class="canfar-card-copy"><strong>Release Notes</strong><span>See what's new on the platform</span></span>](releases/releases.md)
-- [:material-lifebuoy:<span class="canfar-card-copy"><strong>Help &amp; Support</strong><span>Get help with your research workflow</span></span>](platform/support/index.md)
+  Launch notebooks & other apps.
+- [Storage & Data](<https://www.opencadc.org/canfar/edge/platform/storage/index.md>)
 
-</div>
+  Save, copy, and share your files.
+- [Headless Sessions](<https://www.opencadc.org/canfar/edge/platform/sessions/batch/index.md>)
 
-<span id="returning-to-canfar"></span>
+  Run large-scale processing jobs.
+- [Software & Images](<https://www.opencadc.org/canfar/edge/platform/containers/index.md>)
 
-<div class="canfar-acknowledgement" markdown>
+  Choose a Container Image, or build your own.
+- [Command Line](<https://www.opencadc.org/canfar/edge/client/get-started/index.md>)
 
-<span id="if-you-use-canfar-add-an-acknowledgement-to-your-papers-theses-and-other-research-outputs"></span>
-<span id="acknowledge-canfar"></span>
+  Launch your first Session from a terminal.
+- [Python Client](<https://www.opencadc.org/canfar/edge/client/examples/index.md>)
+
+  Automate your work from Python.
+- [Troubleshooting & Support](<https://www.opencadc.org/canfar/edge/platform/support/index.md>)
+
+  Get help from our staff.
+- [Publish Data with a DOI](<https://www.opencadc.org/canfar/edge/platform/doi/index.md>)
+
+  Give the data of a paper a citable address.
+- [Releases](<https://www.opencadc.org/canfar/edge/releases/releases/index.md>)
+
+  See what changed on the platform.
 
 ## Acknowledgement
 
 If you use CANFAR, include this acknowledgement in your papers, theses, and other research outputs.
 
 ```text
---8<-- "docs/about/acknowledgement.md:acknowledgement"
+The authors acknowledge the use of the Canadian Advanced Network for Astronomy Research (CANFAR) Science Platform operated by the Canadian Astronomy Data Centre (CADC) and the Digital Research Alliance of Canada, with support from the National Research Council of Canada (NRC), the Canadian Space Agency (CSA), CANARIE, and the Canada Foundation for Innovation (CFI).
 ```
-
-</div>
-
-</div>

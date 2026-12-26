@@ -1,0 +1,162 @@
+# How CANFAR Works
+
+CANFAR keeps three things apart: the Session that computes, the Container Image that holds the software, and the storage that holds your files. Each has its own lifetime. Files and packages get lost when you expect one of them to behave like another.
+
+```
+flowchart LR
+    you["You<br>browser or client"]
+    image["Container Image<br>the software<br>does not change"]
+    session["Session<br>cores, memory, /scratch<br>ends after days"]
+    storage["Storage<br>/arc/home, /arc/projects<br>stays"]
+    you -->|launch and open| session
+    image -->|starts| session
+    session <-->|reads and writes| storage
+    you -->|copy and share| storage
+```
+
+## Three things with three lifetimes
+
+The price of the separation is that a Session forgets. What you leave in `/scratch`, in memory, or in the software of a running Session is gone [when the Session ends](<https://www.opencadc.org/canfar/edge/platform/sessions/index.md#what-stays>).
+
+The benefit is that you can throw a Session away. Delete it and launch a larger one, another kind, or a hundred copies. Each of them finds the same files and the same software.
+
+A piece of work therefore has the same shape every time. You log in, launch a Session from an image, read your data, compute, save the results under `/arc`, and delete the Session.
+
+## A Session is temporary compute
+
+A Session is a computing environment that a Science Platform Server runs for one user. It starts from one Container Image and has one [Session Kind](<https://www.opencadc.org/canfar/edge/platform/sessions/index.md#kinds>). The interactive kinds open an application in your browser, and the kind `headless` runs one command and ends.
+
+Every Session has an end. The Server ends it after its [lifetime](<https://www.opencadc.org/canfar/edge/platform/sessions/limits/index.md#lifetime>), unless you [renew it](<https://www.opencadc.org/canfar/edge/platform/sessions/manage/index.md#renew>) before that. Closing the browser tab does not end a Session.
+
+You ask for cores and for memory separately, each as a [flexible share or a fixed amount](<https://www.opencadc.org/canfar/edge/platform/sessions/limits/index.md#flexible-and-fixed>).
+
+## An image is the software
+
+A Container Image is a packaged software environment: an operating system, the astronomy packages, and their versions. The image decides which programs a Session has, and the Session cannot change it.
+
+Software that you install into the container is gone with the Session. Python packages [under your home or project directory](<https://www.opencadc.org/canfar/edge/platform/containers/index.md#add-software>) stay, because both are storage.
+
+Images belong to a Server, so a tag from an example need not exist on yours. [Choose an image](<https://www.opencadc.org/canfar/edge/platform/containers/index.md#choose>) from the list of your Server.
+
+## Storage outlives the Session
+
+Every Session mounts the same [persistent directories](<https://www.opencadc.org/canfar/edge/platform/storage/index.md#locations>): `/arc/home/USERNAME` for your own files, and `/arc/projects/PROJECT` for the shared files of a project. Each Session also has its own `/scratch`, a fast working space that the Server deletes with the Session.
+
+You also reach `/arc` from outside a Session, because it is a VOSpace Service, a storage service with a network interface. Use Storage Management in the browser, or `canfar data` and `canfar.storage` from your computer. Both client interfaces are in beta. A Server can have several VOSpace Services. Each has a short name, its [Storage Identifier](<https://www.opencadc.org/canfar/edge/platform/storage/index.md#identifiers>), such as `arc` or `vault`.
+
+## What happens when you launch a Session
+
+The Session service checks a launch in a fixed order, and the first check that fails ends the launch. The service checks your login and your access to the Server, the image, the cores and memory, and the name. Then it checks the number of interactive Sessions that you already have, and the GPUs. Last, it asks for a registry credential if the image is not in its list.
+
+When all checks pass, the service puts the Session in a queue and returns its ID at once. An ID therefore means accepted, not running. No status tells you the place of a [`Pending`](<https://www.opencadc.org/canfar/edge/platform/sessions/index.md#states>) Session in the queue, but its [events](<https://www.opencadc.org/canfar/edge/platform/sessions/manage/index.md#events>) name what it waits for. By default, [interactive Sessions go before `headless` ones](<https://www.opencadc.org/canfar/edge/platform/sessions/limits/index.md#scheduling>).
+
+The Server knows the address of an interactive Session from the start. The portal and the client offer it only when the Session is `Running`.
+
+## Logins and Servers
+
+The Server `canfar` is one Science Platform Server among several, and an account with one Identity Provider (IDP) gives you nothing on a Server of another. The client knows `canfar` from the start. It finds others, such as the Servers of the SKA Regional Centre Network (SRCNet), when you [log in](<https://www.opencadc.org/canfar/edge/cli/authentication-contexts/index.md#log-in>).
+
+If you [select another Server](<https://www.opencadc.org/canfar/edge/cli/authentication-contexts/index.md#select-a-server>), new Sessions go there and `canfar ps` lists the Sessions there. A Session that exists does not move or end.
+
+Storage keeps its own login. `arc` and `vault` need a login of the Canadian Astronomy Data Centre (CADC), even when you compute on a Server of SRCNet.
+
+## The parts behind the portal
+
+A Science Platform Server is several services that work together. You rarely call them directly, but most error messages make sense once you know which service answered.
+
+| Part | What it does for you |
+| --- | --- |
+| Science Portal | The web page to launch and manage interactive Sessions. It does not show `headless` Sessions. |
+| Session service | Accepts a launch from the portal or the client, checks it, and starts the Session. Its open-source name is Skaha. |
+| Container Registry | Stores the Container Images, and the labels that list them by Session Kind. |
+| Service registry | Lets the client find a Server and its VOSpace Services from an identifier of the International Virtual Observatory Alliance (IVOA). |
+| Group management | Holds users, groups, and members. A Server asks it, or a separate permissions service, whether you may use the Server. |
+| User and group mapping | Gives your account the numeric user and group IDs that your Sessions run with. |
+| Persistent storage | The home and project directories that Sessions mount. It is also a VOSpace Service. |
+| Object storage | A VOSpace Service for long-term and shared data, which you reach with `canfar data`. |
+| Storage Management | The web page for files and their permissions. |
+| Data Publication | Gives a data set a landing page and a [Digital Object Identifier (DOI)](<https://www.opencadc.org/canfar/edge/platform/doi/index.md>). |
+
+The menu **Services** of the Science Portal opens Storage Management, Group Management, and Data Publication.
+
+The open-source platform calls its persistent storage Cavern and mounts it at `/cavern` by default. The CADC runs the same service as ARC, mounted at `/arc`, beside the object storage Vault. These pages use the names of the CADC. On another Server, the help of `canfar data ls` lists your Storage Identifiers. No command reports the mount paths, so list `/` in a Session to see them.
+
+## Glossary
+
+These pages use one name for each thing.
+
+**[Session](<https://www.opencadc.org/canfar/edge/platform/sessions/index.md>)**
+
+A computing environment that a Server runs for one user, from one Container Image.
+
+**[Session Kind](<https://www.opencadc.org/canfar/edge/platform/sessions/index.md#kinds>)**
+
+What a Session runs: `notebook`, `desktop`, `carta`, `firefly`, `contributed`, or `headless`.
+
+**[Flexible and fixed](<https://www.opencadc.org/canfar/edge/platform/sessions/limits/index.md#flexible-and-fixed>)**
+
+The two ways to ask for cores and memory: a share that the Server decides, or an amount that you name.
+
+**[Replica](<https://www.opencadc.org/canfar/edge/platform/sessions/batch/index.md#replicas>)**
+
+One of several numbered copies of a `headless` Session.
+
+**[Container Image](<https://www.opencadc.org/canfar/edge/platform/containers/index.md#choose>)**
+
+The packaged software that a Session starts from, named `PROJECT/IMAGE:TAG`.
+
+**[Container Registry](<https://www.opencadc.org/canfar/edge/platform/containers/registry/index.md>)**
+
+The service that stores Container Images.
+
+**[Science Platform Server](<https://www.opencadc.org/canfar/edge/cli/authentication-contexts/index.md#select-a-server>)**
+
+One installation of the platform, which runs Sessions. After the first mention, a page calls it the Server.
+
+**Server Name**
+
+The short name by which the client knows a Server, such as `canfar`.
+
+**[Identity Provider (IDP)](<https://www.opencadc.org/canfar/edge/cli/authentication-contexts/index.md#log-in>)**
+
+The organization that confirms who you are: `cadc` or `srcnet`.
+
+**[Authentication Record](<https://www.opencadc.org/canfar/edge/cli/authentication-contexts/index.md#records>)**
+
+A login that the client saved on your computer.
+
+**[`/arc` and `/scratch`](<https://www.opencadc.org/canfar/edge/platform/storage/index.md#locations>)**
+
+The persistent and the temporary directory of a Session.
+
+**[VOSpace Service](<https://www.opencadc.org/canfar/edge/platform/storage/vospace/index.md>)**
+
+A storage service that you reach over the network with the VOSpace standard of the IVOA.
+
+**[Storage Identifier](<https://www.opencadc.org/canfar/edge/platform/storage/index.md#identifiers>)**
+
+The name of a storage location in a command: `arc`, `vault`, `local`, or one of your own.
+
+**[Group](<https://www.opencadc.org/canfar/edge/platform/permissions/index.md>)**
+
+A list of accounts that share access to directories.
+
+**Science Portal**
+
+The web page where you [launch](<https://www.opencadc.org/canfar/edge/platform/sessions/manage/index.md#launch>) and manage interactive Sessions.
+
+**Storage Management**
+
+The web page where you see, [upload, download](<https://www.opencadc.org/canfar/edge/platform/storage/transfers/index.md#browser>), and share files.
+
+**[Client](<https://www.opencadc.org/canfar/edge/client/get-started/index.md>)**
+
+The Python package `canfar` with its command line.
+
+**Operator**
+
+The people who run a Server. They [grant access](<https://www.opencadc.org/canfar/edge/platform/get-started/index.md#get-access>) to it and set its limits.
+
+**Project administrator**
+
+A person who manages the group of a project and [decides who is a member](<https://www.opencadc.org/canfar/edge/platform/permissions/index.md#add-members>).
