@@ -22,7 +22,6 @@ DEFERRED = (
     "httpx2",
     "segno",
 )
-"""Libraries and modules loaded only by the commands that use them."""
 
 
 def _loaded_after(code: str) -> dict[str, list[str]]:
@@ -37,7 +36,7 @@ def _loaded_after(code: str) -> dict[str, list[str]]:
         " {'canfar.cli.main', 'canfar.cli.output'})"
         "}), file=sys.stderr)"
     )
-    result = subprocess.run(  # noqa: S603
+    result = subprocess.run(
         [sys.executable, "-c", probe],
         capture_output=True,
         check=True,
@@ -85,12 +84,18 @@ def test_a_command_loads_only_its_own_module(command: str) -> None:
         assert loaded["deferred"] == []
 
 
+def test_local_commands_do_not_load_the_http_stack() -> None:
+    """``config`` and ``registry`` send no request."""
+    loaded = _loaded_after("import canfar.cli.config, canfar.cli.registry")
+    assert loaded["deferred"] == []
+
+
 def test_every_root_command_loads_as_root_help_lists_it() -> None:
-    """Each registry target resolves to the command root help describes."""
+    """Each target in ``_COMMANDS`` is the command that the root help describes."""
     root = get_command(cli)
     ctx = typer.Context(root)
 
-    assert root.list_commands(ctx)[: len(_COMMANDS)] == list(_COMMANDS)
+    assert root.list_commands(ctx) == list(_COMMANDS)
     for name, registration in _COMMANDS.items():
         command = root.get_command(ctx, name)
         assert command is not None, name

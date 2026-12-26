@@ -1,69 +1,73 @@
-<span id="canfar-platform-concepts"></span>
-<span id="canfar-science-platform-overview"></span>
-<span id="platform-design-philosophy"></span>
-<span id="platform-architecture"></span>
-<span id="key-architectural-principles"></span>
-<span id="platform-integration"></span>
-<span id="understanding-platform-connections"></span>
+---
+icon: lucide/lightbulb
+---
 
-# Platform concepts
+<div id="canfar-platform-concepts"></div>
+<div id="canfar-science-platform-overview"></div>
+<div id="platform-design-philosophy"></div>
+<div id="platform-architecture"></div>
+<div id="key-architectural-principles"></div>
+<div id="platform-integration"></div>
+<div id="understanding-platform-connections"></div>
+<div id="platform-concepts"></div>
 
-CANFAR separates authenticated compute from the storage that holds research
-data. A Science Platform Server launches user-owned Sessions from Container
-Images, while VOSpace Services and mounted filesystems provide data access.
+# How CANFAR Works
+
+CANFAR keeps three things apart: the Session that computes, the Container Image that holds the software, and the
+storage that holds your files. Each has its own lifetime. Files and packages get lost when you expect one of them to
+behave like another.
 
 ```mermaid
-flowchart TD
-    Identity[Identity Provider] --> Auth[Authentication Record]
-    Auth --> Server[Science Platform Server]
-    Server --> Session[Session]
-    Session --> Image[Container Image]
-    Session --> Mounted[Mounted /arc and /scratch]
-    Server --> VOS[VOSpace Service]
-    Auth --> VOS
-    VOS --> Identifier[Storage Identifier]
+flowchart LR
+    you["You<br>browser or client"]
+    image["Container Image<br>the software<br>does not change"]
+    session["Session<br>cores, memory, /scratch<br>ends after days"]
+    storage["Storage<br>/arc/home, /arc/projects<br>stays"]
+    you -->|launch and open| session
+    image -->|starts| session
+    session <-->|reads and writes| storage
+    you -->|copy and share| storage
 ```
 
-## Authentication and Server Selection
+## Three things with three lifetimes
 
-An **Identity Provider** issues the identity used to access CANFAR. An
-**Authentication Record** stores the local credential state and its
-Authentication Mode, such as X.509 or OIDC. A **Science Platform Server** is a
-named endpoint discovered for that identity. **Server Selection** chooses the
-Science Platform Server for new requests.
+The price of the separation is that a Session forgets. What you leave in `/scratch`, in memory, or in the software
+of a running Session is gone [when the Session ends](sessions/index.md#what-stays).
 
-Changing Authentication or Server Selection affects new requests. It does not
-move or change an existing Session.
+The benefit is that you can throw a Session away. Delete it and launch a larger one, another kind, or a hundred
+copies. Each of them finds the same files and the same software.
 
-From the CLI:
+<span id="scientific-workflow"></span>
+<span id="storage-integration-automation"></span>
+<span id="browser-based-access-automation"></span>
+<span id="web-based-computing"></span>
+<span id="key-api-services"></span>
+<span id="automation-examples"></span>
+A piece of work therefore has the same shape every time. You log in, launch a Session from an image, read your
+data, compute, save the results under `/arc`, and delete the Session.
 
-```bash
-canfar login cadc
-canfar auth show
-canfar server ls
-canfar server use NAME
-```
-
-The Python authentication and platform modules provide noninteractive
-operations for scripts. See the [CLI reference](../cli/cli-help.md) and the
-[Python client guide](../client/get-started.md).
-
+<span id="sessions"></span>
 <span id="session-fundamentals"></span>
 <span id="session-types-interfaces"></span>
 
-## Sessions
+## A Session is temporary compute
 
-A **Session** is a compute environment for one user on one Science Platform
-Server. It starts from a **Container Image**, has a **Session Kind**, and
-requests a Resource Allocation Mode. Interactive kinds expose a browser
-application; `headless` runs a command and exits.
+A Session is a computing environment that a Science Platform Server runs for one user. It starts from one Container
+Image and has one [Session Kind](sessions/index.md#kinds). The interactive kinds open an application in your
+browser, and the kind `headless` runs one command and ends.
 
-Creation returns IDs before a Session is necessarily ready. `Pending` means the
-platform is still admitting, scheduling, pulling, or initializing the Session;
-it is not an application log or a guarantee of a queue position. Use
-`canfar events`, `canfar info`, and `canfar ps --all` to inspect it. See
-[Sessions](sessions/index.md) and [Batch processing](sessions/batch.md).
+Every Session has an end. The Server ends it after its [lifetime](sessions/limits.md#lifetime), unless you
+[renew it](sessions/manage.md#renew) before that. Closing the browser tab does not end a Session.
 
+<span id="resource-allocation-modes"></span>
+<span id="core-benefits"></span>
+<span id="sessions-computing-resources"></span>
+<span id="resource-selection-guidelines"></span>
+<span id="programmatic-platform-access"></span>
+You ask for cores and for memory separately, each as a
+[flexible share or a fixed amount](sessions/limits.md#flexible-and-fixed).
+
+<span id="container-images"></span>
 <span id="container-environments"></span>
 <span id="container-fundamentals"></span>
 <span id="traditional-vs-container-workflows"></span>
@@ -71,19 +75,18 @@ it is not an application log or a guarantee of a queue position. Use
 <span id="container-lifecycle-performance"></span>
 <span id="container-registry-management"></span>
 
-## Container Images
+## An image is the software
 
-A **Container Image** is a reusable software environment. The image determines
-the tools available after startup; the Session request determines how it is
-used. Choose an image from `canfar image ls` or the Science Portal rather than
-assuming that an example tag exists at every deployment.
+A Container Image is a packaged software environment: an operating system, the astronomy packages, and their
+versions. The image decides which programs a Session has, and the Session cannot change it.
 
-Keep stable software and reproducible configuration in the image or a versioned
-project repository. Treat changes made inside a running container as temporary
-unless they are written to persistent storage or rebuilt into an image.
+Software that you install into the container is gone with the Session. Python packages
+[under your home or project directory](containers/index.md#add-software) stay, because both are storage.
 
-See [Containers](containers/index.md) and [Building Containers](containers/build.md).
+Images belong to a Server, so a tag from an example need not exist on yours.
+[Choose an image](containers/index.md#choose) from the list of your Server.
 
+<span id="storage"></span>
 <span id="storage-systems-data-management"></span>
 <span id="data-persistence-fundamentals"></span>
 <span id="arc-storage-arc-active-research-storage"></span>
@@ -92,113 +95,136 @@ See [Containers](containers/index.md) and [Building Containers](containers/build
 <span id="storage-strategy-best-practices"></span>
 <span id="storage-quotas-management"></span>
 
-## Storage
+## Storage outlives the Session
 
-A Science Platform Session may expose persistent `/arc` paths and ephemeral
-`/scratch`. Use `/arc/home/<user>` for personal files and
-`/arc/projects/<project>` for shared project data when those mounts are
-provided. `/scratch` is fast Session-local working space and is deleted with
-the Session.
+Every Session mounts the same [persistent directories](storage/index.md#locations): `/arc/home/USERNAME` for your
+own files, and `/arc/projects/PROJECT` for the shared files of a project. Each Session also has its own `/scratch`,
+a fast working space that the Server deletes with the Session.
 
-A Science Platform Server can expose one or more VOSpace Services. Each service
-has a **Storage Identifier**. Use `canfar data` in a shell or
-`canfar.storage.filesystem(identifier)` in Python. The identifier is a
-configuration argument; CANFAR does not register dynamic `vault://` or `arc://`
-protocols.
+You also reach `/arc` from outside a Session, because it is a VOSpace Service, a storage service with a network
+interface. Use Storage Management in the browser, or `canfar data` and `canfar.storage` from your computer. Both
+client interfaces are in beta. A Server can have several VOSpace Services. Each has a short name, its
+[Storage Identifier](storage/index.md#identifiers), such as `arc` or `vault`.
 
-```bash
-canfar data cp vault:/project/input.fits local:/scratch/input.fits
-```
+## What happens when you launch a Session
 
-Use the mounted `/arc` path for data already there, stage remote data once when
-a tool needs a local path, and write durable results outside `/scratch`. See
-[Storage](storage/index.md).
+The Session service checks a launch in a fixed order, and the first check that fails ends the launch. The service
+checks your login and your access to the Server, the image, the cores and memory, and the name. Then it checks the
+number of interactive Sessions that you already have, and the GPUs. Last, it asks for a registry credential if the
+image is not in its list.
 
-<span id="core-benefits"></span>
-<span id="sessions-computing-resources"></span>
-<span id="resource-selection-guidelines"></span>
-<span id="programmatic-platform-access"></span>
+When all checks pass, the service puts the Session in a queue and returns its ID at once. An ID therefore means
+accepted, not running. No status tells you the place of a [`Pending`](sessions/index.md#states) Session in the
+queue, but its [events](sessions/manage.md#events) name what it waits for. By default,
+[interactive Sessions go before `headless` ones](sessions/limits.md#scheduling).
 
-## Resource allocation modes
+The Server knows the address of an interactive Session from the start. The portal and the client offer it only when
+the Session is `Running`.
 
-CPU, memory, and GPU requests are inputs to platform admission. Omit CPU and
-memory for the flexible request or supply measured fixed values. A fixed request
-can wait for matching capacity. Queue order and relative priority between
-interactive and headless work are deployment policy; the Python client and CLI
-do not promise an ordering.
+<span id="authentication-and-server-selection"></span>
 
-Use `canfar stats` as a Science Platform Server-level capacity signal, not as a per-Session
-explanation. For one workload, inspect its events and status.
+## Logins and Servers
 
-<span id="storage-integration-automation"></span>
-<span id="browser-based-access-automation"></span>
-<span id="web-based-computing"></span>
-<span id="key-api-services"></span>
-<span id="automation-examples"></span>
+The Server `canfar` is one Science Platform Server among several, and an account with one Identity Provider (IDP)
+gives you nothing on a Server of another. The client knows `canfar` from the start. It finds others, such as the
+Servers of the SKA Regional Centre Network (SRCNet), when you [log in](../cli/authentication-contexts.md#log-in).
 
-## Scientific workflow
+If you [select another Server](../cli/authentication-contexts.md#select-a-server), new Sessions go there and
+`canfar ps` lists the Sessions there. A Session that exists does not move or end.
 
-A typical workflow is:
+Storage keeps its own login. `arc` and `vault` need a login of the Canadian Astronomy Data Centre (CADC), even when
+you compute on a Server of SRCNet.
 
-1. Authenticate and select an available Science Platform Server.
-2. Launch a suitable Session from a Container Image.
-3. Read mounted data directly, or transfer remote data to `/scratch`.
-4. Run the analysis and write durable outputs under `/arc` or a VOSpace Service.
-5. Inspect outputs, then delete the Session when it is no longer needed.
-
-```mermaid
-flowchart LR
-    Login[Authenticate] --> Launch[Launch Session]
-    Launch --> Stage[Stage or open input]
-    Stage --> Analyse[Run analysis]
-    Analyse --> Save[Save durable result]
-    Save --> Delete[Delete Session]
-```
-
-For reproducible batch workflows, use `headless` plus the [distributed
-helpers](../client/helpers.md). For visual analysis, choose Notebook,
-Desktop, CARTA, or Firefly as appropriate.
-
+<span id="platform-components"></span>
 <span id="system-components"></span>
 <span id="architecture-components"></span>
 
-## Platform components
+## The parts behind the portal { #parts }
 
-A Science Platform Server is several cooperating services. You rarely address
-them directly, but knowing which one answered explains most error messages.
+A Science Platform Server is several services that work together. You rarely call them directly, but most error
+messages make sense once you know which service answered.
 
-| Component | What it does for you |
+| Part | What it does for you |
 | --- | --- |
-| Science Portal | The browser interface for launching and managing Sessions |
-| Session service | Accepts `canfar create`, checks your access, and starts the Session on the cluster |
-| Container Registry | Stores Container Images and the labels that list them by Session Kind |
-| Service registry | Lets clients discover a Server and its VOSpace Services from an IVOA identifier |
-| Group management | Holds users, groups, and memberships; decides who may use the Server |
-| User and group mapping | Gives your account the numeric user and group IDs your Sessions run with |
-| Persistent storage | The mounted home and project directories, which are also a VOSpace Service |
-| Object storage | A VOSpace Service for long-term and shared data, reached through `canfar data` |
-| Storage Management | The browser interface for files and their permissions |
+| Science Portal | The web page to launch and manage interactive Sessions. It does not show `headless` Sessions. |
+| Session service | Accepts a launch from the portal or the client, checks it, and starts the Session. Its open-source name is Skaha. |
+| Container Registry | Stores the Container Images, and the labels that list them by Session Kind. |
+| Service registry | Lets the client find a Server and its VOSpace Services from an identifier of the International Virtual Observatory Alliance (IVOA). |
+| Group management | Holds users, groups, and members. A Server asks it, or a separate permissions service, whether you may use the Server. |
+| User and group mapping | Gives your account the numeric user and group IDs that your Sessions run with. |
+| Persistent storage | The home and project directories that Sessions mount. It is also a VOSpace Service. |
+| Object storage | A VOSpace Service for long-term and shared data, which you reach with `canfar data`. |
+| Storage Management | The web page for files and their permissions. |
+| Data Publication | Gives a data set a landing page and a [Digital Object Identifier (DOI)](doi.md). |
 
-When you create a Session, the Session service authenticates you, confirms
-your platform access and group memberships, checks the image's registry and
-your resource request, applies the per-user Session limit, and then starts a
-container with your user ID, your groups, your home directory, and the
-storage mounts. It returns a Session ID at once; the connect URL appears once
-the container is `Running`.
+The menu **Services** of the Science Portal opens Storage Management, Group Management, and Data Publication.
 
-The open-source platform names its persistent storage *Cavern* and mounts it
-at `/cavern`. The Canadian Astronomy Data Centre (CADC) deploys the same
-service as *ARC*, mounted at `/arc`, beside the *Vault* object store. These
-guides use the CADC names; on another Server, use the mounts and Storage
-Identifiers it reports.
+The open-source platform calls its persistent storage Cavern and mounts it at `/cavern` by default. The CADC runs
+the same service as ARC, mounted at `/arc`, beside the object storage Vault. These pages use the names of the CADC.
+On another Server, the help of `canfar data ls` lists your Storage Identifiers. No command reports the mount paths,
+so list `/` in a Session to see them.
 
+<span id="related-concepts"></span>
 <span id="recommended-learning-path"></span>
 <span id="advanced-platform-usage"></span>
 
-## Related concepts
+## Glossary { #glossary }
 
-- [Getting started](get-started.md)
-- [Sessions](sessions/index.md)
-- [Storage](storage/index.md)
-- [Permissions](permissions.md)
-- [Container Images](containers/index.md)
+These pages use one name for each thing.
+
+[Session](sessions/index.md)
+:   A computing environment that a Server runs for one user, from one Container Image.
+
+[Session Kind](sessions/index.md#kinds)
+:   What a Session runs: `notebook`, `desktop`, `carta`, `firefly`, `contributed`, or `headless`.
+
+[Flexible and fixed](sessions/limits.md#flexible-and-fixed)
+:   The two ways to ask for cores and memory: a share that the Server decides, or an amount that you name.
+
+[Replica](sessions/batch.md#replicas)
+:   One of several numbered copies of a `headless` Session.
+
+[Container Image](containers/index.md#choose)
+:   The packaged software that a Session starts from, named `PROJECT/IMAGE:TAG`.
+
+[Container Registry](containers/registry.md)
+:   The service that stores Container Images.
+
+[Science Platform Server](../cli/authentication-contexts.md#select-a-server)
+:   One installation of the platform, which runs Sessions. After the first mention, a page calls it the Server.
+
+Server Name
+:   The short name by which the client knows a Server, such as `canfar`.
+
+[Identity Provider (IDP)](../cli/authentication-contexts.md#log-in)
+:   The organization that confirms who you are: `cadc` or `srcnet`.
+
+[Authentication Record](../cli/authentication-contexts.md#records)
+:   A login that the client saved on your computer.
+
+[`/arc` and `/scratch`](storage/index.md#locations)
+:   The persistent and the temporary directory of a Session.
+
+[VOSpace Service](storage/vospace.md)
+:   A storage service that you reach over the network with the VOSpace standard of the IVOA.
+
+[Storage Identifier](storage/index.md#identifiers)
+:   The name of a storage location in a command: `arc`, `vault`, `local`, or one of your own.
+
+[Group](permissions.md)
+:   A list of accounts that share access to directories.
+
+Science Portal
+:   The web page where you [launch](sessions/manage.md#launch) and manage interactive Sessions.
+
+Storage Management
+:   The web page where you see, [upload, download](storage/transfers.md#browser), and share files.
+
+[Client](../client/get-started.md)
+:   The Python package `canfar` with its command line.
+
+Operator
+:   The people who run a Server. They [grant access](get-started.md#get-access) to it and set its limits.
+
+Project administrator
+:   A person who manages the group of a project and [decides who is a member](permissions.md#add-members).

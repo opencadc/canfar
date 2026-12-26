@@ -1,4 +1,4 @@
-"""Interactive credential acquisition for CLI login flows."""
+"""Ask the user to log in, for ``canfar login``."""
 
 from __future__ import annotations
 
@@ -7,6 +7,7 @@ import webbrowser
 from typing import TYPE_CHECKING, Any
 
 import humanize
+import segno
 from rich import progress as rich_progress
 
 from canfar.auth import oidc, x509
@@ -30,7 +31,7 @@ async def _interactive_device_flow(
     secret: str,
     client: AsyncOAuth2Client,
 ) -> dict[str, Any]:
-    """Present and complete one interactive OIDC device authorization."""
+    """Show the device challenge, and wait until the user approves it."""
     challenge = await oidc.start_device_authorization(
         device_auth_url,
         identity,
@@ -44,8 +45,6 @@ async def _interactive_device_flow(
     verification_url = challenge.verification_uri_complete or challenge.verification_uri
     console.print(f"\n  {verification_url}\n")
     console.print(f"[bold]Code:[/bold] {challenge.user_code.get_secret_value()}")
-
-    import segno  # noqa: PLC0415
 
     qr = segno.make(verification_url, error="H")
     qr.terminal(compact=True)
@@ -98,19 +97,9 @@ def authenticate_for_cli(
     timeout: int | None = None,
     force: bool = False,
 ) -> AuthenticationCredential:
-    """Acquire Authentication credentials interactively for CLI login.
+    """Return the record for ``canfar login``, and ask the user when necessary.
 
-    Args:
-        idp_info: Built-in Identity Provider metadata.
-        timeout: HTTP timeout in seconds for OIDC requests.
-        force: Obtain a new X.509 certificate instead of reusing an existing one.
-
-    Returns:
-        Saved-ready authentication credential without embedded server.
-
-    Raises:
-        ValueError: If credential acquisition fails.
-        RuntimeError: If OIDC discovery URL is missing for an OIDC IDP.
+    ``force`` gets a new X.509 certificate even when there is a valid one.
     """
     if idp_info.auth_mode == "x509":
         return _authenticate_x509(idp_info.key, force=force)
@@ -118,15 +107,7 @@ def authenticate_for_cli(
 
 
 def _authenticate_x509(idp: str, *, force: bool = False) -> X509Credential:
-    """Reuse a valid X.509 certificate or acquire a replacement.
-
-    Args:
-        idp: Canonical Identity Provider key.
-        force: Obtain a new certificate without inspecting the existing one.
-
-    Returns:
-        X509 credential record for persisted configuration.
-    """
+    """Return a record with the valid certificate, or get a new certificate."""
     if not force:
         try:
             info = x509.inspect()
@@ -153,18 +134,7 @@ def _authenticate_oidc(
     *,
     timeout: int | None = None,
 ) -> OIDCCredential:
-    """Run interactive OIDC device authorization for an IDP.
-
-    Args:
-        idp_info: Built-in Identity Provider metadata.
-        timeout: HTTP timeout in seconds for OIDC requests.
-
-    Returns:
-        OIDC credential record for persisted configuration.
-
-    Raises:
-        RuntimeError: If the IDP has no configured OIDC discovery URL.
-    """
+    """Return a record for a login in the browser."""
     credential = oidc.credential_from_idp(idp_info)
     console = console_utils.get_console()
     console.print("[bold blue]Starting OIDC Device Authentication[/bold blue]")

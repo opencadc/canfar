@@ -1,4 +1,4 @@
-"""Client HTTP Models."""
+"""Science Platform Servers, their storage and their limits."""
 
 from __future__ import annotations
 
@@ -18,21 +18,24 @@ from pydantic import (
 )
 
 LOCAL = "local"
-"""Reserved Storage Identifier for the machine where the code runs."""
+"""Storage Identifier of the computer that runs the program."""
 
 
 class VOSpaceService(BaseModel):
-    """VOSpace Service discovered through an IVOA registry."""
+    """A storage of a Server, which ``canfar.storage`` can open."""
 
     model_config = ConfigDict(extra="forbid")
 
-    uri: AnyUrl
-    url: AnyHttpUrl
+    uri: AnyUrl = Field(
+        description="Name in the registry of the International Virtual Observatory "
+        "Alliance (IVOA), such as `ivo://cadc.nrc.ca/arc`."
+    )
+    url: AnyHttpUrl = Field(description="Web address.")
 
     @field_validator("url")
     @classmethod
     def _reject_capabilities_endpoint(cls, url: AnyHttpUrl) -> AnyHttpUrl:
-        """Require the VOSpace base endpoint rather than its capabilities URL."""
+        """Reject the address of the capabilities, which is not the base address."""
         if (url.path or "").rstrip("/").endswith("/capabilities"):
             msg = "VOSpace Service base URL must not end with /capabilities."
             raise ValueError(msg)
@@ -40,7 +43,7 @@ class VOSpaceService(BaseModel):
 
 
 class ResourceRange(BaseModel):
-    """Inclusive range of whole-number Session resource values."""
+    """The smallest and the largest amount."""
 
     model_config = ConfigDict(extra="forbid")
 
@@ -49,40 +52,38 @@ class ResourceRange(BaseModel):
 
     @model_validator(mode="after")
     def _check_order(self) -> Self:
-        """Reject a range whose minimum exceeds its maximum."""
+        """Reject a range whose minimum is larger than its maximum."""
         if self.min > self.max:
             msg = f"Minimum {self.min} exceeds maximum {self.max}."
             raise ValueError(msg)
         return self
 
     def __str__(self) -> str:
-        """Return ``min-max``, or one value when both bounds match."""
+        """Return ``min-max``, or one number when both are equal."""
         return str(self.min) if self.min == self.max else f"{self.min}-{self.max}"
 
 
 class SessionResources(BaseModel):
-    """CPU and memory bounds for one Resource Allocation Mode."""
+    """CPU and memory limits for one Session."""
 
     model_config = ConfigDict(extra="forbid")
 
     cores: ResourceRange | None = Field(
         default=None,
         title="CPU Cores",
-        description="CPU core bounds; None when the Server does not advertise them.",
+        description="CPU cores. `None` when the Server does not tell.",
     )
     ram: ResourceRange | None = Field(
         default=None,
         title="RAM (GB)",
-        description=(
-            "Memory bounds in GB; None when the Server does not advertise them."
-        ),
+        description="Memory in GB. `None` when the Server does not tell.",
     )
 
 
 class ServerResources(BaseModel):
-    """Session resource limits advertised by a Science Platform Server.
+    """What a Session can get on a Server.
 
-    ``None`` marks a value the Server does not advertise.
+    ``None`` means that the Server does not tell.
     """
 
     model_config = ConfigDict(extra="forbid")
@@ -91,49 +92,49 @@ class ServerResources(BaseModel):
         default_factory=SessionResources,
         title="Flexible Resources",
         description=(
-            "Sessions without explicit CPU or memory: the guaranteed request (min) "
-            "and the burst limit (max)."
+            "Limits of a Session without `cores` and `ram`. `min` is the guaranteed "
+            "share, and `max` is the most that it can use."
         ),
     )
     fixed: SessionResources = Field(
         default_factory=SessionResources,
         title="Fixed Resources",
         description=(
-            "Sessions with explicit CPU or memory: the smallest (min) and largest "
-            "(max) values the Server accepts."
+            "Limits of a Session with `cores` and `ram`. `min` and `max` are the "
+            "smallest and the largest amount that the Server accepts."
         ),
     )
     gpus: ResourceRange | None = Field(
         default=None,
         title="GPUs",
-        description="GPU counts a Session can request; 0 to 0 when none are offered.",
+        description=(
+            "GPUs that one Session can have. `min` and `max` are 0 when the Server has "
+            "none."
+        ),
     )
     sessions: int | None = Field(
         default=None,
         title="Interactive Session Limit",
         description=(
-            "Maximum Pending or Running interactive Sessions per user; headless "
-            "Sessions do not count."
+            "Number of interactive Sessions that you can have at the same time. "
+            "`headless` Sessions do not count."
         ),
         ge=1,
     )
 
     @classmethod
     def from_context(cls, payload: Mapping[str, Any]) -> Self:
-        """Read limits from a Science Platform Server context payload.
-
-        Values the payload omits or malforms stay ``None``, so older platform
-        versions produce partial resources.
+        """Read the limits from the reply of a Server.
 
         Args:
-            payload: JSON object from the Server's context endpoint, as returned
-                by ``canfar.context.Context().resources()``.
+            payload: What [`Context.resources`][canfar.context.Context.resources]
+                returns.
 
         Returns:
-            Limits for each Resource Allocation Mode, GPUs, and Sessions.
+            The limits. A limit that is missing or unreadable is ``None``.
 
         Raises:
-            ValueError: If the payload advertises no recognizable limit.
+            ValueError: ``payload`` has no limit that this client knows.
 
         Examples:
             >>> from canfar.models.http import ServerResources
@@ -177,13 +178,13 @@ _SESSIONS = TypeAdapter(Annotated[int, Field(ge=1)])
 
 
 def _section(payload: Mapping[str, Any], key: str) -> Mapping[str, Any]:
-    """Return one resource section of a context payload, or an empty mapping."""
+    """Return one section of the reply, or an empty mapping."""
     section = payload.get(key)
     return section if isinstance(section, Mapping) else {}
 
 
 def _bounds(low: object, high: object) -> ResourceRange | None:
-    """Return an inclusive range, or None when a bound is missing or invalid."""
+    """Return a range, or ``None`` when an end is missing or invalid."""
     try:
         return ResourceRange.model_validate({"min": low, "max": high})
     except ValidationError:
@@ -195,7 +196,7 @@ def _span(
     *,
     empty: ResourceRange | None = None,
 ) -> ResourceRange | None:
-    """Return the smallest-to-largest range of advertised options."""
+    """Return the range from the smallest to the largest option."""
     try:
         values = _OPTIONS.validate_python(options)
     except ValidationError:
@@ -206,7 +207,7 @@ def _span(
 
 
 def _sessions(value: object) -> int | None:
-    """Return a positive Session count, or None when missing or invalid."""
+    """Return a positive number of Sessions, or ``None``."""
     try:
         return _SESSIONS.validate_python(value)
     except ValidationError:
@@ -214,7 +215,7 @@ def _sessions(value: object) -> int | None:
 
 
 class Server(BaseModel):
-    """Science Platform Server Details."""
+    """A Science Platform Server, as the configuration file saves it."""
 
     model_config = ConfigDict(
         title="CANFAR Client Server Configuration",
@@ -227,7 +228,7 @@ class Server(BaseModel):
     name: str | None = Field(
         default=None,
         title="Server Name",
-        description="Common name for the science platform server.",
+        description="Server Name, such as `canfar`.",
         examples=["SRCnet-Sweden", "SRCnet-UK-CAM"],
         min_length=1,
         max_length=256,
@@ -236,13 +237,15 @@ class Server(BaseModel):
     uri: AnyUrl | None = Field(
         default=None,
         title="Server URI identifier",
-        description="IVOA static uri identifier for the server.",
+        description="IVOA URI, such as `ivo://cadc.nrc.ca/skaha`. It stays the same "
+        "when the address changes.",
         examples=["ivo://swesrc.chalmers.se/skaha", "ivo://canfar.cam.uksrc.org/skaha"],
     )
     url: AnyHttpUrl | None = Field(
         default=None,
         title="Server URL",
-        description="URL where the server is currently accessible from.",
+        description="Web address, without the API version. A client needs both, "
+        "as in `https://ws-uv.canfar.net/skaha/v1`.",
         examples=[
             "https://services.swesrc.chalmers.se/skaha",
             "https://canfar.cam.uksrc.org/skaha",
@@ -251,7 +254,7 @@ class Server(BaseModel):
     version: str | None = Field(
         default=None,
         title="API Version",
-        description="Server API Version.",
+        description="API version, such as `v1`.",
         pattern=r"^v\d+(?:\.\d+)*$",
         examples=["v0", "v1", "v2"],
         min_length=2,
@@ -260,62 +263,56 @@ class Server(BaseModel):
     auths: list[Annotated[str, Field(max_length=256)]] | None = Field(
         default=None,
         title="Supported Auth Modes",
-        description="Authentication modes supported by the Server",
+        description="Ways to log in that the Server accepts.",
         examples=["oidc", "token", "x509"],
     )
     idp: str | None = Field(
         default=None,
         title="Identity Provider Key",
-        description="Canonical IDP key this server belongs to.",
+        description="Identity Provider that the Server belongs to.",
         min_length=1,
         max_length=64,
     )
     storage: dict[str, VOSpaceService] = Field(
         default_factory=dict,
         title="VOSpace Services",
-        description="VOSpace Services keyed by globally unique Storage Identifier.",
+        description="Storage of the Server, by Storage Identifier.",
     )
     resources: ServerResources | None = Field(
         default=None,
         title="Session Resources",
-        description=(
-            "Session resource limits read from the Server's context endpoint; "
-            "None when unknown."
-        ),
+        description="What a Session can get. `None` when it is unknown.",
     )
 
     @field_validator("storage", mode="before")
     @classmethod
     def _validate_storage_identifiers(cls, value: Any) -> Any:
-        """Normalize and validate Storage Identifiers before key transforms."""
+        """Strip the Storage Identifiers, and reject invalid or repeated ones."""
         if not isinstance(value, dict):
             return value
 
         normalized: dict[str, Any] = {}
-        original_name_by_normalized_name: dict[str, str] = {}
-        for original_name, service in value.items():
-            if not isinstance(original_name, str) or any(
-                character in original_name for character in ":\x00\r\n"
+        originals: dict[str, Any] = {}
+        for original, service in value.items():
+            name = original.strip() if isinstance(original, str) else ""
+            if (
+                not name
+                or name == LOCAL
+                or name.startswith("-")
+                or not set(":\x00\r\n").isdisjoint(original)
             ):
-                name = None
-            else:
-                name = original_name.strip()
-            if name is None or (not name or name == LOCAL or name.startswith("-")):
                 msg = (
-                    f"Invalid Storage Identifier {original_name!r}: after whitespace "
+                    f"Invalid Storage Identifier {original!r}: after whitespace "
                     "normalization it must be non-empty, differ from reserved "
                     f"'{LOCAL}', contain no colon, NUL, or newline, and not start "
                     "with '-'."
                 )
                 raise ValueError(msg)
             if name in normalized:
-                previous_original_name = original_name_by_normalized_name[name]
                 msg = (
-                    f"Storage Identifiers {previous_original_name!r} and "
-                    f"{original_name!r} "
+                    f"Storage Identifiers {originals[name]!r} and {original!r} "
                     f"both normalize to {name!r}; use unique names."
                 )
                 raise ValueError(msg)
-            normalized[name] = service
-            original_name_by_normalized_name[name] = original_name
+            normalized[name], originals[name] = service, original
         return normalized

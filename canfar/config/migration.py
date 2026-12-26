@@ -1,4 +1,4 @@
-"""Configuration schema upgrades and the reset-required error."""
+"""Upgrade configuration files of older versions, and report damaged ones."""
 
 from __future__ import annotations
 
@@ -14,17 +14,17 @@ if TYPE_CHECKING:
     from pydantic import ValidationError
 
 _SECRET_SECTIONS = ("authentication", "registries")
-"""Top-level sections whose values may hold credentials and are never printed."""
+"""Top-level sections that can hold credentials. Errors never print their values."""
 
 
 class ConfigResetRequiredError(Exception):
-    """Raised when this client cannot read an existing configuration file.
+    """The configuration file is damaged, or comes from another version of CANFAR.
 
     Attributes:
-        code: Stable dotted error code for automation.
-        message: ``CANFAR config error`` followed by one ``key = value`` line
-            per problem.
-        hint: Command that resets the file, then the next step.
+        hint (str): How to start again with a new file. That deletes your saved
+            Authentication Records.
+        message (str): The problems, one in each line. It is also the text of the error.
+        code (str): Always ``"config.invalid"``.
     """
 
     def __init__(self, config_path: Path, problems: Iterable[str]) -> None:
@@ -42,27 +42,25 @@ class ConfigResetRequiredError(Exception):
     def from_validation(
         cls, config_path: Path, error: ValidationError
     ) -> ConfigResetRequiredError:
-        """Describe each invalid configuration field as ``key = value (reason)``.
-
-        Args:
-            config_path: Path to the YAML configuration file.
-            error: Validation error raised while loading ``Configuration``.
-
-        Returns:
-            Error listing every invalid field, with credential values hidden.
-        """
+        """List each invalid field as ``key = value (reason)``, without credentials."""
         problems = []
         for item in error.errors():
             loc = item["loc"]
+            if not loc:
+                problems.append(item["msg"])
+                continue
             key = ".".join(str(part) for part in loc)
-            secret = bool(loc) and loc[0] in _SECRET_SECTIONS
+            secret = loc[0] in _SECRET_SECTIONS
             value = "<hidden>" if secret else reprlib.repr(item["input"])
             problems.append(f"{key} = {value} ({item['msg']})")
         return cls(config_path, problems)
 
 
 def _v1_to_v2(data: dict[str, Any]) -> dict[str, Any]:
-    """Drop the v1.4.1 Server limits and console file; ``resources`` replaces them."""
+    """Drop the Server limits and the console file of v1.4.1.
+
+    ``resources`` replaces the limits.
+    """
     servers = data.get("servers")
     if isinstance(servers, dict):
         for server in servers.values():
@@ -76,7 +74,7 @@ def _v1_to_v2(data: dict[str, Any]) -> dict[str, Any]:
 
 
 def _v2_to_v3(data: dict[str, Any]) -> dict[str, Any]:
-    """Drop the version 2 ``registry`` block. Login saves a credential."""
+    """Drop the ``registry`` block. ``canfar registry login`` saves a credential now."""
     data.pop("registry", None)
     return data
 
@@ -85,23 +83,14 @@ UPGRADES: dict[int, Callable[[dict[str, Any]], dict[str, Any]]] = {
     1: _v1_to_v2,
     2: _v2_to_v3,
 }
-"""Steps keyed by the schema version they read; each returns the next version."""
 
 
 def schema_version(config_path: Path, data: Any, current: int) -> int:
-    """Return the version of a written document that this client can load.
-
-    Args:
-        config_path: Path to the YAML configuration file.
-        data: Parsed YAML document.
-        current: Schema version of ``Configuration``.
-
-    Returns:
-        ``current`` or an older version with an upgrade path to it.
+    """Return the version of a file that this client can load or upgrade.
 
     Raises:
-        ConfigResetRequiredError: If the document is not a mapping or its
-            version cannot be upgraded to ``current``.
+        ConfigResetRequiredError: The file is not a mapping, or this client cannot
+            upgrade its version to ``current``.
     """
     if not isinstance(data, dict):
         problem = f"{reprlib.repr(data)} (expected a mapping of settings)"
@@ -119,15 +108,10 @@ def schema_version(config_path: Path, data: Any, current: int) -> int:
 def upgrade(
     data: dict[str, Any], version: int, defaults: dict[str, Any]
 ) -> dict[str, Any]:
-    """Step ``data`` up to the defaults' version, then fill omitted defaults.
+    """Upgrade ``data`` to the version of ``defaults``, and add what is missing.
 
-    Args:
-        data: Written document at ``version``, changed in place.
-        version: Schema version of ``data``.
-        defaults: Current default document, including its ``version``.
-
-    Returns:
-        Document at the current version. User values win; nested mappings merge.
+    The result keeps all values that the new version still has. This also changes
+    ``data``.
     """
     data.pop("version", None)
     for step in range(version, defaults["version"]):
@@ -136,9 +120,9 @@ def upgrade(
 
 
 def _deep_merge(base: dict[str, Any], overlay: dict[str, Any]) -> dict[str, Any]:
-    """Overlay ``overlay`` onto ``base``.
+    """Return ``base`` with the values of ``overlay``.
 
-    Nested mappings merge. Every other value replaces the base value.
+    Nested mappings merge. Every other value replaces the one in ``base``.
     """
     merged = dict(base)
     for key, value in overlay.items():

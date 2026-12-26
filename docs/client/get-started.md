@@ -1,263 +1,370 @@
-# Install and set up
+---
+title: Get Started with the Client
+icon: lucide/rocket
+---
 
-Use the CANFAR Python package to automate work on a Science Platform Server:
-launch Sessions, list Container Images, fetch logs, inspect state, and clean up
-resources.
+<!-- --8<-- [start:page] -->
+<div id="python-client"></div>
+<div id="main-modules"></div>
+<div id="core-workflows"></div>
+<div id="install-and-set-up"></div>
+<div id="cli-quickstart"></div>
+<div id="python-quickstart"></div>
 
-## Install
+# Get Started with the Client
 
-!!! note "Client version"
+Use CANFAR from your terminal or from Python: launch and delete Sessions, list Container Images, copy files, and read
+the limits of a Server. One package, `canfar`, holds the [command](../cli/cli-help.md) and the
+[Python modules](api/index.md).
 
-    These examples use the released v1.5.2 client. Unreleased additions are
-    marked on their own pages. Read [What's new](updates.md) and the
-    [upgrade guide](migration.md) before upgrading from v1.4.1.
+On this page, we install the client on your computer, log in, and run a first Session. We launch a notebook, open it
+in the browser, read its logs, and delete it.
 
-    CANFAR Data's CLI and Python storage tools have been in beta since
-    v1.5.0. See the [Data guide](data.md) and
-    [community feedback routes](../platform/community/guidelines.md).
+!!! note "Before you start"
+    - You need Python 3.11 or later.
+    - You need a CADC account [with access to the platform](../platform/get-started.md#get-access), or an account of
+      the SKA Regional Centre Network (SRCNet).
+    - To work only in your browser, [start with the Science Portal](../platform/get-started.md) instead. That way needs
+      no client.
 
-### Use the published release
+<span id="use-the-published-release"></span>
+<span id="install-and-log-in"></span>
+<span id="install-and-authenticate"></span>
+<span id="1-install"></span>
 
-Install the released package for regular use, and use the documentation that
-matches that release:
+## 1. Install the client { #install }
 
-```bash
-pip install --upgrade canfar
-```
+Install the package `canfar` into a virtual environment.
 
-With `uv`:
-
-```bash
-uv add canfar
-```
-
-### Try this development branch
-
-To test the development examples on `main`, use a separate checkout and Python
-environment. With Git and `uv` installed, run:
-
-```bash
-git clone --branch main https://github.com/opencadc/canfar.git canfar-preview
-cd canfar-preview
-uv sync
+```bash title="On your computer"
+python3 -m venv .venv
 source .venv/bin/activate
-canfar --help
-canfar ps --help
+pip install canfar
 ```
 
-The activation command above is for a macOS or Linux shell. In another shell,
-use `uv run canfar …` from the checkout instead. A development checkout can
-share the last release's version string. Read command help to verify each
-unreleased feature, such as [CLI extensions](../cli/extensions.md).
+Check the result. The command prints the installed version, and [What's New](updates.md) names the newest one.
 
-The Python environment is separate, but the client still uses your normal
-`~/.canfar/config.yaml`. Review the [migration guide](migration.md) before
-changing saved configuration.
+```bash title="On your computer"
+canfar version
+```
 
-<span id="log-in"></span>
+In a new terminal, run the line with `activate` again before you use the client.
 
-## Authenticate
+You can also install the client with [uv](https://docs.astral.sh/uv/) or [pipx](https://pipx.pypa.io/).
 
-The simplest path is to authenticate with the CLI. Python then uses the saved
-Authentication Record and Server Selection:
+| You need | Install with |
+| --- | --- |
+| Only the `canfar` command, in every terminal | `uv tool install canfar` or `pipx install canfar` |
+| `canfar` as a dependency of a project with a `pyproject.toml` | `uv add canfar`. Then put `uv run` before each command, as in `uv run canfar version`. |
 
-```bash
+!!! warning "A tool install hides `canfar` from your Python"
+    `uv tool` and `pipx` put the client into an environment of its own and add only the command to your `PATH`.
+    `import canfar` then fails in your own Python with `ModuleNotFoundError`.
+
+<span id="try-this-development-branch"></span>
+If you already have a client, [upgrade it](updates.md#upgrade). To test unreleased changes,
+[install the development branch](updates.md#development).
+
+<span id="authenticate"></span>
+<span id="2-log-in"></span>
+<span id="1-authenticate"></span>
+
+## 2. Log in { #log-in }
+
+For a CADC account, run this command and type your CADC username and password.
+
+```bash title="On your computer"
 canfar login cadc
 ```
 
-Use `canfar login srcnet` if your account belongs to an SRCNet identity provider
-(IDP), the service that manages your login. It uses OpenID Connect (OIDC)
-device authorization: follow the displayed link to approve the login.
+!!! success "You should see"
+    ```text
+    Username: USERNAME
+    Password:
+    Checked 1 server in 0.4s with a 10s request timeout.
+    ✓ Login completed successfully
+    ```
+
+The client saves a certificate for 30 days and selects the CANFAR Server. With a valid certificate from an earlier
+login, it asks nothing.
+
+For an SRCNet account, run `canfar login srcnet`, approve the login in your browser, and type the number of a Server.
+[Login](../cli/authentication-contexts.md#log-in) explains each step.
+
+Check the login with a command that contacts the Server.
+
+```bash title="On your computer"
+canfar ps
+```
+
+!!! success "You should see"
+    ```text
+    No pending or running sessions found.
+    Use --all to show all sessions.
+    ```
+
+Without a valid login, `canfar ps` fails and names the command to run. `canfar auth show` does not prove a login,
+because a new installation already shows the login `cadc` and the Server `canfar`.
+
+Each command first prints the name of the active Server, such as `@canfar`. The outputs on this page leave that line
+out.
+
+<span id="log-in-directly-from-python"></span>
+<span id="select-the-identity-and-server-in-python"></span>
+Python uses the same saved login and Server. To log in without the command line, for example in a notebook, use
+[`canfar.login()`](../cli/authentication-contexts.md#python). It works for SRCNet, and it cannot get a CADC
+certificate.
+
+<span id="edit-and-save-configuration"></span>
+[Settings & Variables](configuration.md#edit) shows how to read and change what the client saved.
+
+<span id="create-a-session"></span>
+<span id="try-the-same-task-in-python"></span>
+<span id="minimal-example"></span>
+<span id="minimal-synchronous-example"></span>
+
+## 3. Run your first Session { #first-session }
+
+Choose **CLI** or **Python** in the first step, and the other steps follow your choice. Run the Python steps in one
+prompt or one notebook, in this order. The first step saves the ID of the Session in `ids`, and the later steps use it.
 
 <span id="use-async-workflows"></span>
+<span id="async-version"></span>
+<span id="async-example"></span>
+<span id="minimal-asynchronous-example"></span>
+For a program that uses `async` and `await`, [Common Tasks](examples.md) has each step with `AsyncSession`.
 
-### Log in directly from Python
+<span id="create-a-notebook-session"></span>
+<span id="2-create-a-notebook"></span>
+<span id="3-create-a-notebook"></span>
+<span id="4-create-a-notebook"></span>
 
-The following alternatives perform the same OpenID Connect (OIDC) device
-login. Open the displayed verification URL and enter the user-facing code
-when prompted by your identity provider.
+### Launch a notebook
 
-=== "Sync Python"
+=== "CLI"
 
-    ```python title="login.py"
-    import canfar
-
-    assert canfar.login("srcnet") is True
+    ```bash title="On your computer"
+    canfar create --name first-notebook notebook skaha/astroml:latest
     ```
 
-=== "Async Python"
+    !!! success "You should see"
+        ```text
+        Successfully created session 'first-notebook' (ID: ikvp1jtp)
+        ```
 
-    ```python title="login.py" hl_lines="5"
-    import asyncio
-    import canfar
+    Your ID differs. In the next steps, replace `SESSION_ID` with your ID.
 
+=== "Python"
 
-    async def main() -> None:
-        assert await canfar.alogin("srcnet") is True
+    ```python title="On your computer"
+    from canfar.sessions import Session
 
-
-    if __name__ == "__main__":
-        asyncio.run(main())
+    with Session() as session:
+        ids = session.create(
+            name="first-notebook",
+            image="skaha/astroml:latest",
+            kind="notebook",
+        )
+    print(ids)
     ```
 
-In Jupyter, define `main()` without the script entrypoint and run
-`await main()` in another cell. The async login performs native asynchronous
-network requests.
+    !!! success "You should see"
+        ```text
+        ['ikvp1jtp']
+        ```
 
-Python prints the verification URL, the user-facing device code, and
-`Waiting for approval.` It does not open a browser or render the CLI's QR code.
-The private OAuth device token is never printed.
+    `create()` returns a list with the ID of the new Session. Your ID differs.
 
-Both functions save the Authentication Record and discovered Science Platform
-Servers but do not change the active Authentication or Server Selection. They
-return `True` when that Identity Provider has a saved Authentication Record,
-including when an existing record is kept because `force` is false. A reused
-record prints `Already authenticated for '<idp>'.` A new login prints
-`Discovering servers for '<idp>'.` and then `Authenticated for '<idp>'.`
-An unknown Identity Provider raises `KeyError`, and credential or discovery
-failures raise `canfar.authentication.AuthenticationError`.
-
-### Select the identity and server in Python
-
-After either Python login function completes, select the saved identity and
-list its compatible servers:
-
-```python
-from canfar import authentication, server
-
-authentication.use("srcnet")
-for candidate in server.list_servers():
-    print(candidate.name, candidate.url)
-```
-
-Choose a name from that output, replace `SERVER_NAME` below, and select it
-before you construct a Session client:
-
-```python
-server.use("SERVER_NAME")
-```
-
-These selection functions are synchronous and save the defaults used by new
-clients. In a notebook or another running event loop, run selection and
-discovery in a worker thread because they can start their own event loop:
-
-```python
-import asyncio
-import canfar
-from canfar import authentication, server
-
-assert await canfar.alogin("srcnet") is True
-await asyncio.to_thread(authentication.use, "srcnet")
-candidates = await asyncio.to_thread(server.list_servers)
-for candidate in candidates:
-    print(candidate.name, candidate.url)
-```
-
-After choosing a name from that output, run this in the next notebook cell:
-
-```python
-await asyncio.to_thread(server.use, "SERVER_NAME")
-```
-
-The CLI `canfar login` flow includes selection, so you can use that route instead.
-
-!!! note "Storage and compute can use different accounts"
-
-    The default `arc` and `vault` services use your saved CADC Authentication
-    Record, even when compute uses SRCNet. Run `canfar login cadc` for those
-    services. Then select SRCNet again for compute with `canfar auth use srcnet`
-    and `canfar server use SERVER_NAME` if needed.
+The Server accepted the Session, and the notebook is not ready yet. The image `skaha/astroml:latest` is short for
+`images.canfar.net/skaha/astroml:latest`. `canfar image ls --kind notebook` lists the other images for notebooks.
 
 <span id="use-fixed-resources"></span>
+<span id="fixed-resources"></span>
+<span id="headless-job"></span>
+<span id="private-container-images"></span>
+To choose cores and memory, to run a script without a browser, or to use a private image, see the
+[settings of a launch](../platform/sessions/manage.md#settings).
 
-## Create a Session
+<span id="troubleshooting"></span>
+If the launch fails, the command prints `Failed to create session(s).`, and `create()` returns an empty list. To see
+the reason of the Server, put `-vv` before `create`, or [catch the error in Python](examples.md#handle-failures).
+[A launch or a Session fails](../platform/support/index.md#failed) lists the common reasons.
 
-```python
-from canfar.sessions import Session
+<span id="check-and-open-the-session"></span>
+<span id="3-inspect-and-connect"></span>
+<span id="4-check-status"></span>
+<span id="5-check-status"></span>
 
-with Session() as session:
-    ids = session.create(
-        kind="notebook",
-        image="images.canfar.net/skaha/astroml:latest",
-        name="my-analysis",
-    )
-    print(ids)
-```
+### Wait until it runs
 
-Choose an image available on your selected server using `canfar image ls
---kind notebook`; the image above is an example. Keep the returned IDs to
-inspect and clean up this specific run, as shown in the [Python tutorial](quick-start.md).
+A new Session is `Pending` while the Server finds resources, gets the image and starts JupyterLab.
 
-`create()` returns `list[str]`. A failed replica is omitted and a total HTTP or
-network failure returns `[]`; request validation errors still raise.
+=== "CLI"
 
-## Edit and save Configuration
+    List your Sessions. Run the command again until the status is `Running`.
 
-`Configuration` is the persisted data shape. Its top-level fields are
-`version`, `active`, `authentication`, `servers`, `registries`, and `console`.
-Authentication Records are keyed by Identity Provider, Science Platform Servers
-by Server Name, and `active` stores the selected references. Use the bound
-`config.editor` to read, validate, and save changes:
+    ```bash title="On your computer"
+    canfar ps
+    ```
 
-```python
-from canfar.models.config import Configuration
+    !!! success "You should see"
+        ```text { .canfar-wide }
+                                                    CANFAR Sessions
 
-config = Configuration()
-width = config.editor.get("console.width")
-config.editor.set("console.width", 132)
-config.editor.save()
-```
+          SESSION ID   NAME             KIND       STATUS    IMAGE                                    CREATED
+         ──────────────────────────────────────────────────────────────────────────────────────────────────────
+          ikvp1jtp     first-notebook   notebook   Pending   images.canfar.net/skaha/astroml:latest   20 seconds
+        ```
 
-`get()` can return a scalar, mapping, or whole list through a dotted path. List
-indices are not supported. `set()` validates before mutating the bound model;
-invalid updates leave it unchanged. `save()` persists the validated
-Configuration atomically. The editor itself is not part of the serialized
-Configuration shape.
+    The command lists your `Pending` and `Running` Sessions. For every other status, add `--all`. To filter a long
+    list, add `--kind` or `--status`, as in `canfar ps --kind notebook --status Running`.
 
-## Private Container Images
+=== "Python"
 
-A public image needs no registry credential. For an image in a private project,
-save a credential such as a Harbor CLI secret once per registry host, then pass
-`private=True`. The saved credential is reused for every Science Platform Server:
+    Ask for the status every 5 seconds, for at most 5 minutes.
 
-```bash
-canfar registry login images.canfar.net -u USERNAME
-```
+    ```python title="On your computer"
+    import time
 
-Then name the image's registry host and pass `private=True`:
+    with Session() as session:
+        for _ in range(60):
+            status = session.info(ids)[0]["status"]
+            print(status)
+            if status != "Pending":
+                break
+            time.sleep(5)
+    ```
 
-```python
-from canfar.sessions import Session
+    !!! success "You should see"
+        ```text
+        Pending
+        Running
+        ```
 
-with Session() as session:
-    ids = session.create(
-        kind="notebook",
-        image="images.canfar.net/my-project/private-image:latest",
-        name="private-image-test",
-        private=True,
-    )
-```
+    `info()` returns one dictionary per Session. The loop ends at any status other than `Pending`, so it also ends when
+    the Session fails. If it stops with an `IndexError`, the request failed. Run the step again.
 
-The client sends the credential in the `X-Skaha-Registry-Auth` header of each
-replica's `POST /session` request, and on no other request. Without
-`private=True`, no request carries it. A private launch with no saved
-credential and no `CANFAR_REGISTRY__USERNAME` / `CANFAR_REGISTRY__SECRET`
-fails before any request. A private image must start with its
-registry host: `my-project/private-image` is rejected rather than expanded to
-`images.canfar.net`.
-When you pass a `CreateRequest`, set `private=True` on the request instead.
+<span id="6-inspect-startup-events"></span>
+<span id="7-inspect-startup-events"></span>
+If the Session stays `Pending` for several minutes, ask the Server for the reason with `canfar events SESSION_ID`, or
+print `session.events(ids)` in Python. [Find out why a Session waits](../platform/sessions/manage.md#events) explains
+the answer.
 
-A saved credential for the image host is sent when one exists. When that host
-has none, `CANFAR_REGISTRY__USERNAME` and `CANFAR_REGISTRY__SECRET` are sent
-instead. Those names match without case, and they are never written to the
-configuration file. If neither is set, a private launch fails and tells you
-to run `canfar registry login` or set the variables. `canfar registry login`
-is what saves a credential.
+<span id="3-open-the-notebook"></span>
+<span id="5-open-the-notebook"></span>
+<span id="6-open-the-notebook"></span>
 
-## Read next
+### Open the notebook
 
-- [Python quickstart](quick-start.md)
-- [Examples](examples.md)
-- [Data access](data.md)
-- [Authentication and Servers](../cli/authentication-contexts.md)
-- [Session API](session.md)
+=== "CLI"
+
+    ```bash title="On your computer"
+    canfar open SESSION_ID
+    ```
+
+    !!! success "You should see"
+        ```text
+        Opening session ikvp1jtp in a new tab.
+        ```
+
+        JupyterLab opens in your browser.
+
+    If the Session does not run yet, the command opens nothing and prints
+    `Session ikvp1jtp is not ready to connect (status: Pending).`
+
+=== "Python"
+
+    ```python title="On your computer"
+    with Session() as session:
+        session.connect(ids)
+    ```
+
+    !!! success "You should see"
+        JupyterLab opens in a new tab of your browser. The code prints nothing.
+
+    `connect()` opens only a Session that runs. For any other status it opens nothing and logs a warning.
+
+You can close the tab and the terminal. The Session keeps running, and the same step brings you back. By default it
+ends after 4 days. `canfar info SESSION_ID` prints the remaining time as `Expiry Time`.
+
+<span id="4-read-events-and-logs"></span>
+<span id="4-inspect-events-and-logs"></span>
+
+### Read the logs
+
+The logs hold what JupyterLab printed since the Session started. They are empty while the Session is `Pending`.
+
+=== "CLI"
+
+    ```bash title="On your computer"
+    canfar logs SESSION_ID
+    ```
+
+    !!! success "You should see"
+        ```text
+         Logs for session ikvp1jtp
+        ```
+
+        The lines of JupyterLab follow this title.
+
+=== "Python"
+
+    ```python title="On your computer"
+    with Session() as session:
+        logs = session.logs(ids)
+    print(logs[ids[0]])
+    ```
+
+    !!! success "You should see"
+        The lines that JupyterLab printed when it started.
+
+    `logs()` returns a dictionary from Session ID to text.
+
+<span id="remove-the-session"></span>
+<span id="5-clean-up"></span>
+<span id="7-clean-up"></span>
+<span id="8-clean-up"></span>
+
+### Delete the Session
+
+!!! danger "You lose the files in `/scratch`"
+    The Server deletes `/scratch`, the logs and the events together with the Session. Save what you want to keep
+    under `/arc` first.
+
+<span id="optional-data-check"></span>
+<span id="3-work-with-data"></span>
+Files under `/arc` stay. [`canfar data`](../cli/data.md) copies them to your computer, even after the Session is gone.
+
+=== "CLI"
+
+    Run the command, and type `y` when the client asks.
+
+    ```bash title="On your computer"
+    canfar delete SESSION_ID
+    ```
+
+    !!! success "You should see"
+        ```text
+        Confirm deletion of 1 session(s)? [y/n] (n): y
+        Successfully deleted 1 session(s).
+        ```
+
+    In a script, `canfar delete --force SESSION_ID` deletes without the question.
+
+=== "Python"
+
+    ```python title="On your computer"
+    with Session() as session:
+        print(session.destroy(ids))
+    ```
+
+    !!! success "You should see"
+        ```text
+        {'ikvp1jtp': True}
+        ```
+
+    `destroy()` returns `True` for each ID whose request the Server accepted.
+
+<span id="read-next"></span>
+<span id="next-steps"></span>
+Run `canfar ps` once more. The Session is no longer in the list.

@@ -1,8 +1,4 @@
-"""Registry and discovery-related models for Canfar API.
-
-This module contains Pydantic models related to server discovery and
-server information.
-"""
+"""Credentials for a Container Registry, and records of the discovery."""
 
 from __future__ import annotations
 
@@ -21,75 +17,76 @@ from pydantic import (
 )
 
 DEFAULT_REGISTRY_HOST = "images.canfar.net"
-"""Container Registry host used when a command or setting names none."""
+"""Container Registry of images that name none."""
 
 ProbeStatus = Literal["pending", "connected", "timeout", "unreachable", "error"]
-"""Discovery state of one Science Platform Server; every state but ``pending``
-is an outcome."""
+"""Progress of the discovery for one Server. All but ``pending`` are final."""
 
 
 class IVOARegistry(BaseModel):
-    """Model for registry contents."""
+    """The answer of a registry. Only the discovery uses it.
 
-    name: str
-    content: str
-    source: str | None = None
-    development: bool = False
-    success: bool = True
-    error: str | None = None
+    Registries of the International Virtual Observatory Alliance (IVOA) list services.
+    """
+
+    name: str = Field(description="Name of the registry.")
+    content: str = Field(description="The answer, one service in each line.")
+    source: str | None = Field(None, description="Web address of the registry.")
+    development: bool = Field(
+        default=False, description="Whether it is a test registry."
+    )
+    success: bool = Field(default=True, description="Whether it answered.")
+    error: str | None = Field(None, description="Why it did not answer.")
 
 
 class Server(BaseModel):
-    """Model to store Canfar Server endpoint information."""
+    """A service that an IVOA registry lists. Only the discovery uses it.
 
-    registry: str
-    development: bool = False
-    uri: str
-    url: str
-    status: int | None = None
-    failure: Literal["timeout", "unreachable"] | None = None
-    name: str | None = None
+    Saved Servers are [`canfar.models.http.Server`][canfar.models.http.Server].
+    """
+
+    registry: str = Field(description="Web address of the registry, or its name.")
+    development: bool = Field(
+        default=False, description="Whether it is a test service."
+    )
+    uri: str = Field(description="IVOA URI.")
+    url: str = Field(description="Web address.")
+    status: int | None = Field(None, description="HTTP status, if it answered.")
+    failure: Literal["timeout", "unreachable"] | None = Field(
+        None, description="Why it did not answer."
+    )
+    name: str | None = Field(None, description="Server Name, if it is known.")
 
 
 class ServerProbe(BaseModel):
-    """Discovery state of one Science Platform Server.
+    """Progress of the discovery for one Server.
 
-    Discovery reports each Server as ``pending`` once the registries list it,
-    then again with its outcome.
-
-    Attributes:
-        name: Server Name discovery gives the endpoint.
-        uri: IVOA URI from the registry.
-        url: Endpoint URL from the registry.
-        status: ``pending`` while discovery checks the Server; ``connected``
-            when its session capabilities were read; otherwise why discovery
-            could not use it.
-        detail: Short reason for a ``timeout``, ``unreachable``, or ``error``
-            outcome.
+    [`canfar.server.discover`][canfar.server.discover] passes these to ``on_probe``:
+    one when a registry lists the Server, and one when the answer is known.
     """
 
     model_config = ConfigDict(frozen=True)
 
-    name: str
-    uri: str
-    url: str
-    status: ProbeStatus
-    detail: str | None = None
+    name: str = Field(description="Server Name.")
+    uri: str = Field(description="IVOA URI.")
+    url: str = Field(description="Web address.")
+    status: ProbeStatus = Field(
+        description=(
+            "`pending` until the Server answers, and then `connected`. You cannot use "
+            "a Server with the status `timeout`, `unreachable` or `error`."
+        )
+    )
+    detail: str | None = Field(None, description="What went wrong.")
 
 
 def parse_host(value: Any) -> Any:
-    """Reduce a Container Registry host or ``http(s)`` URL to ``host[:port]``.
+    """Return the ``host`` or ``host:port`` of a Container Registry address.
 
-    Args:
-        value: Bare host, such as ``images.canfar.net``, or an ``http`` or
-            ``https`` URL without a path, as a string or Pydantic URL.
-
-    Returns:
-        Lowercase ``host[:port]``. Other values are returned unchanged for
-        Pydantic to reject.
+    A value that is neither a text nor a URL comes back unchanged, and Pydantic then
+    rejects it.
 
     Raises:
-        ValueError: If the value has another scheme, a path, or no host.
+        ValueError: The value has another scheme than ``http(s)``, a path, or no host.
     """
     if isinstance(value, AnyUrl):
         value = str(value)
@@ -111,69 +108,50 @@ def parse_host(value: Any) -> Any:
 
 
 RegistryHost = Annotated[str, BeforeValidator(parse_host)]
-"""Container Registry ``host[:port]``, parsed from a bare host or URL."""
-
-_Username = Annotated[
-    str,
-    Field(
-        description="Username for the container registry.",
-        min_length=1,
-        max_length=255,
-        examples=["shinybrar"],
-    ),
-]
-_Secret = Annotated[
-    SecretStr,
-    Field(
-        description="Secret for the container registry, such as a Harbor CLI secret.",
-        min_length=1,
-        max_length=255,
-    ),
-]
+"""A Container Registry, as ``host`` or ``host:port``. A web address works too."""
 
 
 class RegistryCredential(BaseModel):
-    """Saved credential for one Container Registry host."""
+    """Name and secret for the private images of one Container Registry."""
 
     model_config = ConfigDict(frozen=True)
 
-    username: _Username
-    secret: _Secret
+    username: str = Field(
+        description="Your name in the registry.",
+        min_length=1,
+        max_length=255,
+        examples=["shinybrar"],
+    )
+    secret: SecretStr = Field(
+        description="Your secret, such as the CLI secret in your Harbor profile.",
+        min_length=1,
+        max_length=255,
+    )
 
     def header(self) -> str:
-        """Return the ``X-Skaha-Registry-Auth`` value, base64 ``username:secret``.
+        """Encode the credential for a request. The result is not encrypted.
 
         Returns:
-            str: String encoded in base64 format.
+            Value of the ``X-Skaha-Registry-Auth`` header.
         """
         pair = f"{self.username}:{self.secret.get_secret_value()}"
         return b64encode(pair.encode()).decode()
 
 
-def _env_value(name: str) -> str:
-    """Return an environment value, matching ``name`` without case."""
-    folded = name.casefold()
-    for key, value in os.environ.items():
-        if key.casefold() == folded:
-            return value.strip()
-    return ""
-
-
 def env_credential() -> RegistryCredential | None:
     """Return ``CANFAR_REGISTRY__USERNAME`` and ``CANFAR_REGISTRY__SECRET``.
 
-    Both must be set. They are not tied to a host and are never written to
-    the configuration file. Names match without case.
-
-    Returns:
-        The credential, or ``None`` when either value is missing.
+    The result is ``None`` unless both are set. They apply to every registry, and CANFAR
+    never writes them to the configuration file. Their names can be in upper or lower
+    case.
 
     Raises:
-        ValidationError: If a value is empty after stripping or longer than
-            255 characters.
+        ValidationError: A value is longer than 255 characters.
     """
-    username = _env_value("CANFAR_REGISTRY__USERNAME")
-    secret = _env_value("CANFAR_REGISTRY__SECRET")
+    username, secret = (
+        next((v.strip() for k, v in os.environ.items() if k.casefold() == name), "")
+        for name in ("canfar_registry__username", "canfar_registry__secret")
+    )
     if not username or not secret:
         return None
     return RegistryCredential(username=username, secret=SecretStr(secret))

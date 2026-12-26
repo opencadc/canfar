@@ -1,4 +1,4 @@
-"""Live grid of Science Platform Server discovery for the CLI."""
+"""Grid that shows the progress of a Server discovery in the terminal."""
 
 from __future__ import annotations
 
@@ -18,7 +18,6 @@ if TYPE_CHECKING:
     from canfar.models.registry import ProbeStatus, ServerProbe
 
 REFRESH_PER_SECOND = 1
-"""How often the live grid redraws."""
 
 _STYLES: dict[ProbeStatus, tuple[str, str, str, str]] = {
     "connected": ("■", "+", "green", "discovered"),
@@ -27,7 +26,7 @@ _STYLES: dict[ProbeStatus, tuple[str, str, str, str]] = {
     "error": ("■", "!", "red", "failed"),
     "pending": ("□", ".", "dim", "pending"),
 }
-"""Square, glyph without color, color, and legend label for each state."""
+"""Square, character without color, color, and label of each state."""
 
 _RANK: dict[ProbeStatus, int] = {
     "pending": 0,
@@ -36,25 +35,24 @@ _RANK: dict[ProbeStatus, int] = {
     "error": 1,
     "connected": 2,
 }
-"""Which state a Server listed by several registries shows."""
+"""Order of the states. A Server that several registries list shows its best one."""
 
 
 class DiscoveryGrid:
-    """Rich renderable that tracks Server discovery as it happens.
+    """Grid that shows the state of each Server while the discovery runs.
 
-    Pass ``update`` as ``discover(on_probe=...)`` and render the grid with
-    ``rich.live.Live``. Each Server keeps its square, in Server Name order,
-    while its state changes; ``finish`` freezes the elapsed time and replaces
-    the progress line with a summary. With a single Server, only the progress
-    or summary lines show. Consoles without color, such as piped
-    stderr or ``NO_COLOR``, show a distinct glyph per state instead.
+    Pass ``update`` to ``discover`` as ``on_probe``, and render the grid with
+    ``rich.live.Live``. The Servers stay in the order of their names while their states
+    change. ``finish`` stops the clock, and replaces the progress line with a summary.
+    With one Server, the grid has only that line. A console without color, such as a
+    pipe or one with ``NO_COLOR``, shows a different character for each state.
 
     Args:
-        idp: Identity Provider whose Servers are discovered.
-        timeout: HTTP timeout in seconds for each discovery request.
-        names: Label each square with its Server Name.
-        retry: Command that retries discovery with a longer timeout, suggested
-            when a Server times out.
+        idp: Identity Provider whose Servers the discovery looks for.
+        timeout: Seconds that each request may wait for the Server.
+        names: Show the Server Name next to each square.
+        retry: Command that runs the discovery with a longer timeout. The summary
+            suggests it when a Server did not answer in time.
     """
 
     def __init__(
@@ -75,10 +73,10 @@ class DiscoveryGrid:
         self._elapsed: float | None = None
 
     def update(self, probe: ServerProbe) -> None:
-        """Record a Server's discovery state.
+        """Set the state of a Server.
 
-        A Server listed by several registries keeps its best state, and a
-        ``pending`` report never replaces an outcome.
+        When several registries list a Server, its best state stays. ``pending`` never
+        replaces a final state.
         """
         with self._lock:
             current = self._probes.get(probe.name)
@@ -86,7 +84,7 @@ class DiscoveryGrid:
                 self._probes[probe.name] = probe
 
     def finish(self) -> None:
-        """Stop the clock and show the summary instead of the progress line."""
+        """Stop the clock, and show the summary instead of the progress line."""
         with self._lock:
             if self._elapsed is None:
                 self._elapsed = time.perf_counter() - self._started
@@ -96,7 +94,7 @@ class DiscoveryGrid:
         console: Console,
         options: ConsoleOptions,
     ) -> RenderResult:
-        """Render squares, legend, and progress or summary between blank lines."""
+        """Render the grid, with a blank line above and below it."""
         lines = list(self._lines(console))
         if lines:
             yield Text()
@@ -150,7 +148,7 @@ class DiscoveryGrid:
                 )
 
     def _grid(self, probes: list[ServerProbe], *, mono: bool) -> RenderableType:
-        """Return one square per Server, labelled when names are shown."""
+        """Return one square for each Server, with its name if ``names`` is set."""
         if not self._names:
             return Text(" ").join(
                 self._glyph(probe.status, mono=mono) for probe in probes
@@ -169,6 +167,6 @@ class DiscoveryGrid:
 
     @staticmethod
     def _glyph(status: ProbeStatus, *, mono: bool) -> Text:
-        """Return the colored square, or the plain glyph, for one state."""
+        """Return the colored square of a state, or its character without color."""
         square, glyph, color, _ = _STYLES[status]
         return Text(glyph) if mono else Text(square, color)

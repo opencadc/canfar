@@ -1,13 +1,11 @@
-<span id="installation"></span>
-<span id="prepare-your-arc-account"></span>
-<span id="mount-the-remote-file-system"></span>
-<span id="synch-local-and-remote-directories-with-rsync"></span>
-<span id="unmounting-the-file-system"></span>
+<div id="installation"></div>
+<div id="prepare-your-arc-account"></div>
+<div id="mount-the-remote-file-system"></div>
+<div id="synch-local-and-remote-directories-with-rsync"></div>
+<div id="unmounting-the-file-system"></div>
 
 # Using SSHFS
 
-The older SSHFS instructions are retired. Use the browser or authenticated client transfers described in the maintained guide.
+CANFAR retired the SSHFS instructions. [Copy Files](../../../storage/transfers.md) has the ways that work now: the browser and the client.
 
-[Use supported data-transfer methods](../../../storage/transfers.md).
-
-[Return to the ALMA workflow](../index.md).
+Back to [the ALMA workflow](../index.md).

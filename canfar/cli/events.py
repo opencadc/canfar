@@ -1,59 +1,35 @@
 """CLI command to get events for canfar sessions."""
 
-from __future__ import annotations
-
-import asyncio
 import re
-from typing import Annotated
 
-import typer
 from rich import box
+from rich.markup import escape
 from rich.table import Table
 
-from canfar.sessions import AsyncSession
+from canfar.cli.machine import SessionIds, call
 from canfar.utils.console import emit_cli_active_server_banner, get_console
 
 
-def get_events(
-    session_ids: Annotated[
-        list[str],
-        typer.Argument(help="One or more session IDs."),
-    ],
-) -> None:
-    """Get events from the science platform server."""
+def get_events(session_ids: SessionIds) -> None:
+    """Show the events of Sessions."""
     emit_cli_active_server_banner()
 
-    async def _get_events() -> None:
-        """Fetch events for the requested sessions and render them."""
-        async with AsyncSession(errors="ignore") as session:
-            all_events = await session.events(ids=session_ids)
+    all_events = call(lambda session: session.events(session_ids))
+    if not all_events:
+        get_console(stderr=True).print(
+            "[yellow]No events found for the specified session(s).[/yellow]"
+        )
+        return
 
-        if not all_events:
-            get_console(stderr=True).print(
-                "[yellow]No events found for the specified session(s).[/yellow]"
-            )
-            return
-
-        for event in all_events:
-            for session_id, event_text in event.items():
-                table = Table(
-                    title=f"[blue]Server events for [bold]{session_id}[/bold] [/blue]",
-                    show_header=True,
-                    header_style="bold magenta",
-                    box=box.SIMPLE,
-                )
-                table.add_column("Type")
-                table.add_column("Reason")
-                table.add_column("Message")
-                table.add_column("First-Seen")
-                table.add_column("Last-Seen")
-
-                lines = event_text.strip().split("\n")[1:]
-                for line in lines:
-                    parts = re.split(r"\s{2,}", line)
-                    if len(parts) == 5:
-                        table.add_row(*parts)
-
-                get_console().print(table)
-
-    asyncio.run(_get_events())
+    for session_id, text in (item for event in all_events for item in event.items()):
+        table = Table(
+            *("Type", "Reason", "Message", "First-Seen", "Last-Seen"),
+            title=f"[blue]Server events for [bold]{session_id}[/bold] [/blue]",
+            header_style="bold magenta",
+            box=box.SIMPLE,
+        )
+        for line in text.strip().split("\n")[1:]:
+            parts = re.split(r"\s{2,}", line)
+            if len(parts) == 5:
+                table.add_row(*map(escape, parts))
+        get_console().print(table)

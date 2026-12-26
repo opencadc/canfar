@@ -2,9 +2,13 @@
 
 from __future__ import annotations
 
+import datetime as dt
 from typing import TYPE_CHECKING
 
-from pydantic import AnyHttpUrl, AnyUrl
+from cryptography import x509
+from cryptography.hazmat.primitives import hashes, serialization
+from cryptography.hazmat.primitives.asymmetric import ec
+from cryptography.x509.oid import NameOID
 
 from canfar.models.active import ActiveConfig
 from canfar.models.auth import (
@@ -24,47 +28,68 @@ if TYPE_CHECKING:
     from canfar.models.auth import AuthenticationCredential
 
 
-def servers_by_name(*servers: Server) -> dict[str, Server]:
-    """Build a servers mapping from Server fixtures keyed by Server Name."""
-    result: dict[str, Server] = {}
-    for server in servers:
-        if server.name is None:
-            msg = "Server fixture must include a Server Name."
-            raise ValueError(msg)
-        result[server.name] = server
-    return result
+def generate_cert(
+    path: Path,
+    valid_for_days: int = 1,
+    not_before_days: int = 0,
+    *,
+    expired: bool = False,
+) -> Path:
+    """Write a self-signed certificate and its private key to ``path``."""
+    key = ec.generate_private_key(ec.SECP256R1())
+    name = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, "test.example.com")])
+    start = dt.datetime.now(dt.UTC) + dt.timedelta(
+        days=-30 if expired else not_before_days
+    )
+    certificate = (
+        x509.CertificateBuilder()
+        .subject_name(name)
+        .issuer_name(name)
+        .public_key(key.public_key())
+        .serial_number(x509.random_serial_number())
+        .not_valid_before(start)
+        .not_valid_after(start + dt.timedelta(days=valid_for_days))
+        .sign(key, hashes.SHA256())
+    )
+    private = key.private_bytes(
+        serialization.Encoding.PEM,
+        serialization.PrivateFormat.PKCS8,
+        serialization.NoEncryption(),
+    )
+    path.write_bytes(private + certificate.public_bytes(serialization.Encoding.PEM))
+    return path
 
 
-def assign_servers(config: Configuration, *servers: Server) -> None:
-    """Replace saved servers and keep active Server Selection referentially valid."""
-    config.servers = servers_by_name(*servers)
-    if (
-        config.active.server is not None
-        and config.active.server not in config.servers
-        and servers
-        and servers[0].name is not None
-    ):
-        config.active = config.active.model_copy(update={"server": servers[0].name})
+def save_active_server(name: str, resources: dict[str, object] | None) -> None:
+    """Save one CADC Server with these limits, and select it."""
+    server = {"url": f"https://{name}.example/skaha", "version": "v1", "idp": "cadc"}
+    editor = Configuration().editor
+    editor.set(f"servers.{name}", {**server, "resources": resources})
+    editor.set("active.server", name)
+    editor.save()
 
 
 def oidc_credential(
     idp: str = "test",
     *,
     discovery: str | None = "https://oidc.example.com/.well-known/openid-configuration",
-    token_url: str = "https://oidc.example.com/token",  # noqa: S107
     identity: str = "test-client",
-    secret: str = "test-secret",  # noqa: S107
-    access: str = "access-token",
-    refresh: str = "refresh-token",
-    access_expiry: float = 9_999_999_999.0,
-    refresh_expiry: float = 9_999_999_999.0,
+    secret: str = "test-secret",
+    secret_expires_at: int | None = None,
+    access: str | None = "access-token",
+    refresh: str | None = "refresh-token",
+    access_expiry: float | None = 9_999_999_999.0,
+    refresh_expiry: float | None = 9_999_999_999.0,
+    **token: str | None,
 ) -> OIDCCredential:
     """Build a complete OIDC credential for tests."""
     return OIDCCredential(
         idp=idp,
-        endpoints=Endpoint(discovery=discovery, token=token_url),
-        client=Client(identity=identity, secret=secret),
-        token=Token(access=access, refresh=refresh),
+        endpoints=Endpoint(discovery=discovery, token="https://oidc.example.com/token"),
+        client=Client(
+            identity=identity, secret=secret, secret_expires_at=secret_expires_at
+        ),
+        token=Token(access=access, refresh=refresh, **token),
         expiry=Expiry(access=access_expiry, refresh=refresh_expiry),
     )
 
@@ -79,71 +104,35 @@ def x509_credential(
     return X509Credential(idp=idp, path=path, expiry=expiry)
 
 
-def configuration_with_credential(
-    credential: AuthenticationCredential,
-    *,
-    server: Server | None = None,
+def server_at(name: str, /, **updates: object) -> Server:
+    """Build a CADC Server at a host that is named after it."""
+    place = f"{name}.example/skaha"
+    values = {"name": name, "uri": f"ivo://{place}", "url": f"https://{place}"}
+    known = {"idp": "cadc", "version": "v1", "auths": ["x509"]}
+    return Server(**{**known, **values, **updates})
+
+
+def _selected(
+    credential: AuthenticationCredential, name: str, url: str
 ) -> Configuration:
-    """Build a ``Configuration`` with one credential and optional server.
-
-    Args:
-        credential: Authentication credential to store.
-        server: Optional server to include. Server ``idp`` is set to match credential.
-
-    Returns:
-        Valid configuration instance.
-    """
-    idp = credential.idp
-    servers: dict[str, Server] = {}
-    active_server: str | None = None
-
-    if server is not None:
-        s = server.model_copy(update={"idp": idp}, deep=True)
-        if s.name is None:
-            s = s.model_copy(update={"name": idp})
-        if s.uri is None:
-            s = s.model_copy(update={"uri": AnyUrl(f"ivo://test.{idp}/skaha")})
-        assert s.name is not None
-        servers[s.name] = s
-        active_server = s.name
-
+    """Build a Configuration that selects this credential and one Server."""
+    idp, uri = credential.idp, "ivo://test/skaha"
     return Configuration(
-        active=ActiveConfig(authentication=idp, server=active_server),
+        active=ActiveConfig(authentication=idp, server=name),
         authentication={idp: credential},
-        servers=servers,
+        servers={name: Server(idp=idp, name=name, uri=uri, url=url, version="v1")},
     )
 
 
 def oidc_config(
-    idp: str = "test",
-    *,
-    server_name: str = "TestOIDC",
-    server_url: str = "https://oidc.example.com",
-    access_expiry: float = 9_999_999_999.0,
-    refresh_expiry: float = 9_999_999_999.0,
-    **kwargs: object,
+    *, server_url: str = "https://oidc.example.com", **credential: object
 ) -> Configuration:
-    """Build a Configuration with an OIDC credential and server."""
-    cred = oidc_credential(
-        idp,
-        access_expiry=access_expiry,
-        refresh_expiry=refresh_expiry,
-        **kwargs,
-    )
-    server = Server(name=server_name, url=AnyHttpUrl(server_url), version="v1")
-    return configuration_with_credential(cred, server=server)
+    """Build a Configuration with an OIDC credential and its Server."""
+    return _selected(oidc_credential(**credential), "TestOIDC", server_url)
 
 
 def x509_config(
-    idp: str = "test",
-    *,
-    server_name: str = "TestX509",
-    server_url: str = "https://x509.example.com",
-    path: Path | None = None,
-    expiry: float = 9_999_999_999.0,
-    version: str = "v1",
+    *, server_url: str = "https://x509.example.com", **credential: object
 ) -> Configuration:
-    """Build a Configuration with an X.509 credential and server."""
-    cred = x509_credential(idp, path=path, expiry=expiry)
-    server = Server(name=server_name, url=AnyHttpUrl(server_url), version=version)
-    return configuration_with_credential(cred, server=server)
+    """Build a Configuration with an X.509 credential and its Server."""
+    return _selected(x509_credential(**credential), "TestX509", server_url)

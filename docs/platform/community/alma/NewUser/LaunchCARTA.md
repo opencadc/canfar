@@ -1,7 +1,5 @@
 # Launching CARTA
 
-The instructions for this task are now maintained in the guide below.
+[CARTA](../../../sessions/carta.md) says how to launch a CARTA Session and open an image.
 
-[Open images and cubes in CARTA](../../../sessions/carta.md).
-
-[Return to the ALMA workflow](../index.md).
+Back to [the ALMA workflow](../index.md).

@@ -1,84 +1,30 @@
-"""Module for providing httpx2 event hooks to log error responses.
+"""HTTPX2 hooks that log failed responses as warnings.
 
-When using httpx2 event hooks for 'response' events, the response body is read
-inside the error-handling context so that body-download errors (e.g.
-ReadTimeout during streaming) are warning-logged alongside status errors.
+The hooks also read the response body. They therefore log an error during the
+download, such as ``ReadTimeout``, in the same way as an error status.
 """
 
 import contextlib
 import logging
 from collections.abc import Generator
 
-from httpx2 import (
-    ConnectTimeout,
-    HTTPStatusError,
-    PoolTimeout,
-    ReadTimeout,
-    RequestError,
-    Response,
-    TimeoutException,
-    WriteTimeout,
-)
+from httpx2 import HTTPStatusError, ReadTimeout, RequestError, Response
 
 from canfar.utils.logging import safe_url
 
 log = logging.getLogger(__name__)
 
-_TIMEOUT_MESSAGES: dict[type[TimeoutException], str] = {
-    ConnectTimeout: (
-        "Failed to establish connection within the timeout period. "
-        "The server may be unreachable or not responding."
-    ),
-    ReadTimeout: (
-        "Failed to receive response within the timeout period. "
-        "The server may be overloaded or not responding."
-    ),
-    WriteTimeout: (
-        "Failed to send request within the timeout period. "
-        "There may be network issues or the server is not accepting requests."
-    ),
-    PoolTimeout: (
-        "Failed to acquire a connection from the pool within the timeout period. "
-        "All connections are currently in use."
-    ),
-}
-
-
-def _request_url(error: RequestError) -> str:
-    try:
-        request = error.request
-    except RuntimeError:
-        return "unknown"
-    return safe_url(request.url)
-
 
 @contextlib.contextmanager
 def _error_handling() -> Generator[None, None, None]:
-    """Context manager that logs and re-raises httpx2 errors.
-
-    Wraps both the body-read and ``raise_for_status()`` calls so that errors
-    from either step are warning-logged.  Use as::
-
-        with _error_handling():
-            response.read()  # or await response.aread()
-            response.raise_for_status()
-
-    Raises:
-        httpx2.ConnectTimeout: on connect timeout.
-        httpx2.ReadTimeout: on read timeout.
-        httpx2.WriteTimeout: on write timeout.
-        httpx2.PoolTimeout: on pool timeout.
-        httpx2.HTTPStatusError: on 4xx/5xx status.
-        httpx2.RequestError: for other request errors.
-    """
+    """Log a failed body read or error status as a warning, then re-raise it."""
     try:
         yield
-    except tuple(_TIMEOUT_MESSAGES) as err:
+    except ReadTimeout as err:
         log.warning(
-            "%s URL: %s",
-            _TIMEOUT_MESSAGES[type(err)],
-            _request_url(err),
-            exc_info=False,
+            "Failed to receive response within the timeout period. "
+            "The server may be overloaded or not responding. URL: %s",
+            safe_url(err.request.url),
         )
         raise
     except HTTPStatusError as err:
@@ -87,52 +33,26 @@ def _error_handling() -> Generator[None, None, None]:
             err.response.status_code,
             err.request.method,
             safe_url(err.request.url),
-            exc_info=False,
         )
         raise
     except RequestError as err:
         log.warning(
             "Request error for %s (%s)",
-            _request_url(err),
+            safe_url(err.request.url),
             type(err).__name__,
-            exc_info=False,
         )
         raise
 
 
 def catch(response: Response) -> None:
-    """Read the response body and raise HTTPStatusError for error responses.
-
-    Args:
-        response: An httpx2.Response object.
-
-    Raises:
-        httpx2.ConnectTimeout: on connect timeout.
-        httpx2.ReadTimeout: on read timeout (body download or raise_for_status).
-        httpx2.WriteTimeout: on write timeout.
-        httpx2.PoolTimeout: on pool timeout.
-        httpx2.HTTPStatusError: on 4xx/5xx status.
-        httpx2.RequestError: for other request errors.
-    """
+    """Read the response body and raise HTTPStatusError for error responses."""
     with _error_handling():
         response.read()
         response.raise_for_status()
 
 
 async def acatch(response: Response) -> None:
-    """Read the response body and raise HTTPStatusError for error responses (async).
-
-    Args:
-        response: An httpx2.Response object.
-
-    Raises:
-        httpx2.ConnectTimeout: on connect timeout.
-        httpx2.ReadTimeout: on read timeout (body download or raise_for_status).
-        httpx2.WriteTimeout: on write timeout.
-        httpx2.PoolTimeout: on pool timeout.
-        httpx2.HTTPStatusError: on 4xx/5xx status.
-        httpx2.RequestError: for other request errors.
-    """
+    """Read the response body and raise HTTPStatusError for error responses."""
     with _error_handling():
         await response.aread()
         response.raise_for_status()

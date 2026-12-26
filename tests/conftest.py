@@ -2,11 +2,20 @@
 
 from __future__ import annotations
 
+import logging
 import os
 import tempfile
+from collections.abc import Awaitable
 from pathlib import Path
+from typing import TYPE_CHECKING, Any
 
+import httpx2
 import pytest
+
+from tests.helpers.platform import API
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
 
 _REQUESTED_TEST_HOME = os.environ.get("CANFAR_TEST_HOME")
 if _REQUESTED_TEST_HOME is None:
@@ -17,10 +26,73 @@ os.environ["CANFAR_TEST_HOME"] = _REQUESTED_TEST_HOME
 os.environ["HOME"] = _REQUESTED_TEST_HOME
 ISOLATED_HOME.mkdir(parents=True, exist_ok=True)
 
+pytest_plugins = ["tests.helpers.fixtures"]
+"""Fixtures that import ``canfar``. pytest loads them after the home is set above."""
+
 
 @pytest.fixture(autouse=True)
 def isolate_canfar_environment(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Clear CANFAR env overrides so tests do not depend on shell state."""
+    """Remove the CANFAR variables of the shell, and the logging of earlier commands."""
     for key in list(os.environ):
         if key.startswith("CANFAR_") and key != "CANFAR_TEST_HOME":
             monkeypatch.delenv(key, raising=False)
+    for name in ("canfar", "vosfs", "fss_cli"):
+        logging.getLogger(name).propagate = True
+        logging.getLogger(name).setLevel(logging.NOTSET)
+
+
+@pytest.fixture
+def api(config_path: Path, monkeypatch: pytest.MonkeyPatch) -> str:
+    """Point clients at a test Science Platform, and return its API address."""
+    monkeypatch.setenv("CANFAR_TOKEN", "test-token")
+    monkeypatch.setenv("CANFAR_URL", f"{API}/")
+    return API
+
+
+def _reply(answer: Any, request: httpx2.Request) -> Any:
+    """Turn a status, text, bytes, JSON value, error, or handler into a reply."""
+    if callable(answer):
+        return _reply(answer(request), request)
+    if isinstance(answer, (httpx2.Response, Awaitable)):
+        return answer
+    if isinstance(answer, Exception):
+        raise answer
+    if isinstance(answer, int):
+        return httpx2.Response(answer, request=request)
+    kind = {str: "text", bytes: "content"}.get(type(answer), "json")
+    return httpx2.Response(200, request=request, **{kind: answer})
+
+
+@pytest.fixture
+def serve(monkeypatch: pytest.MonkeyPatch) -> Callable[[Any], list[httpx2.Request]]:
+    """Answer every HTTP request of one test, and return the list of requests.
+
+    Pass one handler, or a dictionary of answers by URL without the query. A request
+    that the dictionary does not name fails the test.
+    """
+
+    def install(answers: Any) -> list[httpx2.Request]:
+        requests: list[httpx2.Request] = []
+
+        def handle(request: httpx2.Request) -> Any:
+            requests.append(request)
+            if callable(answers):
+                return _reply(answers, request)
+            url = str(request.url.copy_with(query=None))
+            assert url in answers, f"Unexpected request: {request.method} {url}"
+            return _reply(answers[url], request)
+
+        mock = httpx2.MockTransport(handle)
+        monkeypatch.setattr(
+            httpx2.HTTPTransport,
+            "handle_request",
+            lambda _, request: mock.handle_request(request),
+        )
+        monkeypatch.setattr(
+            httpx2.AsyncHTTPTransport,
+            "handle_async_request",
+            lambda _, request: mock.handle_async_request(request),
+        )
+        return requests
+
+    return install

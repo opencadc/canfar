@@ -1,4 +1,4 @@
-"""CANFAR logging: stdlib logging with Rich stderr and optional JSONL file sink."""
+"""Logging to stderr with Rich, and to a JSON Lines file if you want one."""
 
 from __future__ import annotations
 
@@ -11,7 +11,6 @@ import threading
 from contextlib import contextmanager, suppress
 from datetime import UTC, datetime
 from enum import StrEnum
-from pathlib import Path
 from typing import TYPE_CHECKING
 from urllib.parse import urlsplit, urlunsplit
 
@@ -23,6 +22,7 @@ from canfar.errors import ErrorCode, LoggingEnvironmentError, StructuredError
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Generator
+    from pathlib import Path
 
 LOGGER_NAME = "canfar"
 LIBRARY_LOGGER_NAMES = ("vosfs", "fss_cli")
@@ -36,7 +36,7 @@ LOG_LEVEL_ENV_VAR = "CANFAR_LOGLEVEL"
 
 
 class LoggingLevel(StrEnum):
-    """Logging levels accepted by the CLI and CANFAR environment policy."""
+    """Levels that ``--log-level`` and ``CANFAR_LOGLEVEL`` accept."""
 
     CRITICAL = "critical"
     ERROR = "error"
@@ -55,21 +55,15 @@ VERBOSITY_LEVELS = (
 
 
 class InvalidLoggingEnvironmentError(ValueError):
-    """A known CANFAR logging environment variable has an invalid value."""
+    """``CANFAR_LOGLEVEL`` is not a logging level."""
 
-    def __init__(
-        self,
-        provided_value: str,
-        *,
-        env_var: str = LOG_LEVEL_ENV_VAR,
-        expected: list[str] | None = None,
-    ) -> None:
-        expected = expected or [level.value for level in LoggingLevel]
+    def __init__(self, provided_value: str) -> None:
+        expected = [level.value for level in LoggingLevel]
         self.error = LoggingEnvironmentError(
             code=ErrorCode.LOGGING_INVALID_ENV_VALUE,
-            message=f"Invalid value for {env_var}.",
+            message=f"Invalid value for {LOG_LEVEL_ENV_VAR}.",
             hint=f"Use one of: {', '.join(expected)}.",
-            env_var=env_var,
+            env_var=LOG_LEVEL_ENV_VAR,
             provided_value=provided_value,
             expected=expected,
         )
@@ -82,7 +76,7 @@ class InvalidLoggingEnvironmentError(ValueError):
 
 
 class InvalidLogFilePathError(ValueError):
-    """The requested file sink target is not a file path."""
+    """The log file is ``-`` or a folder."""
 
     def __init__(self) -> None:
         self.error = StructuredError(
@@ -95,23 +89,17 @@ class InvalidLogFilePathError(ValueError):
 
 
 def _resolve_log_file_path(log_file: Path) -> Path:
-    """Resolve and validate one explicitly requested file sink path."""
-    if str(log_file) == "-":
+    """Return the absolute path of the log file, or raise when it cannot be one."""
+    path = log_file.absolute()
+    if str(log_file) == "-" or os.path.isdir(path):
         raise InvalidLogFilePathError
-    resolved = log_file if log_file.is_absolute() else Path.cwd() / log_file
-    try:
-        is_directory = resolved.is_dir()
-    except OSError:
-        is_directory = False
-    if is_directory:
-        raise InvalidLogFilePathError
-    return resolved
+    return path
 
 
 def _warn_file_sink_unavailable(
     warning_writer: Callable[[StructuredError], None] | None = None,
 ) -> None:
-    """Emit the stable sink warning without routing back through logging."""
+    """Warn that logging to the file failed, without using a logger."""
     error = StructuredError(
         code=ErrorCode.LOGGING_FILE_SINK_UNAVAILABLE,
         message="File logging is unavailable.",
@@ -151,7 +139,7 @@ class _JSONLinesFormatter(logging.Formatter):
 
 
 class _ResilientRotatingFileHandler(logging.handlers.RotatingFileHandler):
-    """Disable this sink after its first runtime failure."""
+    """Rotating log file that turns itself off after the first failed write."""
 
     _disabled = False
     warning_writer: Callable[[StructuredError], None] | None = None
@@ -160,10 +148,7 @@ class _ResilientRotatingFileHandler(logging.handlers.RotatingFileHandler):
         if not self._disabled:
             super().emit(record)
 
-    def handleError(  # noqa: N802
-        self,
-        record: logging.LogRecord,  # noqa: ARG002
-    ) -> None:
+    def handleError(self, record: logging.LogRecord) -> None:
         self._disabled = True
         with suppress(OSError):
             self.close()
@@ -174,10 +159,8 @@ def _resolve_log_level(
     loglevel: int | str | LoggingLevel | None,
     verbosity: int,
 ) -> LoggingLevel:
-    """Resolve CLI, environment, and packaged logging-level precedence."""
+    """Return the level from the arguments, or else the environment or the default."""
     if loglevel is not None:
-        if isinstance(loglevel, LoggingLevel):
-            return loglevel
         if isinstance(loglevel, int):
             loglevel = logging.getLevelName(loglevel)
         try:
@@ -198,12 +181,8 @@ def _resolve_log_level(
         raise InvalidLoggingEnvironmentError(env_level) from err
 
 
-_rich_handler: RichHandler | None = None
-"""The stderr handler that ``configure_logging`` installed, if any."""
-
-
 def _loggers() -> list[logging.Logger]:
-    """Return the CANFAR logger and the storage library loggers it routes."""
+    """Return the logger of CANFAR and those of the storage libraries."""
     return [logging.getLogger(name) for name in (LOGGER_NAME, *LIBRARY_LOGGER_NAMES)]
 
 
@@ -232,12 +211,12 @@ def _file_handler(
 
 @contextmanager
 def logs_through(console: Console) -> Generator[None, None, None]:
-    """Write CANFAR's stderr log records through ``console`` for a while.
+    """Print log messages through ``console`` until the block ends.
 
-    A Rich live display on ``console`` stays intact only when everything else
-    written to stderr goes through that same console.
+    Otherwise a message would break a live display on the same terminal.
     """
-    handler = _rich_handler
+    handlers = logging.getLogger(LOGGER_NAME).handlers
+    handler = next((each for each in handlers if isinstance(each, RichHandler)), None)
     if handler is None:
         yield
         return
@@ -255,37 +234,45 @@ def configure_logging(
     log_file: Path | None = None,
     warning_writer: Callable[[StructuredError], None] | None = None,
 ) -> LoggingLevel:
-    """Configure Rich stderr logging and an optional rotating JSONL file sink.
+    """Print the log messages of CANFAR and its storage libraries on stderr.
 
-    The CANFAR and storage library loggers share the handlers; configuring
-    again replaces them. The level comes from ``loglevel``, then
-    ``verbosity``, then ``CANFAR_LOGLEVEL``, then the packaged default.
+    Calling it again replaces the earlier settings.
+
+    Args:
+        loglevel: Least severe level to print: ``"debug"``, ``"info"``, ``"warning"``,
+            ``"error"`` or ``"critical"``, or its number in ``logging``. ``None`` uses
+            ``verbosity``, then ``CANFAR_LOGLEVEL``, then ``"critical"``.
+        verbosity: Level as the number of ``-v`` options. 1 is ``"info"``, and 2 or more
+            are ``"debug"``. 0 makes no choice.
+        log_file: File that gets the same messages, one JSON object on each line. At 10
+            MiB a new file starts. This keeps the 10 files before it.
+        warning_writer: Function to call, instead of printing a warning, when writing
+            the file fails.
 
     Returns:
-        The resolved logging level.
-    """
-    global _rich_handler  # noqa: PLW0603 - logging configuration is process-wide.
+        The level that is now in use.
 
+    Raises:
+        ValueError: ``loglevel`` or ``CANFAR_LOGLEVEL`` is not a level, or ``log_file``
+            is ``-`` or a folder.
+    """
     resolved = _resolve_log_level(loglevel, verbosity)
     target = _resolve_log_file_path(log_file) if log_file is not None else None
     level: int = getattr(logging, resolved.value.upper())
     with _LOCK:
-        install_rich_traceback(show_locals=False, suppress=[])
+        install_rich_traceback(show_locals=False)
         for logger in _loggers():
             for handler in logger.handlers[:]:
                 handler.close()
                 logger.removeHandler(handler)
-        _rich_handler = RichHandler(
+        rich_handler = RichHandler(
             console=Console(stderr=True),
-            show_path=True,
-            show_time=True,
-            enable_link_path=True,
             rich_tracebacks=True,
             tracebacks_show_locals=False,
         )
-        _rich_handler.setLevel(level)
-        _rich_handler.setFormatter(logging.Formatter("%(message)s"))
-        handlers: list[logging.Handler] = [_rich_handler]
+        rich_handler.setLevel(level)
+        rich_handler.setFormatter(logging.Formatter("%(message)s"))
+        handlers: list[logging.Handler] = [rich_handler]
         if target is not None and (
             file_handler := _file_handler(target, level, warning_writer)
         ):
@@ -299,7 +286,12 @@ def configure_logging(
 
 
 def get_logger(name: str | None = None) -> logging.Logger:
-    """Return a CANFAR logger, optionally nested under ``canfar``."""
+    """Return the logger ``canfar``, or one below it.
+
+    Args:
+        name: Name of the logger. If it does not start with ``canfar``, this adds
+            ``canfar.`` in front.
+    """
     if name is None:
         name = LOGGER_NAME
     elif not name.startswith(LOGGER_NAME):

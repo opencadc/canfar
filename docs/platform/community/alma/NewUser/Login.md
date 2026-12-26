@@ -1,7 +1,5 @@
 # Logging in to the Science Portal
 
-The instructions for this task are now maintained in the guide below.
+[Get access](../../../get-started.md#get-access) says how to get an account. [Launch a notebook](../../../get-started.md#launch-a-notebook) starts with the login to the Science Portal.
 
-[Get an account and sign in](../../../get-started.md#1-get-an-account-and-access).
-
-[Return to the ALMA workflow](../index.md).
+Back to [the ALMA workflow](../index.md).

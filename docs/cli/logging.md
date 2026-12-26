@@ -1,131 +1,151 @@
+---
+icon: lucide/scroll-text
+---
+
 # Logging
 
-The CLI configures Python standard-library logging once at the root entry
-point. Human logs use Rich on stderr. File logging is opt-in and writes a
-rotating JSON Lines file.
+The client logs each request that it sends and each reply of a Server, and by default it shows none of this.
 
+<span id="controls-and-precedence"></span>
 <span id="cli-controls-and-precedence"></span>
-
 <span id="python-applications"></span>
 
-## Controls and precedence
+## Choose a level
 
-Root controls must precede the command:
+=== "CLI"
 
-```bash
-canfar --log-level debug ps
-canfar -v ps
-canfar --log-file ./logs/canfar.jsonl ps
-```
+    Put the option between `canfar` and the command:
 
-| Control | Result |
-| --- | --- |
-| No CLI control | Use `CANFAR_LOGLEVEL`, or `critical` when it is unset. |
-| `-v` | `info`: progress, such as one line per Science Platform HTTP response. |
-| `-vv` | `debug`, as do further repetitions. |
-| `--log-level LEVEL` | Select `critical`, `error`, `warning`, `info`, or `debug`. |
-| `--log-file PATH` | Add the rotating JSON Lines file sink. |
+    ```bash
+    canfar -v ps
+    canfar --log-level debug ps
+    ```
 
-Precedence is `--log-level`, repeated `-v`, `CANFAR_LOGLEVEL`, then the
-packaged `critical` default. Level names are case-insensitive. A value in
-`CANFAR_LOGLEVEL` is validated only when it is the effective source; unknown
-`CANFAR_*` variables do not affect logging.
+=== "Python"
 
-The machine-output option remains owned by the leaf command:
+    Call `configure_logging` before the first request:
 
-```bash
-canfar --log-level debug ps -o json
-```
+    ```python
+    import canfar
 
+    canfar.configure_logging("debug")
+    ```
+
+<span id="http-request-and-response-debug"></span>
+
+| Level | Option | What you see |
+| --- | --- | --- |
+| `critical` | none | Nothing in normal use. This is the default. |
+| `error` | `--log-level error` | Each Session operation that failed, such as a launch or a renewal. |
+| `warning` | `--log-level warning` | Also each reply with an HTTP error status, and each connection that breaks while a reply arrives. |
+| `info` | `-v` | Also one line for each reply, with its HTTP status. |
+| `debug` | `-vv` | Also each request before the client sends it, and the body of each reply. |
+
+The first of these sources wins: `--log-level`, `-v`, the variable `CANFAR_LOGLEVEL`, the default `critical`. Level
+names work in upper and lower case. No other variable changes logging.
+
+The client uses the `logging` module of Python, with the logger `canfar`. The `canfar` command sets it up once,
+before the command runs.
+
+<span id="streams-and-machine-output"></span>
 <span id="stdout-and-stderr"></span>
 
-## Streams and machine output
+## Where messages go
 
-Human command results go to stdout. Logs, warnings, and errors go to stderr.
-With `-o json` or `--output yaml`, stdout contains only the selected command
-payload; logs and structured diagnostics remain on stderr:
+Log messages, warnings and errors go to standard error, formatted for a terminal. Results go to standard output.
+With [`-o`](cli-help.md#machine-output), standard output holds only the result:
 
-```bash
-canfar --log-level debug ps -o json \
-  > sessions.json \
-  2> diagnostics.log
+```bash title="On your computer"
+canfar --log-level debug ps -o json > sessions.json 2> diagnostics.log
 ```
 
-Logging setup warnings use the selected machine format on stderr when a leaf
-output mode is present. They never add a banner or log record to the machine
-payload on stdout.
+`canfar data` uses the storage libraries `vosfs` and `fss-cli`, which follow the same level and write to the same
+places:
 
-At `info`, Science Platform HTTP hooks log one line per response, such as
-`GET https://ws-uv.canfar.net/skaha/v1/session -> 200`, with credentials and
-query values removed from the URL. At `debug`, they also log the request URL
-with its query and the response body. These records follow the same
-stderr/file routing; do not enable debug logging if response bodies must
-remain private.
+- `canfar -v data cp` logs each file operation that finished. A recursive copy also logs each file that it skipped
+  after a check, and one final record of the verification.
+- A copy to or from remote storage can log messages of both libraries.
+- `-vv` adds the address of the storage, the identity of the content, and the details of the staging.
 
-The storage libraries behind `canfar data`, `vosfs` and `fss-cli`, follow
-the same level and sinks. Use `canfar -v data cp` to log completed file
-operations to stderr and, when configured, your log file. Recursive copies
-also report verified skips and a final verification record. A remote copy
-can emit records from both libraries. Use `-vv` for storage endpoint,
-content-identity, and staging details.
-
+<span id="json-lines-file-sink"></span>
 <span id="rotating-json-lines-file-sink"></span>
+
+## Write a log file { #log-file }
+
+=== "CLI"
+
+    Add `--log-file` with a path. The file gets the same messages as standard error, so choose a level as well:
+
+    ```bash
+    canfar --log-file canfar.jsonl -vv ps
+    ```
+
+=== "Python"
+
+    Pass `log_file` to `configure_logging`:
+
+    ```python
+    from pathlib import Path
+
+    import canfar
+
+    canfar.configure_logging("debug", log_file=Path("canfar.jsonl"))
+    ```
+
+- **Only this option** turns the file on. The client has no default log file.
+- **Path.** A relative path starts at the current directory. The client creates missing parent directories.
+- **Size.** Each run adds to the file. At 10 MiB the client starts a new file and keeps the last 10 older ones.
+
 <span id="json-lines-schema"></span>
 
-## JSON Lines file sink
+The file is UTF-8 text in the JSON Lines format: one JSON object on each line.
 
-File logging is enabled only with `--log-file PATH`. Relative paths resolve
-from the current working directory and missing parent directories are created.
-There is no default log file and no temporary-file fallback. `-` and an
-existing directory are invalid targets.
-
-The sink is UTF-8 JSON Lines with size-based rotation at 10 MiB and ten backup
-files. Each event contains:
+```json
+{"timestamp":"2026-12-22T13:01:13.889Z","level":"INFO","logger":"canfar.hooks.httpx.debug","message":"GET https://ws-uv.canfar.net/skaha/v1/session -> 200"}
+```
 
 | Field | Meaning |
 | --- | --- |
-| `timestamp` | UTC RFC3339 timestamp with millisecond precision and a `Z` suffix. |
-| `level` | Logging level such as `INFO` or `ERROR`. |
-| `logger` | Logger name such as `canfar.sessions`. |
-| `message` | Rendered message. |
-| `exception` | Escaped exception or stack text when present. |
+| `timestamp` | Time in UTC, in the RFC 3339 format with milliseconds and a final `Z`. |
+| `level` | Level of the message, such as `INFO` or `ERROR`. |
+| `logger` | Name of the logger, such as `canfar.sessions`. |
+| `message` | Text of the message. |
+| `exception` | Text of the exception and its traceback. Only messages about an exception have it. |
 
-One JSON object occupies one physical line. Authentication Record secrets are
-masked by their secret types; do not treat log output as a place to expose
-credential material.
-
-<span id="http-request-and-response-debug"></span>
+<span id="setup-diagnostics"></span>
 <span id="stable-logging-diagnostics"></span>
+
+[Error codes](cli-help.md#error-codes) lists the messages for a wrong `CANFAR_LOGLEVEL` or `--log-file`. If the client
+cannot open, write or rotate the file, it only warns. The command goes on, logs to standard error, and keeps its exit
+code. With `-o`, the warning is one object in that format on standard error.
+
+## What a log can reveal
+
+!!! danger "Read a debug log before you share it"
+
+    Remove what must stay private before you attach the file to a report.
+    [Remove private data](../client/bug-reports.md#redact) lists what to look for.
+
+The client removes the user name, the password and the query from each address in the lines for requests and
+replies. It shows the secrets of an Authentication Record, such as a token, as `**********`. It does not protect
+the rest:
+
+- **Reply bodies.** At `debug`, the log holds the body of each reply: your user name, your Session names, your
+  images, and whatever else the Server sends. Do not use `debug` when the replies must stay private.
+- **Failed renewals and deletions.** The client logs the error with the full address, such as
+  `.../session/SESSION_ID?action=renew`, and a traceback with paths on your computer.
+- **Storage paths.** With `-v`, `canfar data` logs the source and the destination of each file.
+- **Launch values.** Up to v1.6.0, a debug log holds the address of each launch with its query, which has the
+  values of `--env`.
+
+<span id="domain-debug-options"></span>
 <span id="domain-debug-flags"></span>
 
-## Setup diagnostics
+## Commands with a `--debug` option { #debug }
 
-| Code | Meaning |
-| --- | --- |
-| `logging.invalid_env_value` | `CANFAR_LOGLEVEL` is invalid. Setup stops before the command. |
-| `logging.invalid_file_path` | `--log-file` is `-` or an existing directory. Setup stops before the command. |
-| `logging.file_sink_unavailable` | The file sink cannot initialize, write, or rotate. The command continues with stderr logging. |
+Only four commands have a `--debug` option: [`canfar create`](cli-help.md#canfar-create),
+[`canfar ps`](cli-help.md#canfar-ps), [`canfar info`](cli-help.md#canfar-info) and
+[`canfar version`](cli-help.md#canfar-version). It is not a log level, and it stands after the command.
 
-The first two are fatal setup errors and exit with status `2`. A file-sink
-failure is non-fatal and disables only that sink. In machine mode its warning
-is a structured payload on stderr; the command's normal exit status is kept.
-
-## Domain `--debug` options
-
-Root logging controls and command diagnostics are separate. These are the
-retained leaf `--debug` meanings:
-
-| Command | Meaning |
-| --- | --- |
-| `canfar version --debug` | Show environment and dependency details for a bug report. |
-| `canfar info SESSION_ID --debug` | Show Session response warnings. |
-| `canfar ps --debug` | Show Session response warnings. |
-| `canfar create KIND IMAGE --debug` | Print parsed Session request details. |
-
-Other leaves do not use `--debug` as a logging switch. Use a root control,
-for example:
-
-```bash
-canfar --log-level debug login srcnet
-canfar --log-level debug info SESSION_ID --debug
-```
+To see more log messages of any command, use a root option, as in `canfar --log-level debug login srcnet`. You can
+combine the two: `canfar --log-level debug info SESSION_ID --debug`.

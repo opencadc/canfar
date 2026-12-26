@@ -1,4 +1,4 @@
-"""Interactive CLI prompts for CANFAR login and selection flows."""
+"""Questions that CLI commands ask the user."""
 
 from __future__ import annotations
 
@@ -16,18 +16,7 @@ if TYPE_CHECKING:
 
 
 def choose(title: str, labels: list[str]) -> int:
-    """Print numbered choices and return the index of the one the user picks.
-
-    Args:
-        title: Question shown above the choices.
-        labels: One label per choice, in display order.
-
-    Returns:
-        Zero-based index of the selected label.
-
-    Raises:
-        SystemExit: When the user cancels the prompt.
-    """
+    """Return the index of the numbered choice the user picks, or exit on cancel."""
     console = get_console()
     console.print(f"[bold]{escape(title)}[/bold]")
     for number, label in enumerate(labels, start=1):
@@ -40,33 +29,13 @@ def choose(title: str, labels: list[str]) -> int:
 
 
 def select_idp(idps: list[IdpInfo]) -> str:
-    """Prompt the user to choose a built-in Identity Provider.
-
-    Args:
-        idps: Built-in Identity Provider catalog entries.
-
-    Returns:
-        Canonical IDP key selected by the user.
-
-    Raises:
-        SystemExit: When the user cancels the prompt.
-    """
+    """Return the key of the built-in Identity Provider that the user picks."""
     labels = [f"{idp.name} ({idp.key})" for idp in idps]
     return idps[choose("Select an Identity Provider", labels)].key
 
 
 def select_server(servers: list[Server]) -> Server:
-    """Prompt the user to choose a Science Platform Server.
-
-    Args:
-        servers: Known servers scoped to the active Identity Provider.
-
-    Returns:
-        Selected server record.
-
-    Raises:
-        SystemExit: When the user cancels the prompt or no servers exist.
-    """
+    """Return the only Server, or the one that the user picks. Exit without any."""
     servers = [server for server in servers if server.uri is not None]
     if not servers:
         sys.exit(1)

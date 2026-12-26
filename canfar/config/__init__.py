@@ -1,1 +1,1 @@
-"""Configuration editing and compatibility helpers."""
+"""Change the configuration, and upgrade files of older versions."""

@@ -1,7 +1,3 @@
-// Compile from the repository root:
-// typst compile docs/presentations/canfar-data-operations-blue-professional.typ /tmp/canfar-data-operations.pdf
-// Keep generated PDFs and images outside the source tree.
-
 #set document(title: "CANFAR Data Operations", author: "Shiny Brar · Team Coral")
 
 #let blue = rgb("1e2bfa")
@@ -67,7 +63,6 @@
   body,
 )
 
-// 1. Title
 #v(24mm)
 #text(size: 14pt, weight: "bold", fill: blue)[CADC]
 #v(7mm)
@@ -79,7 +74,6 @@
 #v(13mm)
 #text(size: 15pt, fill: muted)[Shiny Brar · Team Coral]
 
-// 2. fsspec + vosfs
 #slide(
   [fsspec: One File System API],
   eyebrow: [The standard],
@@ -110,7 +104,6 @@
   #link("https://github.com/opencadc/fsspec-tools")[github.com/opencadc/fsspec-tools]
 ]
 
-// 3. fss-cli + claim
 #slide(
   [One CLI across identity providers.],
   eyebrow: [The front door],
@@ -141,7 +134,6 @@
   #text(fill: blue)[uv run canfar data]
 ]
 
-// 4. Live
 #slide(
   [Copy CADC to Sweden. Same command.],
   eyebrow: [Live],
@@ -163,7 +155,6 @@
   ]
 ]
 
-// 5. Python
 #slide(
   [Open it from any compute instance.],
   eyebrow: [Python API],
@@ -195,7 +186,6 @@
   ]
 ]
 
-// 6. Close
 #pagebreak()
 #v(30mm)
 #align(center)[

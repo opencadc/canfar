@@ -1,35 +1,32 @@
 ---
+title: Science Platform
+description: Analyze astronomical data in notebooks, astronomy applications, and batch runs on CANFAR, the Canadian Advanced Network for Astronomy Research.
 hide:
   - navigation
   - toc
 ---
 
-<div class="canfar-home" markdown>
+<div class="canfar-hero" markdown>
+
+:canfar:
 
 # CANFAR Science Platform
 
-<p class="canfar-standards" id="built-on-ivoa-standards-fair-principles" markdown="span">
-Built on [IVOA standards](https://www.ivoa.net/documents/ "International Virtual Observatory Alliance")
-<span>&amp;</span>
-[FAIR principles](https://www.go-fair.org/fair-principles/ "Findable, Accessible, Interoperable, and Reusable")
-</p>
+Canadian Advanced Network for Astronomy Research
+{ .canfar-hero-name }
 
-<div class="canfar-intro" markdown>
-
-<div class="canfar-intro-copy" markdown>
-
-<p class="canfar-name">Canadian Advanced Network for Astronomical Research</p>
-<p class="canfar-description">A scalable, cloud-native workspace for astronomy research.</p>
-
-</div>
-
-<div class="canfar-actions" markdown>
+Analyze astronomical data in notebooks, in astronomy applications, and in batch runs. Work in the browser, on the
+command line, or from Python.
 
 [Get Started](platform/get-started.md){ .md-button .md-button--primary }
-[Open Portal](https://www.canfar.net/science-portal/){ .md-button .md-button--primary }
-[Use Agent Skill](platform/agent-skill.md){ .md-button .md-button--primary }
+[Open Portal](https://www.canfar.net/science-portal/){ .md-button }
+[Use Agent Skill](platform/agent-skill.md){ .md-button }
 
-</div>
+Built on
+[IVOA standards](https://www.ivoa.net/documents/ "International Virtual Observatory Alliance")
+&
+[FAIR principles](https://www.go-fair.org/fair-principles/ "Findable, Accessible, Interoperable, and Reusable")
+{ #built-on-ivoa-standards-fair-principles }
 
 </div>
 
@@ -38,24 +35,47 @@ Built on [IVOA standards](https://www.ivoa.net/documents/ "International Virtual
 
 ## Explore CANFAR
 
-<div class="grid cards canfar-grid" markdown>
+<div class="grid cards canfar-links" markdown>
 
-- [:material-monitor-shimmer:<span class="canfar-card-copy"><strong>Interactive Sessions</strong><span>Notebooks and astronomy apps</span></span>](platform/sessions/index.md)
-- [:material-lightning-bolt:<span class="canfar-card-copy"><strong>Batch Processing</strong><span>Run scripts and pipelines</span></span>](platform/sessions/batch.md)
-- [:material-database-outline:<span class="canfar-card-copy"><strong>Storage</strong><span>Access, save, and share your data</span></span>](platform/storage/index.md)
-- [:simple-docker:<span class="canfar-card-copy"><strong>Software Containers</strong><span>Choose or build your environment</span></span>](platform/containers/index.md)
-- [:simple-python:<span class="canfar-card-copy"><strong>Python API</strong><span>Automate from Python</span></span>](client/home.md)
-- [:material-console:<span class="canfar-card-copy"><strong>CLI</strong><span>Work from your terminal</span></span>](cli/quick-start.md)
-- [:simple-doi:<span class="canfar-card-copy"><strong>Publications</strong><span>Publish and cite your data</span></span>](platform/doi.md)
-- [:material-history:<span class="canfar-card-copy"><strong>Release Notes</strong><span>See what's new on the platform</span></span>](releases/releases.md)
-- [:material-lifebuoy:<span class="canfar-card-copy"><strong>Help &amp; Support</strong><span>Get help with your research workflow</span></span>](platform/support/index.md)
+-   :lucide-monitor-play: [Sessions](platform/sessions/index.md)
+
+    Launch notebooks & other apps.
+
+-   :lucide-database: [Storage & Data](platform/storage/index.md)
+
+    Save, copy, and share your files.
+
+-   :lucide-monitor-off: [Headless Sessions](platform/sessions/batch.md)
+
+    Run large-scale processing jobs.
+
+-   :lucide-package: [Software & Images](platform/containers/index.md)
+
+    Choose a Container Image, or build your own.
+
+-   :lucide-square-terminal: [Command Line](client/get-started.md)
+
+    Launch your first Session from a terminal.
+
+-   :material-language-python: [Python Client](client/examples.md)
+
+    Automate your work from Python.
+
+-   :lucide-life-buoy: [Troubleshooting & Support](platform/support/index.md)
+
+    Get help from our staff.
+
+-   :lucide-book-marked: [Publish Data with a DOI](platform/doi.md)
+
+    Give the data of a paper a citable address.
+
+-   :lucide-history: [Releases](releases/releases.md)
+
+    See what changed on the platform.
 
 </div>
 
 <span id="returning-to-canfar"></span>
-
-<div class="canfar-acknowledgement" markdown>
-
 <span id="if-you-use-canfar-add-an-acknowledgement-to-your-papers-theses-and-other-research-outputs"></span>
 <span id="acknowledge-canfar"></span>
 
@@ -63,10 +83,6 @@ Built on [IVOA standards](https://www.ivoa.net/documents/ "International Virtual
 
 If you use CANFAR, include this acknowledgement in your papers, theses, and other research outputs.
 
-```text
+```text { .canfar-wrap }
 --8<-- "docs/about/acknowledgement.md:acknowledgement"
 ```
-
-</div>
-
-</div>

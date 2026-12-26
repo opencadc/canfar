@@ -1,10 +1,12 @@
-"""Mount the upstream data command application."""
+"""The ``canfar data`` commands, which come from the ``fss_cli`` package."""
 
 from __future__ import annotations
 
+from itertools import takewhile
 from typing import TYPE_CHECKING, Any
 
 import typer
+from fss_cli import App
 from typer.core import TyperGroup
 from typer.main import get_group
 
@@ -17,10 +19,10 @@ _DATA_ARGS_META_KEY = "canfar.data_args"
 _BETA = "CANFAR Data is in beta. Share feedback with `canfar feedback`."
 
 _OPERANDS = (
-    "Name every path IDENTIFIER:/PATH, for example vault:/USER/data.fits; "
-    "use local:/PATH for files on this computer, such as local:/tmp/."
+    "Write every path as IDENTIFIER:/PATH, such as vault:/USER/data.fits. "
+    "For files on this computer, write local:/PATH, such as local:/tmp/."
 )
-"""Operand syntax that the upstream commands' own help does not explain."""
+"""How to write a path. The help of ``fss_cli`` does not explain it."""
 
 _LOCAL_HINT = (
     "Hint: name files on this computer local:/PATH, for example local:/tmp/. "
@@ -29,17 +31,8 @@ _LOCAL_HINT = (
 
 
 def group() -> TyperGroup:
-    """Build the released upstream application with CANFAR policy.
-
-    Each upstream command's help ends with the operand syntax and the
-    configured Storage Identifiers.
-
-    Returns:
-        TyperGroup: The upstream command group bound to configured sources.
-    """
-    from fss_cli import App  # noqa: PLC0415
-
-    from canfar.storage import _sources  # noqa: PLC0415
+    """Return the ``fss_cli`` commands with the storage and the help text of CANFAR."""
+    from canfar.storage import _sources
 
     sources = _sources()
     commands = get_group(
@@ -58,44 +51,41 @@ def _looks_local(argument: str) -> bool:
     """Return whether an operand looks like a bare path on this computer."""
     if argument.startswith(("/", "~", ".")):
         return True
-    head, _, _ = argument.partition("/")
-    return bool(head) and "/" in argument and ":" not in head
+    head, slash, _ = argument.partition("/")
+    return bool(slash) and ":" not in head
 
 
 class _DataGroup(TyperGroup):
-    """Resolve the embedded app lazily so imports perform no configuration I/O."""
+    """Load the ``fss_cli`` commands on first use, so that an import reads no file."""
 
     @staticmethod
     def _delegate(ctx: Context) -> TyperGroup:
         resolved = ctx.meta.get(_DATA_GROUP_META_KEY)
-        if resolved is None:
+        if not isinstance(resolved, TyperGroup):
             resolved = group()
             ctx.meta[_DATA_GROUP_META_KEY] = resolved
-        assert isinstance(resolved, TyperGroup)
         return resolved
 
     def list_commands(self, ctx: Context) -> list[str]:
-        """List the unchanged upstream commands."""
+        """List the ``fss_cli`` commands."""
         return self._delegate(ctx).list_commands(ctx)
 
     def get_command(self, ctx: Context, cmd_name: str) -> Command | None:
-        """Resolve an unchanged upstream command."""
+        """Return one ``fss_cli`` command."""
         return self._delegate(ctx).get_command(ctx, cmd_name)
 
     def parse_args(self, ctx: Context, args: list[str]) -> list[str]:
-        """Remember the arguments so a usage error can point at a local path."""
+        """Keep the arguments, so that ``invoke`` can look for a local path."""
         ctx.meta[_DATA_ARGS_META_KEY] = list(args)
         return super().parse_args(ctx, args)
 
     def invoke(self, ctx: Context) -> Any:
-        """Run the command, adding a hint when a bare local path was rejected."""
+        """Run the command, and add a hint when it rejects a bare local path."""
         try:
             return super().invoke(ctx)
         except typer.Exit as exit_:
             arguments = ctx.meta.get(_DATA_ARGS_META_KEY, [])
-            operands = (
-                arguments[: arguments.index("--")] if "--" in arguments else arguments
-            )
+            operands = takewhile(lambda argument: argument != "--", arguments)
             if exit_.exit_code == 2 and any(map(_looks_local, operands)):
                 typer.echo(_LOCAL_HINT, err=True)
             raise
@@ -103,8 +93,6 @@ class _DataGroup(TyperGroup):
 
 data = typer.Typer(
     cls=_DataGroup,
-    help="Operate on configured data sources. Beta.",
     epilog=f"{_BETA} {_OPERANDS}",
-    add_completion=False,
     no_args_is_help=True,
 )

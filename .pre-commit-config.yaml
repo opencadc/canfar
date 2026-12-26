@@ -1,6 +1,6 @@
 repos:
   - repo: https://github.com/astral-sh/ty-pre-commit
-    rev: v0.0.51
+    rev: v0.0.114
     hooks:
       - id: ty
 
@@ -8,13 +8,10 @@ repos:
     rev: v6.0.0
     hooks:
       - id: trailing-whitespace
-        exclude: ^docs/
       - id: end-of-file-fixer
-        exclude: ^docs/
       - id: check-case-conflict
       - id: check-json
       - id: check-yaml
-        args: ['--unsafe']
       - id: mixed-line-ending
       - id: check-toml
       - id: pretty-format-json
@@ -37,29 +34,25 @@ repos:
     hooks:
       - id: gitleaks
 
-  # Secret Detection
   - repo: https://github.com/Yelp/detect-secrets
     rev: v1.5.0
     hooks:
       - id: detect-secrets
         exclude: (^|/)uv\.lock$|^tests/
-  # Python code formatting and linting with Ruff
+
   - repo: https://github.com/astral-sh/ruff-pre-commit
     rev: v0.17.6
     hooks:
-      # Linter
       - id: ruff
         args: [--fix, --exit-non-zero-on-fix]
-      # Formatter
       - id: ruff-format
-  # Documentation checks
+
   - repo: https://github.com/econchick/interrogate
     rev: 1.7.0
     hooks:
       - id: interrogate
         args: [--config=pyproject.toml]
 
-  # GitHub Actions workflow linting
   - repo: https://github.com/rhysd/actionlint
     rev: v1.7.12
     hooks:

@@ -1,506 +1,216 @@
-"""Comprehensive tests for the session models module."""
+"""Tests for Session requests and responses."""
 
 from __future__ import annotations
 
-import warnings
+from contextlib import nullcontext
+from typing import get_args
 
 import pytest
 from pydantic import ValidationError
 
 from canfar.models.session import CreateRequest, FetchRequest, FetchResponse
+from canfar.models.types import Kind, Pruneable, Status
+from canfar.utils.build import create_request
 
+HEADLESS = {"name": "test", "image": "skaha/test", "kind": "headless"}
+HEADLESS_ONLY = {"cmd": "python", "args": "--verbose", "env": {"VAR": "value"}}
 
-class TestCreateSpec:
-    """Test CreateSpec class."""
 
-    def test_required_fields(self) -> None:
-        """Test CreateSpec with required fields only."""
-        spec = CreateRequest(
-            name="test-session",
-            image="images.canfar.net/skaha/terminal:1.1.1",
-            kind="headless",
-        )
+def test_supported_values():
+    """The accepted kinds and statuses are part of the public API."""
+    pruneable = ("desktop", "notebook", "carta", "headless", "firefly", "contributed")
 
-        assert spec.name == "test-session"
-        assert spec.image == "images.canfar.net/skaha/terminal:1.1.1"
-        assert spec.kind == "headless"
-        assert spec.cores is None
-        assert spec.ram is None
-        assert spec.replicas == 1
-        assert spec.gpus is None
-        assert spec.cmd is None
-        assert spec.args is None
-        assert spec.env is None
-
-    def test_with_all_fields(self) -> None:
-        """Test CreateSpec with all fields."""
-        env_vars = {"FOO": "BAR", "DEBUG": "true"}
-
-        spec = CreateRequest(
-            name="full-session",
-            image="custom/image:latest",
-            kind="headless",
-            cores=8,
-            ram=16,
-            gpus=2,
-            cmd="python",
-            args="script.py --verbose",
-            env=env_vars,
-            replicas=3,
-        )
-
-        assert spec.name == "full-session"
-        assert spec.image == "images.canfar.net/custom/image:latest"
-        assert spec.kind == "headless"
-        assert spec.cores == 8
-        assert spec.ram == 16
-        assert spec.gpus == 2
-        assert spec.cmd == "python"
-        assert spec.args == "script.py --verbose"
-        assert spec.env == env_vars
-        assert spec.replicas == 3
-
-    def test_cores_validation(self) -> None:
-        """Test cores field validation."""
-        spec = CreateRequest(name="test", image="skaha/test", kind="headless", cores=1)
-        assert spec.cores == 1
-
-        spec = CreateRequest(
-            name="test", image="skaha/test", kind="headless", cores=256
-        )
-        assert spec.cores == 256
-
-        with pytest.raises(ValidationError):
-            CreateRequest(name="test", image="skaha/test", kind="headless", cores=0)
-
-        with pytest.raises(ValidationError):
-            CreateRequest(name="test", image="skaha/test", kind="headless", cores=257)
-
-    def test_ram_validation(self) -> None:
-        """Test RAM field validation."""
-        spec = CreateRequest(name="test", image="skaha/test", kind="headless", ram=1)
-        assert spec.ram == 1
-
-        spec = CreateRequest(name="test", image="skaha/test", kind="headless", ram=512)
-        assert spec.ram == 512
-
-        with pytest.raises(ValidationError):
-            CreateRequest(name="test", image="skaha/test", kind="headless", ram=0)
-
-        with pytest.raises(ValidationError):
-            CreateRequest(name="test", image="skaha/test", kind="headless", ram=513)
-
-    def test_gpus_validation(self) -> None:
-        """Test GPUs field validation."""
-        spec = CreateRequest(name="test", image="skaha/test", kind="headless", gpus=1)
-        assert spec.gpus == 1
-
-        spec = CreateRequest(name="test", image="skaha/test", kind="headless", gpus=28)
-        assert spec.gpus == 28
-
-        with pytest.raises(ValidationError):
-            CreateRequest(name="test", image="skaha/test", kind="headless", gpus=0)
-
-        with pytest.raises(ValidationError):
-            CreateRequest(name="test", image="skaha/test", kind="headless", gpus=29)
-
-    def test_replicas_validation(self) -> None:
-        """Test replicas field validation."""
-        spec = CreateRequest(
-            name="test", image="skaha/test", kind="headless", replicas=1
-        )
-        assert spec.replicas == 1
-
-        spec = CreateRequest(
-            name="test", image="skaha/test", kind="headless", replicas=256
-        )
-        assert spec.replicas == 256
-
-        with pytest.raises(ValidationError):
-            CreateRequest(name="test", image="skaha/test", kind="headless", replicas=0)
-
-        with pytest.raises(ValidationError):
-            CreateRequest(
-                name="test", image="skaha/test", kind="headless", replicas=257
-            )
-
-    def test_kind_validation(self) -> None:
-        """Test kind field validation."""
-        valid_kinds = ["desktop", "notebook", "carta", "headless", "firefly"]
-        for kind in valid_kinds:
-            spec = CreateRequest(name="test", image="skaha/test", kind=kind)
-            assert spec.kind == kind
-
-        with pytest.raises(ValidationError):
-            CreateRequest(name="test", image="skaha/test", kind="invalid")
-
-    def test_headless_validation_success(self) -> None:
-        """Test that cmd, args, env are allowed for headless sessions."""
-        spec = CreateRequest(
-            name="test",
-            image="skaha/test",
-            kind="headless",
-            cmd="python",
-            args="script.py",
-            env={"VAR": "value"},
-        )
-
-        assert spec.cmd == "python"
-        assert spec.args == "script.py"
-        assert spec.env == {"VAR": "value"}
-
-    def test_non_headless_validation_failure(self) -> None:
-        """Test that cmd, args, env are not allowed for non-headless sessions."""
-        non_headless_kinds = ["desktop", "notebook", "carta", "firefly"]
-
-        for kind in non_headless_kinds:
-            with pytest.raises(
-                ValidationError, match="cmd, args, env only allowed for headless"
-            ):
-                CreateRequest(name="test", image="skaha/test", kind=kind, cmd="python")
-
-            with pytest.raises(
-                ValidationError, match="cmd, args, env only allowed for headless"
-            ):
-                CreateRequest(
-                    name="test", image="skaha/test", kind=kind, args="--verbose"
-                )
-
-            with pytest.raises(
-                ValidationError, match="cmd, args, env only allowed for headless"
-            ):
-                CreateRequest(
-                    name="test", image="skaha/test", kind=kind, env={"VAR": "value"}
-                )
-
-    def test_firefly_desktop_warnings(self) -> None:
-        """Test warnings for firefly and desktop sessions."""
-        with warnings.catch_warnings(record=True) as w:
-            warnings.simplefilter("always")
-
-            CreateRequest(
-                name="test",
-                image="skaha/test",
-                kind="firefly",
-                cores=8,
-                ram=16,
-            )
-
-            assert len(w) > 0
-            assert "ignored for firefly sessions" in str(w[0].message)
-
-    def test_firefly_desktop_replicas_validation(self) -> None:
-        """Test that firefly and desktop sessions cannot have multiple replicas."""
-        for kind in ["firefly", "desktop"]:
-            with pytest.raises(
-                ValidationError, match=f"multiple replicas invalid for {kind}"
-            ):
-                CreateRequest(
-                    name="test",
-                    image="skaha/test",
-                    kind=kind,
-                    replicas=2,
-                )
-
-    def test_serialization_alias(self) -> None:
-        """Test that kind field uses 'type' as serialization alias."""
-        spec = CreateRequest(name="test", image="skaha/test", kind="headless")
-
-        data = spec.model_dump(by_alias=True)
-        assert "type" in data
-        assert "kind" not in data
-        assert data["type"] == "headless"
-
-    def test_replicas_excluded_from_serialization(self) -> None:
-        """Test that replicas field is excluded from serialization."""
-        spec = CreateRequest(
-            name="test", image="skaha/test", kind="headless", replicas=5
-        )
-
-        data = spec.model_dump()
-        assert "replicas" not in data
-
-        assert spec.replicas == 5
-
-    def test_populate_by_name(self) -> None:
-        """Test that model can be populated by field name or alias."""
-        data = {"name": "test", "image": "skaha/test", "kind": "notebook"}
-        spec = CreateRequest.model_validate(data)
-        assert spec.kind == "notebook"
-
-        assert spec.model_config["populate_by_name"] is True
-
-
-class TestFetchSpec:
-    """Test FetchSpec class."""
-
-    def test_default_values(self) -> None:
-        """Test default values for FetchSpec."""
-        spec = FetchRequest()
-
-        assert spec.kind is None
-        assert spec.status is None
-
-    def test_kind_validation(self) -> None:
-        """Test kind field validation."""
-        valid_kinds = ["desktop", "notebook", "carta", "headless", "firefly"]
-        for kind in valid_kinds:
-            spec = FetchRequest(type=kind)
-            assert spec.kind == kind
-
-        spec = FetchRequest()
-        assert spec.kind is None
-
-    def test_status_validation(self) -> None:
-        """Test status field validation."""
-        valid_statuses = ["Pending", "Running", "Terminating", "Succeeded", "Error"]
-        for status in valid_statuses:
-            spec = FetchRequest(status=status)
-            assert spec.status == status
-
-        spec = FetchRequest()
-        assert spec.status is None
-
-    def test_kind_alias(self) -> None:
-        """Test that kind field uses 'type' as alias."""
-        data = {"type": "notebook"}
-        spec = FetchRequest.model_validate(data)
-        assert spec.kind == "notebook"
-
-        data = {"kind": "notebook"}
-        spec = FetchRequest.model_validate(data)
-        assert spec.kind == "notebook"
-
-    def test_populate_by_name(self) -> None:
-        """Test that model can be populated by field name or alias."""
-        data = {"type": "headless", "status": "Running"}
-        spec = FetchRequest.model_validate(data)
-        assert spec.kind == "headless"
-        assert spec.status == "Running"
-
-    def test_model_config(self) -> None:
-        """Test model configuration settings."""
-        spec = FetchRequest()
-
-        spec.kind = "notebook"
-        assert spec.kind == "notebook"
-
-        assert "populate_by_name" in spec.model_config
-        assert spec.model_config["populate_by_name"] is True
-
-    def test_image_validation_bare_names(self) -> None:
-        """Test image validation for bare image names."""
-        spec = CreateRequest(name="test", image="skaha/astroml", kind="headless")
-        assert spec.image == "images.canfar.net/skaha/astroml:latest"
-
-        spec = CreateRequest(name="test", image="skaha/astroml:v1.0", kind="headless")
-        assert spec.image == "images.canfar.net/skaha/astroml:v1.0"
-
-    def test_image_validation_canfar_registry(self) -> None:
-        """Test image validation for CANFAR registry images."""
-        spec = CreateRequest(
-            name="test", image="images.canfar.net/skaha/astroml", kind="headless"
-        )
-        assert spec.image == "images.canfar.net/skaha/astroml:latest"
-
-        spec = CreateRequest(
-            name="test", image="images.canfar.net/skaha/astroml:v1.0", kind="headless"
-        )
-        assert spec.image == "images.canfar.net/skaha/astroml:v1.0"
-
-    def test_image_validation_edge_cases(self) -> None:
-        """Test edge cases for image validation."""
-        spec = CreateRequest(
-            name="test", image="skaha/astroml:v1.0-beta.1", kind="headless"
-        )
-        assert spec.image == "images.canfar.net/skaha/astroml:v1.0-beta.1"
-
-        spec = CreateRequest(
-            name="test", image="skaha/astroml@sha256:abc123", kind="headless"
-        )
-        assert spec.image == "images.canfar.net/skaha/astroml@sha256:abc123"
-
-    def test_image_assignment_is_normalized(self) -> None:
-        """Assigning an image applies the same rule as construction."""
-        spec = CreateRequest(name="test", image="skaha/a", kind="headless")
-        spec.image = "skaha/b"
-        assert spec.image == "images.canfar.net/skaha/b:latest"
-
-        private = CreateRequest(
-            name="t", image="images.canfar.net/p/a", kind="headless", private=True
-        )
-        with pytest.raises(ValidationError, match="HOST/PROJECT/IMAGE"):
-            private.image = "p/b"
-
-        public = CreateRequest(name="t", image="skaha/proj/img", kind="headless")
-        with pytest.raises(ValidationError, match="HOST/PROJECT/IMAGE"):
-            public.private = True
-
-    @pytest.mark.parametrize(
-        ("image", "normalized", "host"),
-        [
-            (
-                "images.canfar.net/lisa-ddpc/protolab",
-                "images.canfar.net/lisa-ddpc/protolab:latest",
-                "images.canfar.net",
-            ),
-            (
-                "harbor.local:5000/p/img@sha256:abc",
-                "harbor.local:5000/p/img@sha256:abc",
-                "harbor.local:5000",
-            ),
-            ("localhost/p/img:1", "localhost/p/img:1", "localhost"),
-            ("ghcr.io/img:tag", "ghcr.io/img:tag", "ghcr.io"),
-        ],
+    assert get_args(Pruneable) == pruneable
+    assert get_args(Kind) == (*pruneable[:-1], "desktop-app", "contributed")
+    assert get_args(Status) == (
+        *("Pending", "Running", "Terminating", "Succeeded"),
+        *("Completed", "Error", "Failed"),
     )
-    def test_private_image_keeps_its_host(
-        self, image: str, normalized: str, host: str
-    ) -> None:
-        """A private image names its registry host and is not prefixed."""
-        spec = CreateRequest(name="t", image=image, kind="headless", private=True)
-        assert spec.image == normalized
-        assert spec.registry_host == host
-        assert "private" not in spec.model_dump()
-
-    @pytest.mark.parametrize(
-        ("image", "suggestion"),
-        [
-            ("skaha/astroml", "images.canfar.net/skaha/astroml:latest"),
-            ("skaha/astroml:v1", "images.canfar.net/skaha/astroml:v1"),
-            ("skaha/proj/img", None),
-        ],
-    )
-    def test_private_image_without_host_is_rejected(
-        self, image: str, suggestion: str | None
-    ) -> None:
-        """A private short name is never rewritten to images.canfar.net."""
-        with pytest.raises(ValidationError, match="HOST/PROJECT/IMAGE") as raised:
-            CreateRequest(name="t", image=image, kind="headless", private=True)
-        if suggestion is not None:
-            assert f"Did you mean {suggestion}?" in str(raised.value)
 
 
-class TestSessionModelsIntegration:
-    """Test integration between session models."""
+def test_create_request_is_sent_by_alias_without_client_options():
+    """The request has ``kind`` as ``type``, and leaves out ``replicas``."""
+    minimal = CreateRequest(**HEADLESS)
+    options = {**HEADLESS_ONLY, "cores": 8, "ram": 16, "gpus": 2}
+    full = CreateRequest(**HEADLESS, **options, replicas=3)
 
-    def test_create_and_fetch_spec_compatibility(self) -> None:
-        """Test that CreateSpec and FetchSpec use compatible types."""
-        create_spec = CreateRequest(
-            name="integration-test",
-            image="skaha/test",
-            kind="notebook",
-        )
-
-        fetch_spec = FetchRequest(type=create_spec.kind)
-
-        assert fetch_spec.kind == "notebook"
-        assert fetch_spec.kind == create_spec.kind
-
-    def test_all_kind_values_work(self) -> None:
-        """Test that all Kind values work in both models."""
-        valid_kinds = ["desktop", "notebook", "carta", "headless", "firefly"]
-
-        for kind in valid_kinds:
-            create_spec = CreateRequest(name="test", image="skaha/test", kind=kind)
-            assert create_spec.kind == kind
-
-            fetch_spec = FetchRequest(type=kind)
-            assert fetch_spec.kind == kind
-
-    def test_realistic_session_workflow(self) -> None:
-        """Test a realistic session creation and fetching workflow."""
-        create_spec = CreateRequest(
-            name="data-processing",
-            image="skaha/python:3.9",
-            kind="headless",
-            cores=4,
-            ram=8,
-            cmd="python",
-            args="process_data.py",
-            env={"DATA_PATH": "/data", "OUTPUT_PATH": "/output"},
-        )
-
-        assert create_spec.name == "data-processing"
-        assert create_spec.image == "images.canfar.net/skaha/python:3.9"
-        assert create_spec.kind == "headless"
-        assert create_spec.cores == 4
-        assert create_spec.ram == 8
-
-        fetch_spec = FetchRequest(type="headless", status="Running")
-
-        assert fetch_spec.kind == "headless"
-        assert fetch_spec.status == "Running"
+    sent = {
+        "name": "test",
+        "image": "images.canfar.net/skaha/test:latest",
+        "type": "headless",
+    }
+    assert minimal == create_request("test", "skaha/test")
+    assert minimal.replicas == 1
+    assert minimal.model_dump(by_alias=True, exclude_none=True) == sent
+    assert full.replicas == 3
+    assert full.model_dump(by_alias=True) == {**sent, **options}
+    assert CreateRequest.model_config["populate_by_name"]
 
 
-class TestFetchResponse:
-    """Tests for the tolerant FetchResponse model."""
+@pytest.mark.parametrize(
+    ("field", "largest"),
+    [("cores", 256), ("ram", 512), ("gpus", 28), ("replicas", 256)],
+)
+def test_create_request_limits(field, largest):
+    """The model accepts both ends of each range, and rejects one step beyond."""
+    for value in (1, largest):
+        assert getattr(CreateRequest(**HEADLESS, **{field: value}), field) == value
+    for value in (0, largest + 1):
+        with pytest.raises(ValidationError, match=field):
+            CreateRequest(**HEADLESS, **{field: value})
 
-    def test_missing_optional_fields_are_defaulted(self) -> None:
-        """A payload missing optional fields should not raise validation errors."""
-        payload = {
-            "id": "abc123",
-            "status": "Failed (DeadlineExceeded)",
-            "type": "desktop-app",
-        }
 
-        response = FetchResponse.model_validate(payload)
+@pytest.mark.parametrize("kind", get_args(Kind))
+def test_create_request_options_depend_on_the_kind(kind):
+    """Only ``headless`` takes a command. Two kinds take no replicas."""
+    request = {**HEADLESS, "kind": kind}
+    single = kind in {"firefly", "desktop"}
 
-        assert response.id == "abc123"
-        assert response.name == "Unknown"
-        assert response.status == "Failed (DeadlineExceeded)"
-        assert response.type == "desktop-app"
-        assert response.startTime is None
-        assert response.expiryTime is None
-        assert response.connectURL is None
-        assert any("missing name" in note for note in response.anomalies)
+    assert CreateRequest(**request).kind == kind
+    if kind != "headless":
+        for name, value in HEADLESS_ONLY.items():
+            with pytest.raises(ValidationError, match="only allowed for headless"):
+                CreateRequest(**request, **{name: value})
+    if single:
+        with pytest.raises(ValidationError, match=f"replicas invalid for {kind}"):
+            CreateRequest(**request, replicas=2)
+    ignored = f"cmd, args, cores and ram ignored for {kind} sessions"
+    for limit in ("cores", "ram"):
+        warns = pytest.warns(UserWarning, match=ignored)
+        with warns if single else nullcontext([]) as warned:
+            CreateRequest(**request, **{limit: 8})
+        assert len(warned) == single
 
-    def test_invalid_datetime_is_ignored(self) -> None:
-        """Invalid datetime values should be converted to None with an anomaly."""
-        payload = {
-            "id": "run-42",
+
+@pytest.mark.parametrize(
+    ("image", "normalized", "host"),
+    [
+        ("skaha/a", "images.canfar.net/skaha/a:latest", "images.canfar.net"),
+        ("skaha/a:v1.0-b.1", "images.canfar.net/skaha/a:v1.0-b.1", "images.canfar.net"),
+        (
+            "skaha/a@sha256:abc123",
+            "images.canfar.net/skaha/a@sha256:abc123",
+            "images.canfar.net",
+        ),
+        ("images.canfar.net/p/a", "images.canfar.net/p/a:latest", "images.canfar.net"),
+        (
+            "Harbor.test:50/p/a@sha256:b",
+            "Harbor.test:50/p/a@sha256:b",
+            "harbor.test:50",
+        ),
+        ("localhost/p/a:1", "localhost/p/a:1", "localhost"),
+    ],
+)
+def test_images_get_a_registry_and_a_tag(image, normalized, host):
+    """A digest replaces the tag, and the host is compared in lowercase."""
+    for private in {False, "/" in image.removeprefix("skaha/")}:
+        request = CreateRequest(**{**HEADLESS, "image": image, "private": private})
+        assert (request.image, request.registry_host) == (normalized, host)
+        assert "private" not in request.model_dump()
+
+
+def test_images_need_two_or_three_parts():
+    """An image is ``PROJECT/IMAGE`` or ``HOST/PROJECT/IMAGE``."""
+    for image in ("terminal", "a/b/c/d", "/", "/img", "repo/", "a//b"):
+        with pytest.raises(ValidationError, match="invalid image container reference"):
+            CreateRequest(**{**HEADLESS, "image": image})
+
+
+def test_private_images_name_their_host():
+    """The error suggests a full name when it can guess the host."""
+    short = {**HEADLESS, "private": True}
+    assert CreateRequest(**{**short, "image": "ghcr.io/a:b"}).registry_host == "ghcr.io"
+    for image, suggestion in (
+        ("skaha/a", "Did you mean images.canfar.net/skaha/a:latest?"),
+        ("skaha/a:v1", "Did you mean images.canfar.net/skaha/a:v1?"),
+        ("skaha/proj/a", ""),
+    ):
+        with pytest.raises(ValidationError, match="HOST/PROJECT/IMAGE") as caught:
+            CreateRequest(**{**short, "image": image})
+        assert suggestion in str(caught.value)
+        assert ("Did you mean" in str(caught.value)) is bool(suggestion)
+
+
+def test_assignments_are_validated():
+    """Changing a field runs the same checks as a new request."""
+    request = CreateRequest(**HEADLESS)
+    request.image = "skaha/b"
+    assert request.image == "images.canfar.net/skaha/b:latest"
+    request.private = True
+    with pytest.raises(ValidationError, match="HOST/PROJECT/IMAGE"):
+        request.image = "p/b"
+    unknown_host = CreateRequest(**{**HEADLESS, "image": "skaha/proj/a"})
+    with pytest.raises(ValidationError, match="HOST/PROJECT/IMAGE"):
+        unknown_host.private = True
+    several = CreateRequest(**{**HEADLESS, "kind": "notebook"}, replicas=2)
+    with pytest.raises(ValidationError, match="replicas invalid for desktop"):
+        several.kind = "desktop"
+    desktop = CreateRequest(**{**HEADLESS, "kind": "desktop"})
+    with pytest.warns(UserWarning, match="ignored for desktop") as warned:
+        desktop.cores = 8
+    assert len(warned) == 1
+
+
+def test_fetch_request_accepts_either_name():
+    """``kind`` and ``type`` are the same filter."""
+    for name in ("type", "kind"):
+        request = FetchRequest.model_validate({name: "notebook", "status": "Running"})
+        assert (request.kind, request.status) == ("notebook", "Running")
+    request.kind = "carta"
+    assert request.model_dump(by_alias=True) == {"type": "carta", "status": "Running"}
+    with pytest.raises(ValidationError):
+        request.status = "invalid"
+    assert set(FetchRequest().model_dump().values()) == {None}
+
+
+def test_incomplete_responses_are_readable():
+    """The model gives missing fields a default, and lists them as anomalies."""
+    status = "Failed (DeadlineExceeded)"
+    sparse = {"id": "abc123", "status": status, "type": "desktop-app"}
+    response = FetchResponse.model_validate(sparse)
+
+    assert response.model_dump(exclude_defaults=True) == sparse
+    assert response.name == "Unknown"
+    assert response.isFixedResources is True
+    assert response.anomalies == [
+        "missing name in response",
+        *(
+            f"missing or invalid {field} in response"
+            for field in ("startTime", "expiryTime", "ramInUse", "cpuCoresInUse")
+        ),
+    ]
+
+
+def test_malformed_response_fields_fall_back():
+    """The model replaces and lists bad values, and keeps unknown fields."""
+    response = FetchResponse.model_validate(
+        {
+            "id": "",
+            "name": None,
             "status": "Running",
-            "type": "notebook",
-            "startTime": "not-a-valid-datetime",
+            "type": "unheard-of",
+            "startTime": "not-a-datetime",
             "expiryTime": 12345,
-        }
-
-        response = FetchResponse.model_validate(payload)
-
-        assert response.startTime is None
-        assert response.expiryTime is None
-        assert any(
-            "missing or invalid startTime in response" in note
-            for note in response.anomalies
-        )
-        assert any(
-            "missing or invalid expiryTime in response" in note
-            for note in response.anomalies
-        )
-
-    def test_is_fixed_resources_defaults_to_true(self) -> None:
-        """IsFixedResources should default to True when not provided."""
-        payload = {
-            "id": "run-44",
-            "status": "Running",
-            "type": "desktop",
-        }
-
-        response = FetchResponse.model_validate(payload)
-
-        assert response.isFixedResources is True
-        assert response.requestedRAM is None
-
-    def test_is_fixed_resources_handles_false(self) -> None:
-        """IsFixedResources should honour falsey values."""
-        payload = {
-            "id": "run-45",
-            "status": "Running",
-            "type": "desktop",
             "isFixedResources": "false",
             "ramInUse": "512Mi",
+            "new": "field",
+            "supplementalGroups": ["1001", 1002, "staff", None],
         }
+    )
 
-        response = FetchResponse.model_validate(payload)
-
-        assert response.isFixedResources is False
-        assert response.ramInUse == "512Mi"
+    assert (response.id, response.name, response.type) == (
+        *("Unknown", "Unknown"),
+        "headless",
+    )
+    assert response.startTime is response.expiryTime is None
+    assert response.isFixedResources is False
+    assert (response.ramInUse, response.new) == ("512Mi", "field")
+    assert response.supplementalGroups == [1001, 1002]
+    assert {
+        "missing id in response",
+        "missing or invalid startTime in response",
+        "missing or invalid expiryTime in response",
+    } <= set(response.anomalies)
+    assert FetchResponse(supplementalGroups="staff").supplementalGroups == []
+    times = {"startTime": "2222-12-14T02:24:06Z"}
+    assert FetchResponse(**times).startTime.isoformat() == "2222-12-14T02:24:06+00:00"

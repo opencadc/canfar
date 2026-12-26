@@ -1,7 +1,5 @@
 # New user overview
 
-The instructions for this task are now maintained in the guide below.
+[Get Started](../../../get-started.md) takes a new user from the account to the first Notebook.
 
-[Start your first analysis](../../../get-started.md).
-
-[Return to the ALMA workflow](../index.md).
+Back to [the ALMA workflow](../index.md).

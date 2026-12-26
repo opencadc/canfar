@@ -1,12 +1,14 @@
-<span id="legacy-cloud-platform-openstack-vms"></span>
+---
+icon: lucide/cloud
+---
 
-# Legacy cloud workflows
+<div id="legacy-cloud-platform-openstack-vms"></div>
+<div id="legacy-cloud-workflows"></div>
 
-This page is retained as a signpost for deployments that still operate the
-older OpenStack-based CANFAR Cloud workflow. It is not the recommended path for
-new research workloads. The current user-facing model is the [CANFAR Science
-Platform](index.md): launch a Session from a Container Image and use mounted
-storage or configured VOSpace Services.
+# Cloud (Legacy)
+
+Read this only if you still own a virtual machine (VM) of the older CANFAR Cloud, which runs on OpenStack. The cloud
+is not recommended for new work. Use a [Session](sessions/index.md) of the Science Platform instead.
 
 <span id="modern-platform-advantages"></span>
 <span id="when-to-use-legacy-platform"></span>
@@ -43,14 +45,15 @@ storage or configured VOSpace Services.
 
 ## If you already have a legacy VM
 
-Follow the instructions supplied by the operator of that deployment for VM
-creation, network access, firewall rules, quotas, and image selection. Those
-values are deployment configuration and are not defined by the Python client
-or CLI documentation in this repository.
+The menu **Services** of the Science Portal has the entry **OpenStack Cloud**, which opens the sign-in page of the
+cloud. Keep to these rules while you still use the VM:
 
-Use the legacy VM only for work that depends on its existing environment. Keep
-new scripts and data in a supported persistent location, and do not assume that
-a VM path is mounted in a Science Platform Session.
+- **Follow the operator of the cloud.** The operator defines how you create a VM, the network access, the firewall
+  rules, the quotas, and the images.
+- **Use the VM only for work that depends on it.** Keep new scripts and data in persistent storage of the platform,
+  under `/arc` or in a VOSpace Service.
+- **Do not expect the disk of the VM in a Session.** A Session mounts the storage of the platform, not a path of
+  your VM.
 
 <span id="migration-to-modern-platform"></span>
 <span id="batch-processing-workflow"></span>
@@ -59,15 +62,15 @@ a VM path is mounted in a Science Platform Session.
 <span id="option-3-gradual-migration"></span>
 <span id="migration-resources"></span>
 <span id="support-and-migration-assistance"></span>
+<span id="moving-a-workflow-to-sessions"></span>
 
-## Moving a workflow to Sessions
+## Move a workflow to Sessions
 
-1. Put the command and its dependencies in a [Container Image](containers/index.md).
-2. Store persistent inputs and outputs under `/arc` or a VOSpace Service.
-3. Use a Notebook or Desktop Session for exploration and a [headless Session](sessions/batch.md)
-   for unattended commands.
-4. Stage remote files to `/scratch` when a path-oriented program needs a local
-   file, then copy results to persistent storage.
+1. Put the command and the software that it needs in a [Container Image](containers/index.md).
+2. Save the inputs and outputs that must stay under
+   [`/arc` or in a VOSpace Service](storage/index.md#locations).
+3. Explore in a notebook or a desktop Session. Run commands that need no attention in a
+   [`headless` Session](sessions/batch.md).
+4. [Work in `/scratch`](storage/transfers.md#scratch) when a program needs a local file, and copy the results to `/arc`.
 
-For deployment and operator documentation, see [OpenCADC Deployments](https://www.opencadc.org/deployments/).
-For help choosing a supported workflow, contact [CANFAR support](support/index.md).
+For help with the choice of a workflow, [contact support](support/index.md#contact).

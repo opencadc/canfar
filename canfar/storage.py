@@ -1,19 +1,23 @@
-"""Explicit access to configured VOSpace Services and the local filesystem.
+"""Open CANFAR storage as a filesystem in Python.
 
-These Python storage tools and the Data CLI have been in beta since client
-v1.5.0. See the community guidelines for feedback and support routes.
+Each storage has a short name, its Storage Identifier. A new installation has
+``arc`` and ``vault``. ``local`` is the computer that runs your program.
+
+This module and the ``canfar data`` commands are in beta.
 """
 
 from __future__ import annotations
 
 from contextlib import asynccontextmanager
+from functools import partial
 from typing import TYPE_CHECKING
 
+import vosfs
 from fsspec.asyn import get_loop, sync
 from fsspec.implementations.asyn_wrapper import AsyncFileSystemWrapper
 from fsspec.implementations.local import LocalFileSystem
 
-from canfar.client import HTTPClient
+from canfar.client import HTTPClient, runtime_credential
 from canfar.exceptions.context import AuthContextError, AuthRequiredError
 from canfar.models.config import Configuration
 from canfar.models.http import LOCAL
@@ -25,7 +29,6 @@ if TYPE_CHECKING:
     from fss_cli import AsyncFilesystemSource
     from fsspec.spec import AbstractFileSystem
     from pydantic import SecretStr
-    from vosfs import VOSpaceFileSystem
 
     from canfar.models.auth import RuntimeCredential
     from canfar.models.http import Server, VOSpaceService
@@ -33,16 +36,13 @@ if TYPE_CHECKING:
 __all__ = ["filesystem", "identifiers"]
 
 _LISTINGS_EXPIRY_SECONDS = 30
-"""Seconds a cached directory listing stays valid on one filesystem."""
-
 _LISTINGS_MAX_PATHS = 1000
-"""Maximum directory listings retained by one filesystem."""
 
 
 def _configured(
     config: Configuration,
 ) -> dict[str, tuple[Server, VOSpaceService]]:
-    """Return the private Storage Identifier to service mapping."""
+    """Return the Server and the service of each Storage Identifier."""
     return {
         identifier: (server, service)
         for server in config.servers.values()
@@ -51,7 +51,7 @@ def _configured(
 
 
 def _service(config: Configuration, identifier: str) -> tuple[str, str]:
-    """Return a service endpoint and its parent server's IDP."""
+    """Return the address of a storage, and the IDP of the Server that owns it."""
     try:
         server, service = _configured(config)[identifier]
     except KeyError:
@@ -71,20 +71,11 @@ async def _resolve(
     token: str | SecretStr | None = None,
     certificate: Path | str | None = None,
 ) -> tuple[str, RuntimeCredential]:
-    """Resolve one Storage Identifier to its endpoint and a usable credential.
+    """Return the address of a storage, and a credential for it.
 
-    Args:
-        identifier: Storage Identifier of the configured VOSpace Service.
-        token: Runtime bearer token, preferred over any saved credential.
-        certificate: Runtime X.509 certificate path.
-
-    Returns:
-        tuple[str, RuntimeCredential]: The endpoint and its credential.
-
-    Raises:
-        AuthContextError: If the credential cannot be materialized.
+    ``token`` and ``certificate`` replace the saved Authentication Record.
     """
-    config = Configuration()  # ty: ignore[missing-argument]
+    config = Configuration()
     endpoint, idp = _service(config, identifier)
     try:
         client = HTTPClient.build(
@@ -94,9 +85,8 @@ async def _resolve(
             token=token,
             certificate=certificate,
         )
-        credential = await client._materialize_credentials()  # noqa: SLF001
+        credential = await runtime_credential(client)
     except AuthRequiredError:
-        # The upstream data CLI renders exception text, without structured hints.
         reason = f"Credential cannot be used. Run 'canfar login {idp}'."
         raise AuthRequiredError(idp, reason) from None
     except (KeyError, OSError, TypeError, ValueError):
@@ -110,51 +100,24 @@ def _build(
     credential: RuntimeCredential,
     *,
     asynchronous: bool,
-) -> VOSpaceFileSystem:
-    """Construct one VOSpace filesystem for an endpoint and credential.
-
-    Args:
-        endpoint: URL of the VOSpace Service.
-        credential: Materialized token or certificate for that Service.
-        asynchronous: Build the filesystem in fsspec's asynchronous mode.
-
-    Returns:
-        VOSpaceFileSystem: A ready, authenticated VOSpace filesystem.
-    """
-    from vosfs import VOSpaceFileSystem as _VOSpaceFileSystem  # noqa: PLC0415
-
-    # Passed explicitly rather than unpacked so the credential kwarg stays typed.
-    if credential.token is not None:
-        return _VOSpaceFileSystem(
-            endpoint,
-            token=credential.token,
-            asynchronous=asynchronous,
-            skip_instance_cache=True,
-            use_listings_cache=True,
-            listings_expiry_time=_LISTINGS_EXPIRY_SECONDS,
-            max_paths=_LISTINGS_MAX_PATHS,
-        )
-    return _VOSpaceFileSystem(
+) -> vosfs.VOSpaceFileSystem:
+    """Return a VOSpace filesystem that uses ``credential``."""
+    build = partial(
+        vosfs.VOSpaceFileSystem,
         endpoint,
-        certfile=credential.certificate,
         asynchronous=asynchronous,
         skip_instance_cache=True,
         use_listings_cache=True,
         listings_expiry_time=_LISTINGS_EXPIRY_SECONDS,
         max_paths=_LISTINGS_MAX_PATHS,
     )
+    if credential.token is not None:
+        return build(token=credential.token)
+    return build(certfile=credential.certificate)
 
 
 def _vospace(identifier: str) -> AsyncFilesystemSource:
-    """Return a fresh authenticated async filesystem source.
-
-    Args:
-        identifier: Storage Identifier of the configured VOSpace Service.
-
-    Returns:
-        AsyncFilesystemSource: Factory yielding one authenticated filesystem,
-            resolved from the saved configuration on each entry.
-    """
+    """Return a source that opens a new async filesystem on each entry."""
 
     @asynccontextmanager
     async def source() -> AsyncGenerator[AbstractFileSystem, None]:
@@ -170,11 +133,7 @@ def _vospace(identifier: str) -> AsyncFilesystemSource:
 
 @asynccontextmanager
 async def _local() -> AsyncGenerator[AbstractFileSystem, None]:
-    """Yield a fresh asynchronous wrapper around the local filesystem.
-
-    Yields:
-        AbstractFileSystem: An async-wrapped local filesystem.
-    """
+    """Yield a new async wrapper around the local filesystem."""
     yield AsyncFileSystemWrapper(
         LocalFileSystem(skip_instance_cache=True),
         asynchronous=True,
@@ -182,29 +141,23 @@ async def _local() -> AsyncGenerator[AbstractFileSystem, None]:
 
 
 def _sources() -> dict[str, AsyncFilesystemSource]:
-    """Build the mapped storage sources for one data command invocation.
-
-    Every configured VOSpace Service is mapped by its Storage Identifier, plus
-    the always-available ``local`` filesystem.
-
-    Returns:
-        dict[str, AsyncFilesystemSource]: Sources keyed by Storage Identifier.
-    """
-    config = Configuration()  # ty: ignore[missing-argument]
-    mapped: dict[str, AsyncFilesystemSource] = {
-        identifier: _vospace(identifier) for identifier in _configured(config)
-    }
-    mapped[LOCAL] = _local
-    return mapped
+    """Return the source of each Storage Identifier, ``local`` included."""
+    config = Configuration()
+    return {**{name: _vospace(name) for name in _configured(config)}, LOCAL: _local}
 
 
 def identifiers() -> list[str]:
-    """Return every Storage Identifier this configuration can address.
+    """List the names that [`filesystem`][canfar.storage.filesystem] can open.
 
     Returns:
-        list[str]: Configured Storage Identifiers plus the reserved ``local``.
+        The Storage Identifiers of all saved Servers, sorted, and then ``"local"``.
+
+    Examples:
+        >>> from canfar import storage
+        >>> storage.identifiers()
+        ['arc', 'vault', 'local']
     """
-    config = Configuration()  # ty: ignore[missing-argument]
+    config = Configuration()
     return [*sorted(_configured(config)), LOCAL]
 
 
@@ -214,22 +167,46 @@ def filesystem(
     token: str | SecretStr | None = None,
     certificate: Path | str | None = None,
 ) -> AbstractFileSystem:
-    """Return a synchronous filesystem for one Storage Identifier.
+    """Open one storage.
+
+    This uses the Authentication Record of the Server that owns the storage, whichever
+    record is active. ``arc`` and ``vault`` therefore need one for ``cadc``, unless you
+    pass a credential or set ``CANFAR_TOKEN`` or ``CANFAR_CERTIFICATE``. The first read
+    or write contacts the storage. This call does not.
+
+    Paths start at the top of the storage. A file that your Sessions find at
+    ``/arc/home/astronomer/fit.py`` is ``/home/astronomer/fit.py`` in ``arc``.
 
     Args:
-        identifier: Storage Identifier, or ``local`` for the running machine.
-        token: Runtime bearer token, preferred over any saved credential.
-        certificate: Runtime X.509 certificate path.
+        identifier: Storage Identifier, such as ``"arc"``, or ``"local"``.
+        token: Bearer token to use instead of the saved record. If you also pass
+            ``certificate``, this uses the token.
+        certificate: PEM file with an X.509 certificate and its key, to use instead
+            of the saved record.
 
     Returns:
-        AbstractFileSystem: A ready, authenticated filesystem.
+        A filesystem with the methods of
+            [fsspec](https://filesystem-spec.readthedocs.io/), such as ``ls``,
+            ``open``, ``get_file`` and ``put_file``. Close it with ``close()``, except
+            ``"local"``.
 
     Raises:
-        KeyError: If ``identifier`` is not configured.
-        AuthContextError: If the saved credential cannot be used.
+        KeyError: ``identifier`` is not configured.
+        ValueError: The Server that owns the storage has no Identity Provider.
+        canfar.exceptions.context.AuthContextError: The saved record or
+            ``certificate`` is missing, has expired, or does not work. The message
+            names the ``canfar login`` command to run, and never shows the credential.
+        canfar.hooks.httpx.auth.AuthenticationError: The client could not renew the
+            saved token.
+
+    Examples:
+        >>> from canfar import storage
+        >>> arc = storage.filesystem("arc")
+        >>> arc.ls("/home/astronomer", detail=False)
+        ['/home/astronomer/catalogue.fits']
+        >>> arc.close()
     """
     if identifier == LOCAL:
         return LocalFileSystem(skip_instance_cache=True)
-    # fsspec's sync() runs on its own loop, so this works inside a running loop.
     endpoint, credential = sync(get_loop(), _resolve, identifier, token, certificate)
     return _build(endpoint, credential, asynchronous=False)

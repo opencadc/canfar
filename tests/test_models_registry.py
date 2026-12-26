@@ -1,6 +1,8 @@
-"""Comprehensive tests for the registry models module."""
+"""Tests for Container Registry credentials and discovery records."""
 
-import base64
+from __future__ import annotations
+
+from base64 import b64encode
 
 import pytest
 from pydantic import AnyHttpUrl, ValidationError
@@ -14,158 +16,61 @@ from canfar.models.registry import (
 from canfar.utils import discover
 
 
-class TestDiscoveryConstants:
-    """Discovery skips and names records from fixed module constants."""
+def test_discovery_records_keep_their_required_fields():
+    """Records need all their fields. The built-in lists keep known names."""
+    assert ("CADC", "ivo://canfar.net/src/skaha") in discover.OMIT
+    assert {"dev", "test", "staging"} <= set(discover.DEVELOPMENT_MARKERS)
+    assert discover.NAMES["ivo://cadc.nrc.ca/skaha"] == "canfar"
 
-    def test_constants(self) -> None:
-        """Known omissions, development markers, and Server Names are fixed."""
-        assert ("CADC", "ivo://canfar.net/src/skaha") in discover.OMIT
-        assert {"dev", "test", "staging"} <= set(discover.DEVELOPMENT_MARKERS)
-        assert discover.NAMES["ivo://cadc.nrc.ca/skaha"] == "canfar"
-
-
-class TestIVOARegistry:
-    """Test IVOARegistry class."""
-
-    def test_default_values(self) -> None:
-        """Test default values for IVOARegistry."""
-        registry = IVOARegistry(name="Test Registry", content="<xml>content</xml>")
-
-        assert registry.name == "Test Registry"
-        assert registry.content == "<xml>content</xml>"
-        assert registry.success is True
-        assert registry.error is None
-
-    def test_with_error(self) -> None:
-        """Test IVOARegistry with error."""
-        registry = IVOARegistry(
-            name="Failed Registry",
-            content="",
-            success=False,
-            error="Connection failed",
-        )
-
-        assert registry.name == "Failed Registry"
-        assert registry.content == ""
-        assert registry.success is False
-        assert registry.error == "Connection failed"
-
-    def test_required_fields(self) -> None:
-        """Test that required fields are enforced."""
-        with pytest.raises(ValidationError):
-            IVOARegistry(content="content")
-
-        with pytest.raises(ValidationError):
-            IVOARegistry(name="name")
+    registry = IVOARegistry(name="CADC", content="")
+    assert (registry.success, registry.error) == (True, None)
+    record = {"registry": "CADC", "uri": "ivo://a.test/skaha", "url": "https://a.test"}
+    server = Server(**record)
+    assert server.status is server.name is None
+    for model, fields in (
+        (IVOARegistry, {"name": "", "content": ""}),
+        (Server, record),
+    ):
+        for missing in fields:
+            with pytest.raises(ValidationError, match="Field required"):
+                model(**{name: fields[name] for name in fields if name != missing})
 
 
-class TestServer:
-    """Test Server class."""
-
-    @pytest.mark.parametrize(
-        ("server_data", "expected_status", "expected_name"),
-        [
-            (
-                {
-                    "registry": "CADC",
-                    "uri": "ivo://cadc.nrc.ca/skaha",
-                    "url": "https://ws-uv.canfar.net/skaha",
-                },
-                None,
-                None,
-            ),
-            (
-                {
-                    "registry": "SRCnet",
-                    "uri": "ivo://swesrc.chalmers.se/skaha",
-                    "url": "https://services.swesrc.chalmers.se/skaha",
-                    "status": 200,
-                    "name": "Sweden",
-                },
-                200,
-                "Sweden",
-            ),
-        ],
-    )
-    def test_server_creation(self, server_data, expected_status, expected_name) -> None:
-        """Test Server creation with and without optional fields."""
-        server = Server(**server_data)
-        for key, value in server_data.items():
-            assert getattr(server, key) == value
-        assert server.status == expected_status
-        assert server.name == expected_name
-
-    @pytest.mark.parametrize(
-        "server_data",
-        [
-            {"uri": "ivo://test.com", "url": "https://test.com"},
-            {"registry": "Test", "url": "https://test.com"},
-            {"registry": "Test", "uri": "ivo://test.com"},
-        ],
-    )
-    def test_missing_required_fields(self, server_data) -> None:
-        """Test that missing required fields raise ValidationError."""
-        with pytest.raises(ValidationError):
-            Server(**server_data)
+@pytest.mark.parametrize(
+    ("value", "host"),
+    [
+        ("https://Registry.Example.com/", "registry.example.com"),
+        ("http://localhost:5000", "localhost:5000"),
+        (" harbor.local:5000 ", "harbor.local:5000"),
+        (AnyHttpUrl("https://images.canfar.net"), "images.canfar.net"),
+        *((invalid, None) for invalid in ("sftp://registry.com", "https://", "")),
+        *((f"https://registry.com/{end}", None) for end in ("project", "?q", "#f")),
+        ("https://user@registry.com", None),
+    ],
+)
+def test_registry_urls_are_reduced_to_a_host(value, host):
+    """Only a host and a port may stay. A path, a query or a user is an error."""
+    if host:
+        assert parse_host(value) == host
+    else:
+        with pytest.raises(ValueError, match="invalid container registry host"):
+            parse_host(value)
 
 
-class TestParseHost:
-    """``parse_host`` reduces a bare host or http(s) URL to ``host[:port]``."""
+def test_credential_header_is_base64():
+    """The Science Platform expects ``username:secret`` in base64."""
+    credential = RegistryCredential(username="user@domain.com", secret="p@ss:w0rd!")
 
-    @pytest.mark.parametrize(
-        ("url", "host"),
-        [
-            ("https://Registry.Example.com/", "registry.example.com"),
-            ("http://localhost:5000", "localhost:5000"),
-            ("harbor.local:5000", "harbor.local:5000"),
-            (AnyHttpUrl("https://images.canfar.net"), "images.canfar.net"),
-        ],
-    )
-    def test_url_is_reduced_to_host(self, url, host) -> None:
-        """Bare hosts and http(s) URLs normalize to the same registry host."""
-        assert parse_host(url) == host
-
-    @pytest.mark.parametrize(
-        "url",
-        ["sftp://registry.com", "https://registry.com/project", "https://", ""],
-    )
-    def test_url_rejects_non_hosts(self, url) -> None:
-        """Other schemes, paths, and empty hosts are not registry hosts."""
-        with pytest.raises(ValueError, match="container registry host"):
-            parse_host(url)
+    assert credential.header() == b64encode(b"user@domain.com:p@ss:w0rd!").decode()
 
 
-class TestRegistryCredential:
-    """Saved username and secret."""
+@pytest.mark.parametrize("field", ["username", "secret"])
+def test_credential_fields_hold_1_to_255_characters(field):
+    """The model accepts both ends of the range, and rejects one step beyond."""
+    pair = {"username": "user", "secret": "secret"}
 
-    @pytest.mark.parametrize(
-        ("username", "secret"),
-        [("testuser", "testsecret"), ("user@domain.com", "p@ssw0rd!")],
-    )
-    def test_header_is_base64_username_secret(self, username, secret) -> None:
-        """The header value is base64 of ``username:secret``."""
-        expected = base64.b64encode(f"{username}:{secret}".encode()).decode()
-        assert RegistryCredential(username=username, secret=secret).header() == expected
-
-    @pytest.mark.parametrize(
-        ("field", "value", "is_valid"),
-        [
-            ("username", "a", True),
-            ("username", "a" * 255, True),
-            ("username", "", False),
-            ("username", "a" * 256, False),
-            ("secret", "s", True),
-            ("secret", "s" * 255, True),
-            ("secret", "", False),
-            ("secret", "s" * 256, False),
-        ],
-    )
-    def test_field_length_validation(self, field, value, is_valid) -> None:
-        """Usernames and secrets are 1 to 255 characters."""
-        kwargs = {"username": "user", "secret": "secret"}
-        kwargs[field] = value
-        if is_valid:
-            RegistryCredential(**kwargs)
-        else:
-            with pytest.raises(ValidationError):
-                RegistryCredential(**kwargs)
+    for length in (1, 255):
+        RegistryCredential(**{**pair, field: "a" * length})
+    for length in (0, 256):
+        with pytest.raises(ValidationError, match=field):
+            RegistryCredential(**{**pair, field: "a" * length})

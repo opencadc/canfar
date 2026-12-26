@@ -1,157 +1,135 @@
-# Contributing to CANFAR
+# Contribute to CANFAR
 
-You can contribute through questions, feedback, research examples, documentation,
-testing, or code. Read the [community guidelines](https://www.opencadc.org/canfar/edge/platform/community/guidelines/)
-for where to post and how the team follows up.
+Set up the repository, run the checks that every pull request must pass, and submit your change. The repository
+`opencadc/canfar` holds the CANFAR client and the documentation of the platform.
 
-We follow the [Contributor Convenant of Code of Conduct](https://github.com/opencadc/canfar/blob/main/CODE_OF_CONDUCT.md). If you wish to contribute to canfar, please make sure to familiarize yourself with it.
+You do not need to write code to contribute. Answer a question, share feedback, or show an example of your
+research in [Discussions](https://github.com/opencadc/canfar/discussions). Report a problem with the
+[issue forms](https://github.com/opencadc/canfar/issues/new/choose), or propose an idea in
+[Ideas](https://github.com/opencadc/canfar/discussions/categories/ideas). A short description is enough to start.
+The [community guidelines](https://www.opencadc.org/canfar/edge/platform/community/guidelines/#where-to-post) say
+where each kind of post belongs and how the maintainers follow up.
 
-Contributions are not limited to just code. You can help us by:
+Everyone who takes part follows the
+[Code of Conduct](https://github.com/opencadc/canfar/blob/main/CODE_OF_CONDUCT.md).
 
-- Answering questions on the [Discussions board](https://github.com/opencadc/canfar/discussions)
-- Improving the [Documentation](https://github.com/opencadc/canfar/tree/main/docs)
-- Reporting problems through the [issue forms](https://github.com/opencadc/canfar/issues/new/choose). A short description is enough to start; see the [bug reporting guide](https://www.opencadc.org/canfar/edge/client/bug-reports/).
-- Suggesting improvements in [Ideas](https://github.com/opencadc/canfar/discussions/categories/ideas) or sharing experiences in [Feedback](https://github.com/opencadc/canfar/discussions/categories/feedback)
-- Spreading the word about CANFAR
+<span id="how-to-contribute-code"></span>
+<span id="1-fork-the-repository"></span>
+<span id="2-clone-your-fork"></span>
+<span id="3-set-up-your-development-environment"></span>
 
-## How to Contribute Code
+## Set up
 
-Maintainers review community intake weekly and summarize progress in the
-existing platform release notes every three months with the new release.
-Individual reports receive updates when decisions or release availability
-change. The [community triage guide](https://www.opencadc.org/canfar/edge/agents/community/) describes the
-maintainer procedure and labels.
+You need Git and [uv](https://docs.astral.sh/uv/getting-started/installation/). You do not need a CANFAR account.
 
-### 1. Fork the Repository
+1. Fork [opencadc/canfar](https://github.com/opencadc/canfar) on GitHub, and clone your fork. Replace `USERNAME`
+   with your GitHub name.
 
-Start by forking the repository on GitHub. This will create a copy of the project under your GitHub account.
+    ```bash
+    git clone https://github.com/USERNAME/canfar.git
+    cd canfar
+    ```
 
-### 2. Clone Your Fork
+2. Install the client with the tools for tests and documentation.
 
-Clone your forked repository to your local machine:
+    ```bash
+    uv sync --group dev --group docs
+    ```
 
-```bash
-git clone https://github.com/your-username/canfar.git
-cd canfar
-```
+    uv creates the virtual environment in `.venv`. The client supports Python 3.11 to 3.15. To choose a version,
+    add `--python 3.13`.
 
-### 3. Set Up Your Development Environment
+3. Install the Git hooks. They check your files at each commit.
 
-- CANFAR uses *uv* for package, project and dependency management. To install *uv*, please refer to the [astral-uv documentation](https://docs.astral.sh/uv/getting-started/installation/).
-- You need a valid CANFAR account and access to the CANFAR Science Platform. To request access, [please request an account with the Canadian Astronomy Data Centre (CADC)](https://www.cadc-ccda.hia-iha.nrc-cnrc.gc.ca/en/auth/request.html).
+    ```bash
+    uv run pre-commit install
+    ```
 
-To setup the development environment, simply run:
+You can work without uv. The tools are dependency groups in `pyproject.toml`, and pip 25.1 or later installs them
+with `--group`.
 
-```bash
-uv python install 3.13
-uv venv --python 3.13
-uv sync --group dev --group docs
-```
+<span id="4-make-your-changes"></span>
+<span id="5-run-the-tests"></span>
+<span id="running-tests-efficiently"></span>
 
-These commands install Python 3.13, create a virtual environment, and install the test runner, pre-commit, commitizen, and the documentation tools.
+## Run the checks
 
-!!! note "Alternative Tooling"
-    While this project uses *uv* for dependency and virtual environment management, you are welcome to use other tools like *pip*, *conda*, or *virtualenv*. The `pyproject.toml` file contains all the necessary information for these tools to create a compatible environment.
+Make one change on its own branch. When you change how the client behaves, add or change a test.
 
-Skaha uses *pre-commit* to manage the development workflow. To install the pre-commit hooks, simply run:
-
-```bash
-uv run pre-commit install
-```
-
-### Contributing to Documentation
-
-To contribute to the documentation, you first need to set up the project as described in the "Set Up Your Development Environment" section. `uv sync --group dev --group docs` installs the documentation tools.
-
-Once the dependencies are installed, you can build and serve the documentation locally by running:
+Before you open a pull request, run both checks. Neither needs a CANFAR account.
 
 ```bash
-uv run mkdocs build
-uv run mkdocs serve
+uv run pre-commit run --all-files
+uv run pytest tests -m "not slow"
 ```
 
-This will start a local server, and you can view the documentation in your web browser at the address indicated in the output (usually `http://127.0.0.1:8000`). The documentation will automatically reload when you make changes to the files.
+`pre-commit` runs every hook on all files that Git tracks, so run `git add` for a new file first. The hooks include
+Ruff for format and lint, ty for types, and scanners for secrets. `pytest` runs the fast tests.
 
-### 4. Make Your Changes
+[Run the Tests](https://www.opencadc.org/canfar/edge/client/testing/) says what continuous integration runs, and how to
+run one test file or the slow tests, which need a CANFAR account.
 
-Make your changes. Please make sure to add tests for your changes if applicable.
+<span id="contributing-to-documentation"></span>
+<span id="documentation"></span>
 
-### 5. Run the Tests
+## Write documentation
 
-To run tests for Skaha, you need to have a valid CANFAR account and access to the CANFAR Science Platform. To generate a certificate, please refer to the [get started](client/get-started.md) section.  It is expected that the certificate
-is installed in the default location (`~/.ssl/cadcproxy.pem`).
+Preview the pages of `docs/` at `http://localhost:8000` while you write, and build the site before you submit.
 
 ```bash
-uv run pytest
+uv run --group docs zensical serve
+uv run --group docs zensical build --clean --strict
 ```
 
-#### Running Tests Efficiently
+The strict build fails on a link or an API name that it cannot resolve. Each kind of box has one meaning:
 
-Some tests in the Skaha test suite are marked as "slow" because they involve network operations, waiting for session states, or other time-consuming operations. These tests can take several minutes to complete.
+| Box | Use it when |
+| --- | --- |
+| `danger` | The step can delete data or expose a secret. |
+| `warning` | The step fails, or wastes time or compute. |
+| `note` | A condition changes what the reader does. |
+| `tip` | A shorter way exists. |
+| `success` | A tutorial shows the result of a step. |
+| `info` | A feature is in beta or not released. |
+| `quote` | The reader copies the text to cite. |
 
-**Run the deterministic pull-request suite:**
-```bash
-uv run pytest -m "not slow" tests
-```
+Five more rules apply:
 
-Pull requests targeting `main` or `feat/interfaces` use this non-slow suite in CI.
-The unfiltered suite runs in CI only after a code or test change is merged into
-`main`; documentation- and workflow-only merges do not trigger it.
+- **Menu labels and page titles** are in Title Case, with `&` for "and". Headings inside a page are in sentence case.
+- **Tabs** have one of these labels: `Portal`, `CLI`, `Python`, `Async Python`, `macOS`, `Linux`, `Windows`, or the
+  name of a coding agent.
+- **Headings** that other pages link to have a fixed id, such as `## Renew a Session { #renew }`. Keep the id
+  when you change the heading.
+- **Links** go into the text where the reader needs them. Do not end a page with a list such as "Next steps".
+- **Examples** work as shown, and use the image `skaha/astroml:latest`.
 
-**Run all tests (including slow ones) locally:**
-```bash
-uv run pytest
-```
+These fast tests compare the pages with the code:
 
-**Skip slow tests for faster development:**
-```bash
-uv run pytest -m "not slow"
-```
+| Test | Checks |
+| --- | --- |
+| `tests/test_docs_site.py` | Menu, boxes, and tabs |
+| `tests/test_docs_reference.py` | Options and settings |
+| `tests/test_docs_examples.py` | Python examples |
+| `tests/test_skills.py` | `canfar` commands and Python names |
+| `tests/test_docs_api.py` | Docstrings |
 
-**Run only slow tests:**
-```bash
-uv run pytest -m "slow"
-```
+<span id="6-commit-your-changes"></span>
+<span id="7-push-changes-to-your-fork"></span>
+<span id="8-create-a-pull-request"></span>
 
-The slow tests are primarily integration tests that interact with the CANFAR Science Platform and include:
-- Session creation and management tests
-- Log retrieval tests
-- Authentication timeout tests
-- Session statistics tests
+## Submit a change
 
-For rapid development and testing, use `-m "not slow"` to skip these time-consuming tests during your development cycle. Run the full suite locally when you have valid CANFAR credentials and a certificate.
+1. Commit with a [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/) message, such as
+   `fix(cli): name the create kind argument`. Release Please builds the changelog from these messages. To write
+   a message step by step, run:
 
-### 6. Commit Your Changes
+    ```bash
+    uv run cz commit
+    ```
 
-Skaha uses the [conventional commit messages](https://www.conventionalcommits.org/en/v1.0.0/) standard to ensure the commit history human and machine readable. Skaha ships with a tool called `commitizen` that helps you craft commit messages in the correct format.
+2. Push the branch to your fork, and open a pull request against `main` of `opencadc/canfar`.
+3. In the description, say what the change does and name the checks that you ran.
 
-```bash
-git add files/you/changed.py
-uv run cz commit
-```
+<span id="9-celebrate"></span>
 
-At this point, you will also see *pre-commit* hooks running to check your code for any issues and ensure that the code is linted and formatted correctly.
-
-### 7. Push Changes to Your Fork
-
-Push your changes to your forked repository:
-
-```bash
-git push
-```
-
-### 8. Create a Pull Request
-
-Once your changes are pushed to your fork, you can create a pull request from your forked repository to the main Skaha repository. The maintainers will review your changes and merge them if everything is in order.
-
-### 9. Celebrate
-
-Congratulations! You've made it through the contribution process! Now it's time to celebrate your hard work. Here are a few fun ways to do so:
-
-- **Dance Party**: Put on your favorite tunes and have a solo dance party in your living room. Bonus points for using a disco ball!
-- **Snack Attack**: Treat yourself to your favorite snack. Whether it's pizza, ice cream, or a healthy smoothie, you deserve it!
-- **Virtual High-Five**: Send a virtual high-five to your fellow contributors. You can even use a GIF for extra flair!
-- **Meme It Up**: Create a meme about your contribution journey. Share it in the Discussions board for a good laugh!
-- **Celebrate with Code**: Write a fun piece of code that does absolutely nothing but prints "I did it!" to the console. Because why not?
-
-Remember, every contribution counts, and you’ve just made the Skaha project a little better. Now go forth and celebrate like the coding rockstar you are!
+The maintainers review the pull request and merge it when it is ready.

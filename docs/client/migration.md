@@ -1,23 +1,80 @@
-<span id="skaha-canfar"></span>
-<span id="summary-of-changes"></span>
-<span id="code-examples"></span>
+---
+icon: lucide/milestone
+status: hidden
+---
 
-# Upgrade the CANFAR client
+<div id="summary-of-changes"></div>
+
+# Upgrade the CANFAR Client
+
+Move your commands, scripts, and configuration file from an older release to the newest one. Run `canfar version`
+to see which release you have, then follow the sections for it.
+
+| You have | Follow |
+| --- | --- |
+| v1.5 | [Upgrade from v1.5 to v1.6](#upgrade-from-v15-to-v16) |
+| v1.4 | [Upgrade from v1.5 to v1.6](#upgrade-from-v15-to-v16), then [Upgrade from v1.4.1](#upgrade-from-v141) for your scripts |
+| v1.0 to v1.3 | [Replace the configuration file](#recover-a-legacy-configuration), which the new client refuses, then the row for v1.4 |
+| The package `skaha` | [Migrate from the older skaha package](#migrate-from-the-older-skaha-package), then the row for v1.4 |
+
+[What's New](updates.md) explains the changes that concern you, including those that no release has yet.
+
+## Upgrade from v1.5 to v1.6
+
+!!! danger "The first run deletes your saved registry credential"
+
+    The new client rewrites `~/.canfar/config.yaml` the first time that it runs, and keeps no backup. It deletes
+    the `registry` block with your username and secret. Copy the file first.
+
+Follow these steps in order:
+
+1. Move your environment to Python 3.11 or later, because v1.6.0 does not install on Python 3.10.
+2. Copy your configuration file. The copy holds your logins, so keep it private:
+
+    ```bash
+    cp -p ~/.canfar/config.yaml ~/.canfar/config-v1.5.yaml
+    ```
+
+3. [Upgrade the client](updates.md#upgrade), and run a command:
+
+    ```bash
+    canfar version
+    ```
+
+    The first command, or the first client in Python, prints `Migrating canfar client config v2 → v3` on standard
+    error and rewrites the file as schema version 3. Your logins, Servers, and display settings stay. The client
+    also adds the defaults that the file lacks, such as the storage `arc` and `vault` of the shipped Server. A
+    shipped Server that you had removed comes back.
+
+4. If you launch private images,
+   [save a credential and change each launch](#launch-private-images-with-a-saved-credential).
+
+Do not go back to v1.5 with the same file. An older client cannot read schema version 3, and asks you to reset the
+file.
+
+### Launch private images with a saved credential
+
+| v1.5 | v1.6 |
+| --- | --- |
+| A `registry` block with `username` and `secret` in the configuration file | `canfar registry login HOST -u USERNAME`, once for each registry host |
+| `CANFAR_REGISTRY__USERNAME` and `CANFAR_REGISTRY__SECRET` | The same variables, if the host has no saved credential |
+| The client sends the credential with every request | The client sends it only with a launch that has `--private` or `private=True` |
+| `canfar create notebook PROJECT/IMAGE:TAG` | `canfar create notebook images.canfar.net/PROJECT/IMAGE:TAG --private` |
+
+[`canfar registry login`](../platform/containers/registry.md#credentials) asks for the secret. Do not save a
+credential with `canfar config set`, because the secret then stays in the history of your shell.
 
 ## Upgrade from v1.4.1
 
-The changes below apply to the released v1.5.x client. Choose an installation
-using [Install and set up](get-started.md#install), then check `canfar --help` and the
-help for each command you automate. Unreleased additions are marked separately
-in [What's new](updates.md).
-
-Existing scripts written for v1.4.1 need the following changes.
+Follow [Upgrade from v1.5 to v1.6](#upgrade-from-v15-to-v16) first. Its warning and its steps hold for a v1.4.1
+file too, and the first run prints `Migrating canfar client config v1 → v3`. Then change your scripts as the
+sections below say.
 
 <span id="documentation-and-links"></span>
 
 ### Update command lines
 
-| Earlier spelling | Current spelling |
+| v1.4.1 | Now |
 | --- | --- |
 | `canfar ps --json` | `canfar ps -o json` |
 | `canfar auth show --yaml` | `canfar auth show -o yaml` |
@@ -25,223 +82,177 @@ Existing scripts written for v1.4.1 need the following changes.
 | `canfar run …` or `canfar launch …` | `canfar create …` |
 | `canfar del SESSION_ID` | `canfar delete SESSION_ID` |
 | `canfar auth login IDP` | `canfar login IDP` |
-| `canfar context …` from older clients | Use `canfar auth` for credentials and `canfar server` for server selection |
+| `canfar server list` | `canfar server ls` |
+| `canfar context …` from older clients | `canfar auth` for logins, and `canfar server` to select a Server |
+| The `--debug` of a command, to see log messages | `--log-level debug` before the command |
 
-The output option belongs to the command, not the root `canfar` invocation.
-It is supported on `auth` (including bare `auth`, `show`, and `ls`), `server ls`,
-`create`, `ps`, `config show`, and `config get`. Do not add it to every command;
-`canfar data` has its own output options. Keep root logging controls before the
-command:
+`-o` belongs to the command, not to `canfar` itself. These commands take it: `auth`, `auth show`, `auth ls`,
+`server ls`, `create`, `ps`, `registry ls`, `config show`, and `config get`.
+
+Standard output then holds only the data, and logs and errors go to standard error. Put the logging options
+before the command:
 
 ```bash
 canfar --log-level debug ps --all -o json > sessions.json
 ```
 
-The file receives only the command payload; logs and errors go to stderr.
-If you previously used a command's `--debug` to enable logging, use the root
-`--log-level debug` instead. Some commands retain `--debug` for domain-specific
-inspection; see [Logging](../cli/logging.md).
+`create`, `info`, `ps`, and `version` keep a
+[`--debug` that shows details of their own](../cli/logging.md#debug).
 
 ### Update Python configuration edits
 
-| Removed method | Replacement |
+| v1.4.1 | Now |
 | --- | --- |
 | `config.get_value("console.width")` | `config.editor.get("console.width")` |
 | `config.set_value("console.width", 132)` | `config.editor.set("console.width", 132)` |
 | `config.save()` | `config.editor.save()` |
+| A method of `Configuration` that selects a login or a Server | A function of [`canfar.authentication`](authentication.md) or [`canfar.server`](server.md) |
 
-```python
-from canfar.models.config import Configuration
-
-config = Configuration()
-config.editor.set("console.width", 132)
-config.editor.save()
-```
-
-`set()` validates before changing the model; `save()` writes it atomically.
-Use the public `canfar.authentication` and `canfar.server` operations for
-credential and server selection, rather than removed Configuration service
-methods. See [Install and set up](get-started.md#edit-and-save-configuration).
-The editor move does not require a reset. A written version 1 file is migrated
-to the current version the first time it loads.
+`set()` checks the value and then changes `config` itself, while the old `set_value()` returned a new object.
+`save()` replaces the file in one step. It also
+[writes the values that come from `CANFAR_*` environment variables](configuration.md#edit).
 
 ### Update HTTP client imports
 
-CANFAR now uses `httpx2` for its synchronous and asynchronous HTTP clients.
-If you catch transport errors or provide test transports, import their types
-from `httpx2`:
+| v1.4.1 | Now |
+| --- | --- |
+| `from httpx import HTTPStatusError` | `from httpx2 import HTTPStatusError` |
+| `from httpx import MockTransport` | `from httpx2 import MockTransport` |
 
-```python
-from httpx2 import HTTPStatusError, MockTransport
-```
-
-See [HTTPClient](client.md) for the native client types and error handling.
+The client sends its requests with `httpx2`, so an `except` clause with a class of `httpx` no longer catches
+[its errors](exceptions.md#request-errors).
 
 ### Update storage imports from main checkouts
 
-The storage API was added after v1.4.1. If you used the dynamic imports or
-source factories on main, replace `from canfar.storage import vault` with an
-explicit filesystem. `canfar.storage.sources()` is no longer public.
+Only a development branch before v1.5.0 had these names. The storage module came after v1.4.1.
 
-```python
-from canfar.storage import filesystem, identifiers
+| Development branch before v1.5.0 | Now |
+| --- | --- |
+| `from canfar.storage import vault` | `vault = canfar.storage.filesystem("vault")` |
+| `canfar.storage.sources()` | Not public any more. `identifiers()` lists the Storage Identifiers. |
 
-print(identifiers())
-vault = filesystem("vault")
-try:
-    vault.get_file("/project/input.fits", "/scratch/input.fits")
-finally:
-    vault.close()
-```
+`vault` and `arc` are Storage Identifiers of your configuration, not fsspec protocols such as `vault://`.
+[Pass the path inside the storage](data.md#open) to the methods of the filesystem. On the command line, write
+`vault:/project/input.fits`.
 
-Pass the service path to filesystem methods. `vault` and `arc` are configured
-names, not `vault://` or `arc://` fsspec protocols. For CLI paths, use
-`vault:/project/input.fits`. See [Data access](data.md).
+### Select a Server after Python login
 
-### Select a server after Python login
+`canfar.login()` and `canfar.alogin()` save the login and the Servers, and do not change the active selection.
+Before you create a `Session()`, call `canfar.authentication.use(IDP)`, look at `canfar.server.list_servers()`,
+and call `canfar.server.use(SERVER_NAME)`, as [Log in from Python](../cli/authentication-contexts.md#python)
+shows.
 
-Python `canfar.login()` and `canfar.alogin()` save credentials and discover
-servers without changing your active selection. Follow them with
-`canfar.authentication.use(IDP)`, inspect `canfar.server.list_servers()`, then
-call `canfar.server.use(SERVER_NAME)` before constructing `Session()`.
-The [setup guide](get-started.md#authenticate) shows the complete sequence.
-
-Default `arc` and `vault` storage uses CADC credentials independently of your
-compute selection. Log in to CADC for those services even if your Session
-uses an SRCNet server.
+A new installation already holds a record for `cadc`. The first `canfar.login("cadc")` therefore needs
+`force=True`, and a certificate that `canfar login cadc` created.
 
 ### Read Server limits from `resources`
 
-Each saved Server records the limits its context endpoint advertises in one
-`resources` block, which replaces the flat `cores`, `ram`, and `gpus` fields.
-Those fields held only the flexible burst limits and the largest GPU count, and
-showed `2`, `16`, and `0` when the Server had never reported them.
-
-| v1.4.1 field | Current field |
+| v1.4.1 field of a Server | Now |
 | --- | --- |
 | `cores` | `resources.flexible.cores.max` |
 | `ram` | `resources.flexible.ram.max` |
 | `gpus` | `resources.gpus.max` |
+| `status` | Removed, and gone from `canfar server ls -o json` too |
 
-A limit the Server does not advertise is `null` in `canfar server ls -o json`
-and `None` in Python, so check for it before comparing. The Server `status`
-field, which discovery never filled in, is also gone from the configuration and
-from `canfar server ls -o json`. The first time this client loads a version 1
-file it prints `Migrating canfar client config v1 → v3` and rewrites that
-file as version 3. Your saved values stay. Omitted defaults are filled, so the
-shipped CADC server gains `arc` and `vault` when the old file had no storage.
-The old `cores`, `ram`, `gpus`, and `status` values are dropped and are not
-copied into `resources`. Run `canfar login IDP` or `canfar server use NAME` to
-read the limits again. A missing configuration file is not created.
+The old fields showed `2`, `16`, and `0` when the Server had never reported its limits.
+[`resources` holds everything that the Server advertises](../platform/sessions/limits.md#server-limits). A limit
+that it does not advertise is `null` in `canfar server ls -o json` and `None` in Python, so check for that before
+you compare.
+
+The upgrade of the file drops the old values and does not copy them into `resources`. Run `canfar login IDP` or
+`canfar server use SERVER_NAME` to read the limits again.
 
 ### Request at most 256 replicas
 
-`canfar create --replicas` and `CreateRequest(replicas=...)` accept 1 to 256,
-down from 512 in v1.4.1. Send larger runs as several requests, each with its
-own name; see [Batch processing](../platform/sessions/batch.md).
+`canfar create --replicas` and `CreateRequest(replicas=...)` take 1 to 256, down from 512. Send a larger run as
+[several requests](../platform/sessions/batch.md#replicas), each with its own name.
 
 ### Install cadcutils for CADC tools
 
-`canfar` no longer installs `cadcutils`; `canfar login cadc` obtains the proxy
-certificate itself. If your scripts run `cadc-get-cert` or import `cadcutils`,
-install it explicitly, or install `cadcdata` or `vos`, which depend on it:
+`canfar` no longer installs `cadcutils`, because `canfar login cadc` requests the certificate from the CADC
+credential service itself. If your scripts run `cadc-get-cert` or import `cadcutils`, install it, or install
+`cadcdata` or `vos`, which depend on it:
 
 ```bash
 pip install cadcutils
 ```
 
-### Replace removed helper APIs
+<span id="replace-removed-helper-apis"></span>
 
-| v1.4.1 helper | Current replacement |
+### Replace removed Python APIs
+
+| v1.4.1 | Now |
 | --- | --- |
+| `fetch(view="all")`, `View` | `fetch(kind=..., status=...)`. It lists only your own Sessions, and nothing replaces the list of all users. |
+| `await session.destroy_with(prefix, kind, status)` | `await session.destroy_with(prefix, kind=kind, status=status)` |
 | `ServerDiscoveryError.structured`, `ServerFetchError.structured` | `error.code` and `str(error)` |
 | `canfar.idp.is_valid_idp(key)` | `canfar.idp.get_idp(key)`, which raises `KeyError` for an unknown key |
 | `canfar.errors.structured_error_to_json(error)` | `error.model_dump_json()` |
 | `canfar.errors.structured_error_to_yaml(error)` | `yaml.safe_dump(error.model_dump(mode="json"))` |
 | `canfar.utils.logging.CanfarLogger().configure(...)` | `canfar.configure_logging(...)` |
-| `canfar.auth.x509.gather(days_valid=...)` | `gather()`; CADC certificates are valid for 30 days |
-| `fetch(view="all")`, `View` | `fetch(kind=..., status=...)` lists Sessions |
+| `canfar.set_log_level(level)`, `canfar.LOG_LEVEL` | `canfar.configure_logging(level)` |
+| `configure_logging(level, filelog=True)` | `configure_logging(level, log_file=Path("canfar.log"))` |
+| `Session(loglevel=...)` | `canfar.configure_logging(...)`. The client ignores `loglevel` without a message. |
+| `canfar.auth.x509.gather(days_valid=...)` | `gather()`. The client asks for a certificate of 30 days. |
 
+<span id="skaha-canfar"></span>
 <span id="notes-on-protocol-stability"></span>
 
 ## Migrate from the older skaha package
 
-The supported package is `canfar`, published from
-[opencadc/canfar](https://github.com/opencadc/canfar). Service endpoints and
-historical `X-Skaha-*` request headers remain server contracts.
+The package is now `canfar`, published from [opencadc/canfar](https://github.com/opencadc/canfar). The addresses
+of the service and the `X-Skaha-*` request headers keep the old name, because the Server defines them.
 
-| Old import | Current import |
+| `skaha` | `canfar` |
 | --- | --- |
 | `from skaha.session import Session` | `from canfar.sessions import Session` |
 | `from skaha.session import AsyncSession` | `from canfar.sessions import AsyncSession` |
 | `from skaha.client import SkahaClient` | `from canfar.client import HTTPClient` |
 
-`Session` and `AsyncSession` expose equivalent operations. `create()` returns
-`list[str]`, omitting replicas that fail with an HTTP or network error; a total
-failure returns `[]`. `fetch()` returns `list[dict[str, str]]`. Pass `kind` and
-`status` by keyword in `destroy_with(prefix, *, kind=..., status=...)`.
+<span id="code-examples"></span>
 
-```python
-from canfar.sessions import Session
-
-with Session() as session:
-    ids = session.create(
-        name="migrated-session",
-        image="images.canfar.net/skaha/terminal:latest",
-    )
-    print(ids)
-```
-
-Omitting `kind` requests a headless Session. Headless Sessions accept `cmd`,
-`args`, and `env`; interactive kinds do not accept those command fields.
+[Common Tasks](examples.md) has complete examples. [Session](session.md) says what each method takes and returns.
 
 <span id="environment-variables"></span>
 
 ### Rename runtime environment variables
 
-Replace the old `SKAHA_` prefix in shell profiles, notebooks, and job scripts.
-These current variables configure `HTTPClient` and its Session clients:
+Replace the prefix `SKAHA_` with `CANFAR_` in shell profiles, notebooks, and job scripts. This applies to `SKAHA_TOKEN`,
+`SKAHA_CERTIFICATE`, `SKAHA_URL`, `SKAHA_TIMEOUT`, and `SKAHA_CONCURRENCY`.
 
-| Old variable | Current variable | Meaning |
-| --- | --- | --- |
-| `SKAHA_TOKEN` | `CANFAR_TOKEN` | Runtime bearer token |
-| `SKAHA_CERTIFICATE` | `CANFAR_CERTIFICATE` | Path to an X.509 certificate |
-| `SKAHA_URL` | `CANFAR_URL` | Service URL; required with a runtime token or certificate |
-| `SKAHA_TIMEOUT` | `CANFAR_TIMEOUT` | HTTP timeout in seconds, from 1 to 300; not a total workflow deadline |
-| `SKAHA_CONCURRENCY` | `CANFAR_CONCURRENCY` | Maximum asynchronous connections, from 1 to 128 |
+A token or a certificate needs `CANFAR_URL`, which includes the API version of the Server.
+[Which value wins](configuration.md#order) has the order of the settings.
 
-Explicit constructor arguments override these environment values. Runtime
-authentication takes precedence over saved credentials for that client;
-when both are supplied, a token takes precedence over a certificate.
-`CANFAR_LOGLEVEL` separately controls the default CLI logging level. See
-[HTTPClient](client.md) and [Logging](../cli/logging.md) for details.
+`CANFAR_LOGLEVEL` sets the default logging level of the command line.
+[Environment variables](configuration.md#variables) lists every variable with its range and its default.
 
+<span id="recover-a-legacy-configuration"></span>
 <span id="configuration"></span>
 
-## Recover a legacy configuration
+## Recover a configuration file that the client refuses
 
-The default configuration path changed from `~/.skaha/config.yaml` to
-`~/.canfar/config.yaml`. The current file stores credentials under
-`authentication`, servers under `servers`, and selected references under
-`active`. Unsupported formats are rejected; the client does not automatically
-back up or rewrite them. Running login again cannot bypass an unreadable file.
+The configuration file moved from `~/.skaha/config.yaml` to
+[`~/.canfar/config.yaml`](configuration.md#file), and the client does not read the old one.
 
-If a command fails with `CANFAR config error`, the error lists each invalid
-`key = value` and suggests removing the file. To keep a copy instead:
+The client upgrades a file of schema version 1 or 2 in place, without a backup. It refuses a file in any other
+old or unknown format, and does not change it. A new login does not help, because `canfar login` reads the file
+first.
 
-1. Note the exact configuration file path in the error. Preserve that file;
-   it may contain registry settings or server details you need later.
-2. Move **only that file** to an unused backup name. For the default path, the
-   following example asks before overwriting an existing backup:
+If a command fails with `CANFAR config error`, the message lists each invalid `key = value`, and suggests that you
+remove the file. It can print registry secrets and the client secret of an SRCNet login, so read it before you share
+it. If only one setting is invalid, correct that setting. To start again and keep a copy:
+
+1. Read the path of the file in the message. Use it in the next step if it differs from the default.
+2. Move only that file to a new name. `-i` asks before it overwrites an older copy:
 
     ```bash
     mv -i ~/.canfar/config.yaml ~/.canfar/config.bak
     ```
 
-    If that backup already exists, choose another name. Do not delete the
-    entire `.canfar`, `.skaha`, or `.ssl` directory. Keep credential backups
-    private and do not attach them to bug reports.
-3. After confirming the original file has moved, create a fresh configuration:
+    Do not delete the directories `.canfar`, `.skaha`, or `.ssl`. The copy can hold credentials, so keep it private
+    and do not attach it to a bug report.
+
+3. Log in, and check the result:
 
     ```bash
     canfar login cadc
@@ -249,10 +260,8 @@ If a command fails with `CANFAR config error`, the error lists each invalid
     canfar server ls
     ```
 
-4. Select the intended server with `canfar server use SERVER_NAME`. Reapply
-   needed registry or display settings through `canfar config set` or the
-   Python editor. Keep the old file until you have verified the new setup.
+4. Select your Server with `canfar server use SERVER_NAME`. Set display settings again with `canfar config set`,
+   and save registry credentials again with `canfar registry login HOST`.
 
-Use the path in the error instead of the default example if they differ. If
-only a particular setting is invalid, correct that setting before considering
-a reset. Contact [support](../platform/support/index.md) if the error persists.
+Keep the copy until the new setup works. If the error stays,
+[write to support](../platform/support/index.md#contact).

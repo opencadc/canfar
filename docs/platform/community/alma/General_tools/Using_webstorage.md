@@ -1,13 +1,11 @@
-<span id="upload-files"></span>
-<span id="download-files"></span>
-<span id="download-url-list-option"></span>
-<span id="download-html-list-option"></span>
-<span id="download-zip-option"></span>
+<div id="upload-files"></div>
+<div id="download-files"></div>
+<div id="download-url-list-option"></div>
+<div id="download-html-list-option"></div>
+<div id="download-zip-option"></div>
 
 # Using web storage
 
-The instructions for this task are now maintained in the guide below.
+[Copy files in your browser](../../../storage/transfers.md#browser) covers uploads and downloads with Storage Management. For a list of download addresses, see [Download a list of URLs](../../../storage/transfers.md#url-list).
 
-[Transfer files in your browser](../../../storage/transfers.md#transfer-files-in-your-browser).
-
-[Return to the ALMA workflow](../index.md).
+Back to [the ALMA workflow](../index.md).

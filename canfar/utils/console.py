@@ -1,4 +1,4 @@
-"""Shared console utilities for CLI output."""
+"""Consoles that print the output of the CLI."""
 
 from __future__ import annotations
 
@@ -19,35 +19,24 @@ _CLI_ROOT_ACTIVE: ContextVar[bool] = ContextVar("canfar_cli_root_active", defaul
 
 @lru_cache(maxsize=2)
 def get_console(*, stderr: bool = False) -> Console:
-    """Get a Rich console configured from the user configuration.
-
-    Args:
-        stderr: Write diagnostics to stderr instead of command data to stdout.
-
-    Returns:
-        Rich console instance sized from user configuration.
-    """
+    """Return a Rich console with the width from the configuration."""
     try:
-        width = Configuration().console.width  # ty: ignore[missing-argument]
-    except (ConfigResetRequiredError, ValueError):
-        # The error for an unreadable config file prints through this console.
+        width = Configuration().console.width
+    except (ConfigResetRequiredError, OSError, ValueError):
         width = None
     return Console(width=width, stderr=stderr)
 
 
 def activate_cli_root(ctx: Context) -> None:
-    """Mark callbacks dispatched by the root CLI until their context closes."""
+    """Remember that the ``canfar`` command is running, until ``ctx`` closes."""
     token = _CLI_ROOT_ACTIVE.set(True)
     ctx.call_on_close(lambda: _CLI_ROOT_ACTIVE.reset(token))
 
 
 def emit_cli_active_server_banner() -> None:
-    """Print the active Server Selection when a command runs through the root CLI.
-
-    Configuration validation guarantees that an active Server Name is saved.
-    """
+    """Print the name of the active Server if the ``canfar`` command is running."""
     if not _CLI_ROOT_ACTIVE.get():
         return
-    cfg = Configuration()  # ty: ignore[missing-argument]
+    cfg = Configuration()
     if cfg.console.banner:
         get_console().print(f"@{cfg.active.server or 'unknown'}", style="dim underline")

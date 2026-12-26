@@ -1,43 +1,41 @@
-"""Registry evidence acquisition and discovery-worker preparation."""
+"""Read the records of IVOA registries, and prepare the requests to the Servers."""
 
 from __future__ import annotations
 
 import asyncio
 import logging
-from contextlib import asynccontextmanager
-from functools import partial
-from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any, TypeVar
 
-from pydantic import AnyHttpUrl, BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict
 
-from canfar.auth.x509 import CertificateError
+from canfar.client import HTTPClient, runtime_credential
+from canfar.exceptions.auth import AuthenticationError
 from canfar.exceptions.context import AuthContextError, AuthExpiredError
 from canfar.idp import get_idp, registry_sources
-from canfar.models.config import Configuration
-from canfar.models.registry import (
-    Server as RegistryResource,  # noqa: TC001 - Pydantic resolves field annotations at runtime
-)
+from canfar.models.auth import RuntimeCredential
+from canfar.models.registry import Server as RegistryResource
 from canfar.utils import discover
 
 if TYPE_CHECKING:
-    from collections.abc import AsyncGenerator, Awaitable, Callable
+    from canfar.models.config import Configuration
 
 log = logging.getLogger(__name__)
 
+C = TypeVar("C", bound=HTTPClient)
+
 
 class RegistryEvidenceError(RuntimeError):
-    """Raised when strict registry evidence is missing or ambiguous."""
+    """The registry has no record for a Server, or several that fit."""
 
 
 class RegistryEvidence(BaseModel):
-    """Registry resources plus acquisition outcome for one IDP inspection.
+    """The records that the registries of one Identity Provider returned.
 
     Attributes:
-        leaf: Preferred primary VOSpace registry URI leaf.
-        resources: Registry resources extracted from every successful registry.
-        errors: Human-readable failures keyed by registry name.
-        available: Whether at least one registry responded successfully.
+        leaf: Last part of the IVOA URI of its VOSpace Services, such as ``arc``.
+        resources: Records of all registries that answered.
+        errors: One line of text for each registry that failed.
+        available: Whether at least one registry answered.
     """
 
     model_config = ConfigDict(frozen=True)
@@ -48,63 +46,32 @@ class RegistryEvidence(BaseModel):
     available: bool
 
 
-class Workers(BaseModel):
-    """Isolated worker configs with one pre-materialized runtime credential.
-
-    Attributes:
-        configs: One isolated Configuration per concurrent worker.
-        token: Materialized bearer token, when the credential provides one.
-        certificate: Materialized X.509 certificate path, when applicable.
-    """
-
-    model_config = ConfigDict(frozen=True)
-
-    configs: tuple[Configuration, ...]
-    token: str | None = None
-    certificate: Path | None = None
-
-
 async def evidence(
     idp: str,
     *,
     dev: bool,
     timeout: int,
 ) -> RegistryEvidence:
-    """Acquire and extract registry records through one shared pipeline.
-
-    Args:
-        idp: Canonical Identity Provider key.
-        dev: Include development registries and endpoints during discovery.
-        timeout: HTTP timeout in seconds for registry requests.
-
-    Returns:
-        RegistryEvidence: Extracted resources plus the acquisition outcome.
-    """
+    """Read the registries of an Identity Provider, and return their records."""
     idp_info = get_idp(idp)
     sources = registry_sources(idp, include_dev=dev)
-    development_sources = set(idp_info.dev_registries)
     async with discover.client(timeout) as http:
         registries = await asyncio.gather(
             *(
                 discover.fetch(
-                    http,
-                    url,
-                    name,
-                    development=url in development_sources,
+                    http, url, name, development=url in idp_info.dev_registries
                 )
                 for url, name in sources.items()
             )
         )
     successful = [registry for registry in registries if registry.success]
-    resources = [
-        resource
-        for registry in successful
-        for resource in discover.extract(registry, leaf=idp_info.leaf, dev=dev)
-    ]
-
     return RegistryEvidence(
         leaf=idp_info.leaf,
-        resources=tuple(resources),
+        resources=tuple(
+            resource
+            for registry in successful
+            for resource in discover.extract(registry, leaf=idp_info.leaf, dev=dev)
+        ),
         errors=tuple(
             f"{registry.name}: {registry.error}"
             for registry in registries
@@ -114,42 +81,19 @@ async def evidence(
     )
 
 
-@asynccontextmanager
-async def reachability(
-    timeout: int,
-) -> AsyncGenerator[Callable[[RegistryResource], Awaitable[RegistryResource]], None]:
-    """Open one HTTP client that checks Science Platform reachability.
-
-    Args:
-        timeout: HTTP timeout in seconds for each check.
-
-    Yields:
-        A check that sends ``HEAD`` to a record's URL and records the HTTP
-        ``status``, or the ``failure`` (``timeout`` or ``unreachable``) when no
-        response arrives.
-    """
-    async with discover.client(timeout) as http:
-        yield partial(discover.check, http)
-
-
 def select_storage(
     endpoint: RegistryResource,
     resources: list[RegistryResource],
     *,
     strict: bool,
 ) -> RegistryResource | None:
-    """Pair an endpoint with one unambiguous same-environment VOSpace record.
+    """Return the VOSpace record that belongs to a Server, if only one fits.
 
-    Args:
-        endpoint: Science Platform registry record to pair.
-        resources: Candidate VOSpace registry records.
-        strict: Raise instead of logging when the pairing is ambiguous.
-
-    Returns:
-        RegistryResource | None: The single paired record, or None.
+    Both records must have the same namespace, and both or neither must be for
+    development. Records from the same registry come first.
 
     Raises:
-        RegistryEvidenceError: If ``strict`` and the pairing is ambiguous.
+        RegistryEvidenceError: ``strict`` is ``True``, and several records fit.
     """
     namespace = endpoint.uri.rpartition("/")[0]
     candidates = [
@@ -185,22 +129,14 @@ async def discover_storage(
     dev: bool,
     timeout: int,
 ) -> RegistryResource | None:
-    """Return fresh registry evidence for a Server's primary VOSpace Service.
+    """Look up the VOSpace record of a Server in the registries.
 
-    Args:
-        uri: IVOA URI of the Science Platform Server.
-        url: URL of the Science Platform Server, used to disambiguate.
-        name: Server Name, used only for diagnostics.
-        idp: Canonical Identity Provider key.
-        dev: Include development registries and endpoints during discovery.
-        timeout: HTTP timeout in seconds for registry requests.
-
-    Returns:
-        RegistryResource | None: The paired VOSpace record, or None.
+    ``url`` chooses between records with the same ``uri``. Only error messages use
+    ``name``.
 
     Raises:
-        RegistryEvidenceError: If the URI is missing, the registry is
-            unavailable, or the Server record is missing or ambiguous.
+        RegistryEvidenceError: ``uri`` is ``None``, no registry answered, the Server has
+            no record, or several records fit.
     """
     if uri is None:
         message = "Server URI is required to inspect its VOSpace Service."
@@ -219,22 +155,14 @@ async def discover_storage(
         for resource in found.resources
         if resource.uri == uri and resource.uri.endswith("/skaha")
     ]
-    matching_urls = [
-        endpoint for endpoint in endpoints if url is not None and endpoint.url == url
-    ]
+    matching_urls = [endpoint for endpoint in endpoints if endpoint.url == url]
     if len(matching_urls) == 1:
-        endpoint = matching_urls[0]
-    elif len(endpoints) == 1:
-        endpoint = endpoints[0]
-    elif not endpoints:
+        endpoints = matching_urls
+    if len(endpoints) != 1:
+        records = "Multiple" if endpoints else "No"
+        noun = "records" if endpoints else "record"
         message = (
-            f"No Science Platform registry record found for Server '{name}' "
-            f"with URI '{uri}'."
-        )
-        raise RegistryEvidenceError(message)
-    else:
-        message = (
-            f"Multiple Science Platform registry records found for Server "
+            f"{records} Science Platform registry {noun} found for Server "
             f"'{name}' with URI '{uri}'."
         )
         raise RegistryEvidenceError(message)
@@ -244,57 +172,51 @@ async def discover_storage(
         for resource in found.resources
         if resource.uri.endswith(f"/{found.leaf}")
     ]
-    return select_storage(endpoint, storage_resources, strict=True)
+    return select_storage(endpoints[0], storage_resources, strict=True)
 
 
-async def workers(
-    config: Configuration | None,
-    idp: str,
-    *,
-    endpoint: RegistryResource,
-    count: int,
-) -> Workers | None:
-    """Materialize credentials once, then isolate worker configuration state.
+def connect(kind: type[C], *, url: Any, **access: Any) -> C:
+    """Create a client for an address that a registry or a Server names.
 
-    Args:
-        config: Configuration to derive workers from. Defaults to loading config.
-        idp: Canonical Identity Provider key.
-        endpoint: Science Platform registry record used to build the client.
-        count: Number of isolated worker configurations to produce.
-
-    Returns:
-        Workers | None: Workers, or None when credentials are absent
-        or unusable.
+    ``CANFAR_TOKEN`` and ``CANFAR_CERTIFICATE`` belong to the Server at ``CANFAR_URL``.
+    A client for any other address ignores them.
     """
-    from canfar.client import HTTPClient  # noqa: PLC0415
+    access = {"token": None, "certificate": None, **access}
+    client = kind(url=url, **access)
+    if client.uses_runtime_credentials or _origin(client) != _origin(kind(**access)):
+        return client
+    return kind.build(url=url, **access)
 
-    base_config = config or Configuration()  # ty: ignore[missing-argument]
-    client = HTTPClient.build(
-        config=base_config,
-        authentication_idp=idp,
-        url=AnyHttpUrl(endpoint.url),
+
+def _origin(client: HTTPClient) -> tuple[str, str | None, int | None] | None:
+    """Return the scheme, the host and the port of ``url``."""
+    url = client.url
+    return None if url is None else (url.scheme, url.host, url.port)
+
+
+async def worker_credential(
+    config: Configuration, idp: str
+) -> RuntimeCredential | None:
+    """Return the saved credential, for all Servers that are not at ``CANFAR_URL``.
+
+    It is empty when there is no saved credential. The result is ``None`` when the
+    credential does not work.
+    """
+    client = HTTPClient(
+        config=config, authentication_idp=idp, token=None, certificate=None
     )
-    token: str | None = None
-    certificate: Path | None = None
-    if client.uses_runtime_credentials or client.authentication_record is not None:
-        try:
-            credential = await client._materialize_credentials()  # noqa: SLF001
-        except (
-            KeyError,
-            OSError,
-            AuthContextError,
-            AuthExpiredError,
-            CertificateError,
-            TypeError,
-            ValueError,
-        ) as exc:
-            log.debug("Skipping capability enrichment for IDP %s: %s", idp, exc)
-            return None
-        token = credential.token
-        certificate = (
-            Path(credential.certificate) if credential.certificate is not None else None
-        )
-
-    values = base_config.model_dump(mode="python")
-    configs = tuple(Configuration.model_validate(values) for _ in range(count))
-    return Workers(configs=configs, token=token, certificate=certificate)
+    if client.authentication_record is None:
+        return RuntimeCredential()
+    try:
+        return await runtime_credential(client)
+    except (
+        AuthContextError,
+        AuthenticationError,
+        AuthExpiredError,
+        KeyError,
+        OSError,
+        TypeError,
+        ValueError,
+    ) as exc:
+        log.warning("Cannot log in to the Servers of %s: %s", idp, exc)
+        return None

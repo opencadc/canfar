@@ -1,279 +1,104 @@
-"""Every private-launch credential combination, on the real Session.create path."""
+"""Tests for the Container Registry credential of a private launch."""
 
 from __future__ import annotations
 
-import base64
-import os
-from typing import TYPE_CHECKING
-from unittest.mock import patch
+from base64 import b64encode
+from itertools import product
 
-import httpx2
-from pydantic import SecretStr
+import pytest
+import yaml
 
 from canfar.exceptions.session import RegistryCredentialsRequired
-from canfar.models.config import Configuration
-from canfar.models.registry import RegistryCredential
-from canfar.sessions import Session
+from canfar.models.session import CreateRequest
 
-if TYPE_CHECKING:
-    from pathlib import Path
-
-    import pytest
-
-_HEADER = "X-Skaha-Registry-Auth"
-_HOSTS = ("images.canfar.net", "harbor.example")
-_SAVED = {
-    "images.canfar.net": ("ada", "saved-ada"),
-    "harbor.example": ("bob", "saved-bob"),
+HEADER = "X-Skaha-Registry-Auth"
+SAVED = {
+    "images.canfar.net": {"username": "ada", "secret": "saved-ada"},
+    "harbor.example": {"username": "bob", "secret": "saved-bob"},
 }
-_ENV_USER = "robot"
-_ENV_SECRET = "env-s3cret"
-_ENV_KEYS = (
-    "canfar_registry__username",
-    "canfar_registry__secret",
-    "canfar_registry__url",
+USER, SECRET = "CANFAR_REGISTRY__USERNAME", "CANFAR_REGISTRY__SECRET"
+ENVIRONMENTS = (
+    {},
+    {USER: "robot"},
+    {SECRET: "env-s3cret"},
+    {USER: "robot", SECRET: "env-s3cret"},
+    {USER.lower(): "robot", SECRET.lower(): "env-s3cret"},
 )
-_ENV_CASES = (
-    ("absent", False, False, "CANFAR_REGISTRY__USERNAME", "CANFAR_REGISTRY__SECRET"),
-    ("user", True, False, "CANFAR_REGISTRY__USERNAME", "CANFAR_REGISTRY__SECRET"),
-    ("secret", False, True, "CANFAR_REGISTRY__USERNAME", "CANFAR_REGISTRY__SECRET"),
-    ("both", True, True, "CANFAR_REGISTRY__USERNAME", "CANFAR_REGISTRY__SECRET"),
-    ("both-lower", True, True, "canfar_registry__username", "canfar_registry__secret"),
-)
-_URLS = (None, "https://images.canfar.net/v2")
-_CASES = 2 * len(_HOSTS) * (1 << len(_HOSTS)) * len(_ENV_CASES) * len(_URLS)
 
 
-def _auth(username: str, secret: str) -> str:
-    """Return the ``X-Skaha-Registry-Auth`` value for a username and secret."""
-    return base64.b64encode(f"{username}:{secret}".encode()).decode()
+def _header(username: str, secret: str) -> str:
+    return b64encode(f"{username}:{secret}".encode()).decode()
 
 
-def _logged_host(text: str) -> str:
-    """Return the host named by the environment-fallback debug line."""
-    _before, marker, rest = text.partition("No saved registry credential for ")
-    if not marker:
-        return ""
-    host, _separator, _after = rest.partition(";")
-    return host
-
-
-def _saved(mask: int) -> dict[str, RegistryCredential]:
-    """Return the saved credentials selected by ``mask``."""
-    chosen: dict[str, RegistryCredential] = {}
-    for bit, host in enumerate(_HOSTS):
-        if mask & (1 << bit):
-            username, secret = _SAVED[host]
-            chosen[host] = RegistryCredential(
-                username=username, secret=SecretStr(secret)
-            )
-    return chosen
-
-
-def _clear_registry_env(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Remove registry environment variables in either case."""
-    for key in list(os.environ):
-        if key.casefold() in _ENV_KEYS:
-            monkeypatch.delenv(key, raising=False)
-
-
-def _respond(seen: list[httpx2.Request]):
-    """Record each request and accept the launch."""
-
-    def respond(request: httpx2.Request) -> httpx2.Response:
-        seen.append(request)
-        name = request.url.params.get("name", "session")
-        return httpx2.Response(200, text=f"{name}-id\n", request=request)
-
-    return respond
-
-
-def _check(label: str, ok: bool, detail: str) -> None:
-    """Fail ``label`` with ``detail`` when ``ok`` is false."""
-    if not ok:
-        msg = f"{label}: {detail}"
-        raise AssertionError(msg)
-
-
-def _expect(
-    *,
-    label: str,
-    private: bool,
-    host: str,
-    saved: dict[str, RegistryCredential],
-    both: bool,
-    created: object,
-    posts: list[httpx2.Request],
-    seen: list[httpx2.Request],
-    logged: str,
-    config: Configuration,
-    path: Path,
-) -> None:
-    """Check one launch against the credential state machine."""
-    if not private:
-        _check(label, created == ["proto-id"], f"created {created}")
-        _check(label, len(posts) == 1, f"posts {len(posts)}")
-        _check(
-            label,
-            posts[0].headers.get(_HEADER) is None,
-            "public launch sent a registry header",
-        )
-        _check(label, logged == "", "public launch logged a fallback")
-    elif host in saved:
-        username, secret = _SAVED[host]
-        _check(label, created == ["proto-id"], f"created {created}")
-        _check(
-            label,
-            posts[0].headers.get(_HEADER) == _auth(username, secret),
-            "saved credential did not win",
-        )
-        _check(label, logged == "", "saved credential logged a fallback")
-    elif both:
-        _check(label, created == ["proto-id"], f"created {created}")
-        _check(
-            label,
-            posts[0].headers.get(_HEADER) == _auth(_ENV_USER, _ENV_SECRET),
-            "environment credential was not sent",
-        )
-        _check(label, logged == host, f"fallback log host {logged!r}")
-    else:
-        _check(
-            label,
-            isinstance(created, RegistryCredentialsRequired),
-            f"created {created}",
-        )
-        assert isinstance(created, RegistryCredentialsRequired)
-        _check(label, created.host == host, f"host {created.host}")
-        _check(label, seen == [], "a request was sent")
-        message = str(created)
-        named = (
-            "canfar registry login" in message
-            and "CANFAR_REGISTRY__USERNAME" in message
-            and "CANFAR_REGISTRY__SECRET" in message
-        )
-        _check(label, named, message)
-        _check(label, logged == "", "a missing credential logged a fallback")
-    _check(
-        label,
-        set(config.registries) == set(saved),
-        f"registries became {set(config.registries)}",
+async def test_every_private_launch_decision(
+    call, serve, config_path, monkeypatch, caplog
+):
+    """The saved credential comes before the environment. A public launch sends none."""
+    requests = serve(lambda _: "proto-id\n")
+    caplog.set_level("DEBUG", logger="canfar.models.config")
+    hosts = list(SAVED)
+    cases = product(
+        (False, True), hosts, ([], hosts[:1], hosts[1:], hosts), ENVIRONMENTS, (0, 1)
     )
-    for credential in config.registries.values():
-        _check(
-            label,
-            credential.secret.get_secret_value() != _ENV_SECRET,
-            "environment secret was saved",
-        )
-    if path.exists():
-        written = path.read_text(encoding="utf-8")
-        _check(label, _ENV_SECRET not in written, "environment secret was written")
+    for case in cases:
+        private, host, saved, environment, url = case
+        config = {"version": 3, "registries": {name: SAVED[name] for name in saved}}
+        content = yaml.dump(config)
+        config_path.write_text(content)
+        requests.clear()
+        caplog.clear()
 
+        with monkeypatch.context() as patched:
+            for name, value in environment.items():
+                patched.setenv(name, value)
+            if url:
+                patched.setenv("CANFAR_REGISTRY__URL", "https://images.canfar.net/v2")
+            try:
+                image = f"{host}/proj/img:1"
+                created = await call("create", "proto", image, private=private)
+            except RegistryCredentialsRequired as error:
+                created = str(error)
 
-def _launch(
-    *,
-    private: bool,
-    host: str,
-    saved: dict[str, RegistryCredential],
-) -> tuple[object, Configuration]:
-    """Run one ``Session.create`` and return its result and configuration."""
-    config = Configuration(registries=dict(saved))
-    session = Session(
-        token=SecretStr("token"),
-        url="https://example.test/skaha/v1/",
-        config=config,
-    )
-    with session:
-        try:
-            return (
-                session.create(
-                    "proto",
-                    f"{host}/proj/img:1",
-                    kind="headless",
-                    private=private,
-                    errors="ignore",
+        headers = [request.headers.get(HEADER) for request in requests]
+        fallback = False
+        if not private:
+            expected = ["proto-id"], [None]
+        elif host in saved:
+            expected = ["proto-id"], [_header(**SAVED[host])]
+        elif len(environment) == 2:
+            expected, fallback = (["proto-id"], [_header("robot", "env-s3cret")]), True
+        else:
+            expected = (
+                (
+                    f"No container registry credential for {host}. "
+                    f"Run `canfar registry login {host}`, or set {USER} and {SECRET}."
                 ),
-                config,
+                [],
             )
-        except RegistryCredentialsRequired as err:
-            return err, config
+        assert (case, created, headers) == (case, *expected)
+        notice = f"No saved registry credential for {host}; using {USER} and {SECRET}"
+        assert (case, caplog.messages) == (case, [notice] if fallback else [])
+        assert config_path.read_text() == content
 
 
-def _apply_env(
-    monkeypatch: pytest.MonkeyPatch,
-    *,
-    user_set: bool,
-    secret_set: bool,
-    user_key: str,
-    secret_key: str,
-    url: str | None,
-) -> None:
-    """Install one environment combination."""
-    _clear_registry_env(monkeypatch)
-    if user_set:
-        monkeypatch.setenv(user_key, _ENV_USER)
-    if secret_set:
-        monkeypatch.setenv(secret_key, _ENV_SECRET)
-    if url is not None:
-        monkeypatch.setenv("CANFAR_REGISTRY__URL", url)
+async def test_only_private_posts_carry_the_credential(call, serve, config_path):
+    config_path.write_text(yaml.dump({"version": 3, "registries": SAVED}))
+    requests = serve(lambda request: "id" if request.method == "POST" else [])
+    names = {"name": "proto", "image": "images.canfar.net/lisa/lab"}
 
+    await call("create", CreateRequest(**names, kind="headless", private=True))
+    await call("create", **names, private=True, replicas=2)
+    await call("create", **names, replicas=2)
+    await call("fetch")
 
-def test_every_private_launch_decision(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
-) -> None:
-    """Saved wins, environment fills a gap, and neither sends no request."""
-    path = tmp_path / "config.yaml"
-    monkeypatch.setattr("canfar.models.config.CONFIG_PATH", path)
-    seen: list[httpx2.Request] = []
-    real_client = httpx2.Client
-    checked = 0
-    with (
-        patch(
-            "canfar.client.Client",
-            side_effect=lambda **kwargs: real_client(
-                transport=httpx2.MockTransport(_respond(seen)), **kwargs
-            ),
-        ),
-        caplog.at_level("DEBUG", logger="canfar.models.config"),
-    ):
-        for private in (False, True):
-            for host in _HOSTS:
-                for mask in range(1 << len(_HOSTS)):
-                    saved = _saved(mask)
-                    for case in _ENV_CASES:
-                        env_label, user_set, secret_set, user_key, secret_key = case
-                        for url in _URLS:
-                            checked += 1
-                            _apply_env(
-                                monkeypatch,
-                                user_set=user_set,
-                                secret_set=secret_set,
-                                user_key=user_key,
-                                secret_key=secret_key,
-                                url=url,
-                            )
-                            seen.clear()
-                            caplog.clear()
-                            created, config = _launch(
-                                private=private, host=host, saved=saved
-                            )
-                            posts = [
-                                request for request in seen if request.method == "POST"
-                            ]
-                            _expect(
-                                label=(
-                                    f"private={private} host={host} "
-                                    f"saved={sorted(saved)} env={env_label} "
-                                    f"url={url!r}"
-                                ),
-                                private=private,
-                                host=host,
-                                saved=saved,
-                                both=user_set and secret_set,
-                                created=created,
-                                posts=posts,
-                                seen=seen,
-                                logged=_logged_host(caplog.text),
-                                config=config,
-                                path=path,
-                            )
-    assert checked == _CASES
+    header = _header(**SAVED["images.canfar.net"])
+    assert [request.headers.get(HEADER) for request in requests] == [
+        *[header] * 3,
+        *[None] * 3,
+    ]
+    assert not any("private" in request.url.params for request in requests)
+
+    request = CreateRequest(**names, kind="headless")
+    with pytest.raises(TypeError, match="set private on the CreateRequest"):
+        await call("create", request, private=True)
+    assert len(requests) == 6

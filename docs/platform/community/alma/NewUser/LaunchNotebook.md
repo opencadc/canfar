@@ -1,7 +1,5 @@
 # Launching a Notebook
 
-The instructions for this task are now maintained in the guide below.
+[Notebooks](../../../sessions/notebook.md) says how to launch a Notebook Session and keep your work.
 
-[Start a Notebook Session](../../../sessions/notebook.md).
-
-[Return to the ALMA workflow](../index.md).
+Back to [the ALMA workflow](../index.md).

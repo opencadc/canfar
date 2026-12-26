@@ -38,21 +38,27 @@ canfar data mkdir -p arc:/projects/PROJECT/results
 canfar data info arc:/projects/PROJECT/input.fits
 ```
 
-`canfar data --help` lists the installed commands (`ls`, `ll`, `du`, `find`,
+`canfar data --help` lists the installed commands (`ls`, `du`, `find`,
 `tree`, `head`, `tail`, `cat`, `cp`, `mv`, `mkdir`, `rmdir`, `unlink`, `rm`,
 and more). The data application owns its stdout, so read its text output.
-`cp -R` copies a directory. `mv` works within one identifier, and `rm` takes
-files one at a time: to move between identifiers or clear a tree, copy, verify
-the destination with `info` or `ls`, then remove what the user authorized.
+`cp -R` copies a directory. `mv` works within one identifier. `rm` takes
+several files, and no directory that has files in it. To move between
+identifiers or clear a tree, copy, verify the destination with `info` or `ls`,
+then remove what the user authorized.
 
 Transfer is done when the destination is **verified**: it lists with the
 expected size.
+
+Before you remove a source directory, check in a Session that
+`find /arc/projects/PROJECT/run-42 ! -readable` prints nothing. `ls`, `du`, and
+`cp -R` show a remote directory that the user may not read as empty, without an
+error, so its files are missing from the copy.
 
 For a rerunnable directory copy, create the destination parent first and pass
 that existing directory to `cp -R`, as above. The source directory name is
 appended to it. Rerun the same command to resume: recursive copy skips only
 files whose contents match and replaces files whose contents differ. See
-[Data commands](https://www.opencadc.org/canfar/edge/cli/data/).
+[Data Commands](https://www.opencadc.org/canfar/edge/cli/data/).
 
 Use `canfar -v data cp` to report completed transfers and verified recursive
 copy skips on stderr. Add `--log-file PATH` before `data` to save the same
@@ -81,10 +87,10 @@ repeated reads, stage one copy with `get_file()` (to `/scratch` in a Session)
 and work on that.
 
 Staging, caching, and scientific-library recipes are in
-[Data access](https://www.opencadc.org/canfar/edge/client/data/) and
-[Filesystem and Python tools](https://www.opencadc.org/canfar/edge/platform/storage/filesystem/);
-command details in [Data commands](https://www.opencadc.org/canfar/edge/cli/data/);
+[Remote Files in Python](https://www.opencadc.org/canfar/edge/client/data/) and
+[Pandas, Dask & Zarr](https://www.opencadc.org/canfar/edge/platform/storage/filesystem/);
+command details in [Data Commands](https://www.opencadc.org/canfar/edge/cli/data/);
 browser uploads and downloads in
-[Data transfers](https://www.opencadc.org/canfar/edge/platform/storage/transfers/);
+[Copy Files](https://www.opencadc.org/canfar/edge/platform/storage/transfers/);
 sharing and legacy `vos` tools in
 [VOSpace](https://www.opencadc.org/canfar/edge/platform/storage/vospace/).

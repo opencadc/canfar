@@ -1,4 +1,4 @@
-"""Top-level login command for CANFAR CLI."""
+"""CLI command to log in."""
 
 from __future__ import annotations
 
@@ -11,6 +11,7 @@ from httpx2 import HTTPError
 from rich.console import Console
 from rich.live import Live
 
+from canfar.cli import output
 from canfar.cli.discovery import REFRESH_PER_SECOND, DiscoveryGrid
 from canfar.cli.login_auth import authenticate_for_cli
 from canfar.cli.machine import maximum
@@ -35,11 +36,10 @@ if TYPE_CHECKING:
     from canfar.models.http import Server
 
 _MAX_TIMEOUT = maximum(HTTPClient, "timeout")
-"""Largest HTTP timeout in seconds that ``HTTPClient`` accepts."""
 
 
 def _retry_command(idp: str, *, dev: bool, timeout: int) -> str | None:
-    """Return the login command with a doubled timeout, if it can still grow."""
+    """Return the login command with twice the timeout, or ``None`` at the maximum."""
     longer = min(timeout * 2, _MAX_TIMEOUT)
     if longer <= timeout:
         return None
@@ -48,10 +48,10 @@ def _retry_command(idp: str, *, dev: bool, timeout: int) -> str | None:
 
 @contextmanager
 def _live_output(console: Console) -> Generator[None, None, None]:
-    """Fit ``console`` to the terminal and send log records through it.
+    """Fit ``console`` to the terminal, and print log messages through it.
 
-    A live view redraws by moving the cursor up its own lines, so it must not
-    be wider than the terminal.
+    A live view moves the cursor up by its own lines to redraw them. It must therefore
+    not be wider than the terminal.
     """
     width, height = console.size
     if console.is_terminal:
@@ -71,9 +71,9 @@ def _discover_live(
     dev: bool,
     timeout: int,
 ) -> list[Server]:
-    """Discover Servers while a live grid on stderr shows each one's state.
+    """Discover Servers, and show the state of each one in a grid on stderr.
 
-    Server Names label the squares when logging is at INFO or more verbose.
+    The grid shows Server Names when the logging level is ``info`` or ``debug``.
     """
     grid = DiscoveryGrid(
         idp,
@@ -84,7 +84,6 @@ def _discover_live(
     console = get_console(stderr=True)
     with _live_output(console):
         try:
-            # The transient view redraws on terminals only; the result prints once.
             with Live(
                 grid,
                 console=console,
@@ -104,26 +103,43 @@ def _discover_live(
             console.print(grid)
 
 
-def _login_flow(
-    idp: str,
-    *,
-    force: bool = False,
-    dev: bool = False,
-    timeout: int = 10,
+def login_command(
+    idp: Annotated[
+        str | None,
+        typer.Argument(
+            help="Identity Provider, such as cadc. Leave it out to choose from a list."
+        ),
+    ] = None,
+    force: Annotated[
+        bool,
+        typer.Option(
+            "-f",
+            "--force",
+            help="Get a new CADC certificate even when the current one is valid.",
+        ),
+    ] = False,
+    dev: Annotated[
+        bool,
+        typer.Option("--dev", help="Also discover development Servers."),
+    ] = False,
+    timeout: Annotated[
+        int,
+        typer.Option(
+            "-t",
+            "--timeout",
+            help="HTTP timeout in seconds.",
+            min=1,
+            max=_MAX_TIMEOUT,
+        ),
+    ] = 10,
 ) -> None:
-    """Run the guided login flow for ``idp``.
-
-    Authenticates interactively, discovers servers and shows which ones
-    connected, selects a server, and atomically saves the active
-    Authentication and Server pair.
-
-    Args:
-        idp: Canonical Identity Provider key.
-        force: Obtain a new X.509 certificate even when the current one is valid.
-        dev: Include development registries and endpoints during server discovery.
-        timeout: HTTP timeout in seconds for login HTTP requests.
-    """
-    idp_info = get_idp(idp)
+    """Log in to an Identity Provider and select a Server."""
+    emit_cli_active_server_banner()
+    idp = idp or select_idp(list_idps())
+    try:
+        idp_info = get_idp(idp)
+    except KeyError as exc:
+        output.abort(exc)
     try:
         credential = authenticate_for_cli(idp_info, timeout=timeout, force=force)
     except (
@@ -133,68 +149,26 @@ def _login_flow(
         RuntimeError,
         HTTPError,
     ) as exc:
-        get_console(stderr=True).print(f"[bold red]{exc}[/bold red]")
-        raise typer.Exit(1) from exc
+        output.abort(exc)
 
-    config = Configuration()  # ty: ignore[missing-argument]
+    config = Configuration()
     config.editor.set(f"authentication.{credential.idp}", credential)
 
     try:
         servers = _discover_live(idp, config=config, dev=dev, timeout=timeout)
     except ServerDiscoveryError as exc:
-        console = get_console(stderr=True)
-        console.print(f"[bold red]{exc}[/bold red]")
         retry = _retry_command(idp, dev=dev, timeout=timeout)
-        if exc.code is ErrorCode.SERVER_DISCOVERY_FAILED and retry is not None:
-            console.print(
-                "Check your network connection, or if the registry is slow, run "
-                f"[bold]{retry}[/bold]"
-            )
-        raise typer.Exit(1) from exc
+        advice = (
+            "Check your network connection, or if the registry is slow, run "
+            f"[bold]{retry}[/bold]"
+        )
+        slow = exc.code is ErrorCode.SERVER_DISCOVERY_FAILED and retry is not None
+        output.abort(exc, advice if slow else None)
 
     selector = str(select_server(servers).uri)
     try:
         activate(idp, selector, config=config, dev=dev, timeout=timeout)
     except (ServerFetchError, ServerSelectorError) as exc:
-        get_console(stderr=True).print(f"[bold red]{exc}[/bold red]")
-        raise typer.Exit(1) from exc
+        output.abort(exc)
 
     get_console().print("[green]✓[/green] Login completed successfully")
-
-
-def login_command(
-    idp: Annotated[
-        str | None,
-        typer.Argument(help="Canonical Identity Provider key."),
-    ] = None,
-    force: Annotated[
-        bool,
-        typer.Option(
-            "-f", "--force", help="Obtain a new CADC certificate even if valid."
-        ),
-    ] = False,
-    dev: Annotated[
-        bool,
-        typer.Option("--dev", help="Include dev servers in discovery."),
-    ] = False,
-    timeout: Annotated[
-        int,
-        typer.Option(
-            "-t",
-            "--timeout",
-            help="Timeout for HTTP requests during login.",
-            min=1,
-            max=_MAX_TIMEOUT,
-        ),
-    ] = 10,
-) -> None:
-    """Login to CANFAR Science Platform."""
-    emit_cli_active_server_banner()
-    selected_idp = idp or select_idp(list_idps())
-    try:
-        get_idp(selected_idp)
-    except KeyError as exc:
-        get_console(stderr=True).print(f"[bold red]{exc}[/bold red]")
-        raise typer.Exit(1) from exc
-
-    _login_flow(selected_idp, force=force, dev=dev, timeout=timeout)

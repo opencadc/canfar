@@ -1,45 +1,67 @@
-<span id="casa-containers-and-adjacent-software"></span>
+---
+icon: lucide/telescope
+---
 
-# CASA and adjacent astronomy software
+<div id="casa-containers-and-adjacent-software"></div>
+<div id="casa-and-adjacent-astronomy-software"></div>
 
-CASA and related radio-astronomy tools are supplied through selected Container
-Images. Availability and version-specific behavior belong to the image you
-choose; check `canfar image ls` and the image documentation before writing a
-workflow that depends on a package.
+# CASA & Related Software
+
+CASA with its windows, such as `plotms`, runs as an application of a Desktop Session. Launch a Desktop, and start
+the CASA version that you need from its **AstroSoftware** menu.
+
+<span id="choose-and-inspect-an-image"></span>
+
+## Start CASA with its windows
+
+!!! warning "CASA has its own `/scratch`"
+
+    No other window sees it, and it is
+    [gone when you close the CASA window](../sessions/desktop.md#keep-files-under-arc-where-every-window-sees-them).
+    Keep scripts and measurement sets under `/arc`, or copy the results to `/arc` in the CASA window before you
+    close it.
+
+1. [Launch a Desktop Session](../sessions/desktop.md), and open it. The image of the Desktop does not matter,
+   because CASA is not part of it.
+2. Start the CASA version that your data needs
+   [from the **AstroSoftware** menu](../sessions/desktop.md#start-an-application-from-the-astrosoftware-menu).
+3. Type `casa` in the terminal window that opens. For the ALMA pipeline, type `casa --pipeline` in an image that has
+   the pipeline. Check the version of CASA before you rely on it.
+
+## Find the CASA versions
+
+The **AstroSoftware** menu lists the images of the kind `desktop-app`. To see them without a Desktop, run:
+
+```bash
+canfar image ls --kind desktop-app
+```
+
+To use CASA in a notebook or in a script, look for a CASA image with the kind `notebook` or `headless`. The column
+`KIND` of `canfar image ls` names the kinds of each image.
+
+<span id="known-issues"></span>
+
+## Known problems
+
+- CASA 6.5.0 to 6.5.2 can open with display errors. Exit CASA, and start it again.
+- If a program is missing or does not behave as its documentation says, [write to support](../support/index.md#contact).
+  Include the name of the image, the kind of Session, the command, and the error.
 
 <span id="casa-add-on-tools-and-packages"></span>
 <span id="astroquery-astropy"></span>
 <span id="analysis-utilities"></span>
 <span id="firefox"></span>
 <span id="uvmultifit"></span>
-<span id="known-issues"></span>
 <span id="casa-adjacent-containers"></span>
 <span id="galario"></span>
 <span id="starlink"></span>
 
-## Choose and inspect an image
+## Documentation of the packages
 
-```bash
-canfar image ls --kind desktop
-canfar create desktop IMAGE_NAME --name casa-work
-```
-
-Inside the running Session, check the installed CASA version and invoke the
-command documented for that release. Keep the reduction script and measurement
-sets under `/arc` or copy them from `/scratch` before the Session ends.
-
-For package-specific usage, use the upstream documentation:
-
-- [CASA documentation](https://casadocs.readthedocs.io/)
+- [CASA](https://casadocs.readthedocs.io/)
 - [Astropy](https://docs.astropy.org/)
 - [Astroquery](https://astroquery.readthedocs.io/)
 - [Analysis Utilities](https://casaguides.nrao.edu/index.php/Analysis_Utilities)
 - [UVMultiFit](https://github.com/onsala-space-observatory/UVMultiFit)
 - [Galario](https://mtazzari.github.io/galario/)
 - [Starlink](https://starlink.eao.hawaii.edu/starlink/)
-
-If an application is missing or behaves differently from its upstream
-documentation, record the Container Image name and version, the Session Kind,
-the command, and the error before contacting [CANFAR support](../support/index.md).
-
-For an end-to-end ALMA example, see the [ALMA analysis workflow](alma/index.md).

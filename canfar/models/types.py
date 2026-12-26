@@ -1,8 +1,4 @@
-"""Common types and constants for Canfar API models.
-
-This module contains type definitions and constants used across
-the Canfar API client models.
-"""
+"""The words that a Server uses for Sessions."""
 
 from __future__ import annotations
 
@@ -11,14 +7,36 @@ from typing import Literal, TypeAlias
 Kind: TypeAlias = Literal[
     "desktop", "notebook", "carta", "headless", "firefly", "desktop-app", "contributed"
 ]
-"""Session type constants (new lowercase style)."""
+"""What a Session runs.
+
+- ``headless``: a command, which ends by itself.
+- ``notebook``: JupyterLab.
+- ``desktop``: a Linux desktop.
+- ``carta``: the image viewer CARTA.
+- ``firefly``: the image and catalogue viewer Firefly.
+- ``contributed``: a web application that another user made.
+- ``desktop-app``: a program inside a desktop, which only the desktop can start.
+
+All but ``headless`` are interactive. You use them in a browser.
+"""
 
 Pruneable: TypeAlias = Literal[
     "desktop", "notebook", "carta", "headless", "firefly", "contributed"
 ]
-"""Session types that can be pruned (destroyed) via the API."""
+"""Kinds of Session that ``canfar create`` and ``canfar prune`` accept."""
 
 Status: TypeAlias = Literal[
     "Pending", "Running", "Terminating", "Succeeded", "Completed", "Error", "Failed"
 ]
-"""Session status constants."""
+"""State of a Session.
+
+- ``Pending``: it waits for free resources, or gets ready to run.
+- ``Running``: it runs.
+- ``Terminating``: the Server is stopping it.
+- ``Completed``: it ended without an error.
+- ``Failed``: it ended with an error or at its time limit, or it could not start.
+- ``Succeeded`` and ``Error``: names that current Servers no longer report.
+
+A Session that is ``Completed`` or ``Failed`` stays that way until the Server deletes
+it.
+"""

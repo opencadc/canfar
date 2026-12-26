@@ -1,4 +1,4 @@
-"""Utility functions for building parameters canfar client."""
+"""Build the requests and parameters of Session launches."""
 
 from __future__ import annotations
 
@@ -14,21 +14,13 @@ def fetch_parameters(
     kind: Kind | None = None,
     status: Status | None = None,
 ) -> dict[str, Any]:
-    """Build query parameters for fetching sessions.
-
-    Args:
-        kind: Session kind filter (serialized as ``type``).
-        status: Session status filter.
-
-    Returns:
-        dict[str, Any]: Serialized fetch parameters with ``None`` fields omitted.
-    """
-    return FetchRequest(kind=kind, status=status).model_dump(  # ty: ignore[unknown-argument]
+    """Return the query of a request for Sessions, without filters that are ``None``."""
+    return FetchRequest(kind=kind, status=status).model_dump(
         exclude_none=True, by_alias=True
     )
 
 
-def create_request(  # noqa: PLR0917
+def create_request(
     name: str | CreateRequest,
     image: str | None = None,
     cores: int | None = None,
@@ -42,30 +34,11 @@ def create_request(  # noqa: PLR0917
     *,
     private: bool = False,
 ) -> CreateRequest:
-    """Return the validated request for ``Session.create`` arguments.
-
-    Args:
-        name: Domain request or base session name. Names are suffixed per replica.
-        image: Container image reference when ``name`` is a string.
-        cores: CPU core count.
-        ram: RAM in gigabytes.
-        kind: Session kind.
-        gpu: GPU count (serialized as ``gpus``).
-        cmd: Container command (headless sessions only).
-        args: Container arguments (headless sessions only).
-        env: Additional environment variables.
-        replicas: Number of session replicas to create.
-        private: Set ``CreateRequest.private``. A saved credential is sent
-            when one exists. Otherwise ``CANFAR_REGISTRY__USERNAME`` and
-            ``CANFAR_REGISTRY__SECRET`` are sent. A private launch with neither
-            raises ``RegistryCredentialsRequired``.
-
-    Returns:
-        CreateRequest: ``name`` itself, or a request built from the scalars.
+    """Return the checked request for the arguments of ``Session.create``.
 
     Raises:
-        TypeError: If ``image`` is missing for scalar arguments, or ``private``
-            is passed with a ``CreateRequest``, which carries its own flag.
+        TypeError: ``image`` is missing, or ``private`` comes with a ``CreateRequest``,
+            which has its own.
     """
     if isinstance(name, CreateRequest):
         if private:
@@ -91,13 +64,9 @@ def create_request(  # noqa: PLR0917
 
 
 def create_parameters(specification: CreateRequest) -> list[list[tuple[str, Any]]]:
-    """Build form-encoded payloads for creating one or more sessions.
+    """Return the form data for each replica.
 
-    Args:
-        specification: Validated request. Names are suffixed per replica.
-
-    Returns:
-        list[list[tuple[str, Any]]]: One tuple payload per replica.
+    With several replicas, each name ends with the number of its replica.
     """
     data: dict[str, Any] = specification.model_dump(exclude_none=True, by_alias=True)
     environment = data.pop("env", {})

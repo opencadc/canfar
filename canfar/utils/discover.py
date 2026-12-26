@@ -1,4 +1,4 @@
-"""Discover Canfar Server endpoints from IVOA registries."""
+"""Find Science Platform Servers in IVOA registries."""
 
 from __future__ import annotations
 
@@ -28,10 +28,9 @@ NAMES: dict[str, str] = {
     "ivo://aussrc.org/skaha": "ausSRC",
     "ivo://cadc.nrc.ca/skaha": "canfar",
 }
-"""Server Names for known Science Platform URIs."""
 
 OMIT = frozenset({("CADC", "ivo://canfar.net/src/skaha")})
-"""(registry name, URI) records that discovery skips."""
+"""Records that discovery skips, as pairs of registry name and URI."""
 
 DEVELOPMENT_MARKERS = (
     "dev",
@@ -43,11 +42,10 @@ DEVELOPMENT_MARKERS = (
     "rc-",
     "preprod",
 )
-"""URI or URL fragments that mark a development record."""
 
 
 def client(timeout: int) -> AsyncClient:
-    """Return the HTTP client that registry fetches and checks share."""
+    """Return the HTTP client for requests to registries and Servers."""
     return AsyncClient(timeout=Timeout(timeout), http2=True, follow_redirects=True)
 
 
@@ -58,37 +56,18 @@ async def fetch(
     *,
     development: bool = False,
 ) -> IVOARegistry:
-    """Fetch registry contents.
-
-    Args:
-        http: Shared discovery HTTP client.
-        url: Registry URL.
-        name: Common name for the registry.
-        development: Whether this source contains development records.
-
-    Returns:
-        IVOARegistry: Registry contents, or the error when the fetch failed.
-    """
+    """Fetch the content of a registry, or note the error."""
+    registry = IVOARegistry(name=name, source=url, development=development, content="")
     try:
         start_time = time.time()
         response = await http.get(url)
         response.raise_for_status()
+        registry.content = response.text
         log.info("Fetched %s in %.2fs", name, time.time() - start_time)
     except HTTPError as error:
-        return IVOARegistry(
-            name=name,
-            source=url,
-            development=development,
-            content="",
-            success=False,
-            error=str(error),
-        )
-    return IVOARegistry(
-        name=name,
-        source=url,
-        development=development,
-        content=response.text,
-    )
+        registry.success = False
+        registry.error = str(error)
+    return registry
 
 
 def extract(
@@ -97,19 +76,10 @@ def extract(
     leaf: str | None,
     dev: bool = False,
 ) -> list[Server]:
-    """Extract Science Platform and preferred VOSpace registry records.
+    """Return the records of Science Platforms and of VOSpace Services.
 
-    Args:
-        registry: Fetched registry contents.
-        leaf: Preferred VOSpace URI leaf for the Identity Provider.
-        dev: Keep development records.
-
-    Returns:
-        list[Server]: Science Platform (``skaha``) and ``leaf`` records.
+    Their URIs end with ``skaha`` and with ``leaf``. ``dev`` adds development records.
     """
-    if not registry.success:
-        return []
-
     endpoints: list[Server] = []
     for entry in registry.content.splitlines():
         line = entry.strip()
@@ -142,21 +112,19 @@ def extract(
 
 
 async def check(http: AsyncClient, endpoint: Server) -> Server:
-    """Record the endpoint's ``HEAD`` status, or why no response arrived."""
+    """Store the HTTP status of a ``HEAD`` request, or why no response arrived."""
+    endpoint.status = None
     try:
-        response = await http.head(endpoint.url)
-        endpoint.status = response.status_code
+        endpoint.status = (await http.head(endpoint.url)).status_code
     except TimeoutException:
-        endpoint.status = None
         endpoint.failure = "timeout"
     except HTTPError:
-        endpoint.status = None
         endpoint.failure = "unreachable"
     return endpoint
 
 
 def _without_terminal_capabilities(url: str) -> str | None:
-    """Remove only a terminal ``/capabilities`` path component."""
+    """Return ``url`` without ``/capabilities`` at its end, or ``None`` without it."""
     parsed = urlsplit(url)
     if not parsed.path.endswith("/capabilities"):
         return None

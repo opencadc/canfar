@@ -1,57 +1,89 @@
-# CLI extensions
+---
+icon: lucide/puzzle
+---
 
-!!! note "Unreleased feature"
+# CLI Extensions
 
-    Extension discovery is new after v1.5.2. Use a development installation
-    containing this change. The v1.5.2 release does not discover plugins.
+A Python package can add a command of its own to `canfar`.
 
-Installed packages can add root commands through the `canfar.commands`
-entry-point group. Root help lists them under **Extensions**, using the
-package's Summary metadata or `Installed extension.` when it has no summary.
-Built-in command names remain reserved.
+!!! note "You need v1.6.0 or later"
+
+    Clients up to v1.5.2 do not look for extensions. `canfar version` prints the version that you have.
 
 ## Install and use an extension
 
-Install the extension in the same Python environment as CANFAR. A package
-installed in another virtual environment or as a separate uv tool cannot add
-commands to this installation.
+Install the extension into the Python environment that holds the client. A package in another virtual environment,
+or in a separate uv tool, adds no command.
 
-For example, [canfar-lab](https://github.com/astroai/canfar-lab) contributes
-the `lab` command. From a development checkout, preview it without changing
-the project's dependencies:
+| You installed the client with | Add the extension with |
+| --- | --- |
+| `uv tool install canfar` | `uv tool install canfar --with PACKAGE` |
+| `pipx install canfar` | `pipx inject canfar PACKAGE` |
+| `pip` in a virtual environment | `pip install PACKAGE` in the same environment |
 
-```bash
+`canfar --help` then lists the new command under Extensions, next to the summary of the package, or next to
+`Installed extension.` when the package has none.
+
+For example, [canfar-lab](https://github.com/astroai/canfar-lab) contributes the `lab` command. From a development
+checkout of the client, preview it without changing the dependencies of the project:
+
+```bash title="In the checkout"
 uv run --with canfar-lab python -m canfar.cli.main --help
 uv run --with canfar-lab python -m canfar.cli.main lab --help
 ```
 
-These commands run this checkout with the extension available to the same
-Python interpreter. For a persistent installation, add the extension to the
-environment where you installed CANFAR.
+An extension differs from a built-in command in two ways:
 
-Root help and top-level shell completion read package metadata without
-importing plugin code. Invoking an extension or completing arguments inside
-it loads its Typer application and dependencies. A missing dependency can
-therefore fail that extension without breaking root help or completion.
+- **Options and output are its own.** The `-o` option of the built-in commands does not apply. Root options, such
+  as `-v`, still stand before the command.
+- **The client loads it only when you use it.** `canfar --help` and the completion of command names read the
+  metadata of the package and import none of its code. Running the extension, or completing its arguments, loads
+  its code and its dependencies. A missing dependency therefore breaks only that extension.
 
-Each extension defines its own options and output. Read its help and package
-documentation before using it in a script. CANFAR's built-in `-o/--output`
-contract does not apply automatically to extensions.
+<span id="publish-an-extension"></span>
 
-## Publish an extension
+## Write an extension
 
-Expose a [Typer](https://typer.tiangolo.com/) application through your
-package's entry points:
+An extension is a [Typer](https://typer.tiangolo.com/) application that your package registers in the entry-point
+group `canfar.commands`.
 
-```toml
-[project.entry-points."canfar.commands"]
-lab = "canfar_lab.cli.main:lab_app"
-```
+1. Write the application. Each of its commands becomes a subcommand.
 
-The name becomes the root command. The target must resolve to a Typer
-application, not a function that calls one. Standard entry-point syntax
-supports dotted attributes such as `my_package.cli:commands.app`. Existing
-extras syntax is accepted, but the loader does not install dependencies.
+    ```python title="canfar_hello/__init__.py"
+    import typer
 
-Choose a unique command name. CANFAR ignores entry points that collide with
-built-ins; if installed plugins share a name, the first one discovered wins.
+    app = typer.Typer()
+
+
+    @app.command()
+    def world(name: str = "world") -> None:
+        """Print a greeting."""
+        typer.echo(f"Hello, {name}!")
+    ```
+
+2. Register the application in the `pyproject.toml` of your package. The name of the entry point, here `hello`,
+   becomes the command. The `description` is its text in `canfar --help` and in its own help.
+
+    ```toml title="pyproject.toml"
+    [project]
+    name = "canfar-hello"
+    version = "0.1.0"
+    description = "Say hello from canfar."
+    dependencies = ["canfar", "typer"]
+
+    [project.entry-points."canfar.commands"]
+    hello = "canfar_hello:app"
+    ```
+
+3. Install the package into [the environment of the client](#install-and-use-an-extension).
+
+`canfar --help` now lists `hello`, and the words `hello world --name Ada` after `canfar` print `Hello, Ada!`.
+
+These rules apply to the entry point:
+
+- **Target.** It must be a Typer application, not a function that calls one. A path with dots, such as
+  `my_package.cli:commands.app`, works.
+- **Dependencies.** The client installs nothing for an extension, not even the extras that an entry point names.
+  List what your command needs in the `dependencies` of the package.
+- **Name.** The client ignores an extension that has the name of a built-in command. When two extensions have the
+  same name, it uses the one that it finds first.

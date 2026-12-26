@@ -28,7 +28,7 @@ Three states mark progress. Claim only the one you observed:
    | Listing, copying, or reading files on `arc`, `vault`, or another Storage Identifier | [references/data.md](references/data.md) |
    | How the platform works: storage, images, permissions, DOI, CVMFS, support | [Platform questions](#platform-questions) below |
    | Giving feedback, reporting a problem, or following the roadmap | [Community feedback](#community-feedback) below |
-   | An installed CLI extension | [CLI extensions](https://www.opencadc.org/canfar/edge/cli/extensions/) and that extension's help |
+   | An installed CLI extension | [CLI Extensions](https://www.opencadc.org/canfar/edge/cli/extensions/) and that extension's help |
 
    A platform question or feedback request needs only its linked page.
    Extension requests use step 2 and the extension's page and help; follow
@@ -86,7 +86,7 @@ Three states mark progress. Claim only the one you observed:
    If neither is set, the launch fails: the user runs
    `canfar registry login HOST -u USERNAME` in their own terminal, or sets
    those two variables. Never put a registry secret in a command line.
-   See [Private Container Images](https://www.opencadc.org/canfar/edge/cli/cli-help/#canfar-registry).
+   See [Container Registry](https://www.opencadc.org/canfar/edge/platform/containers/registry/#private).
 3. **Create.** Name the Session for the work; without `--name` the client
    generates one. Pass `--cpu` and `--memory` (GB) together only when the user
    gives sizes or a test run measured them; without them the Server applies
@@ -98,7 +98,7 @@ Three states mark progress. Claim only the one you observed:
    exits 2 with `Invalid value` on stderr.
 
    ```bash
-   canfar create notebook IMAGE --name analysis -o json
+   canfar create notebook skaha/astroml:latest --name analysis -o json
    ```
 
    Stdout is a JSON array of Session IDs, such as `["a1b2c3d4"]`. Done when
@@ -117,13 +117,14 @@ Three states mark progress. Claim only the one you observed:
    and `connectURL` is nonempty. After a minute of `Pending`, run
    `canfar events SESSION_ID` once and tell the user whether it waits on
    admission, resources, or an image pull. When the budget ends, or the status
-   turns `Failed` or `Error`, report `canfar events SESSION_ID` and
+   turns `Failed`, report `canfar events SESSION_ID` and
    `canfar logs SESSION_ID`, and keep the one Session you launched.
 5. **Hand over.** Give the user the `connectURL`, the Session ID, and its
    `expiryTime`. On the user's own machine, `canfar open SESSION_ID` opens it
-   in their browser; on a remote machine, print the URL. The Session stays up
-   until the user asks for deletion. Remind them that work saved outside
-   `/arc` ends with the Session.
+   in their browser; on a remote machine, print the URL. Delete the Session
+   only when the user asks. It ends by itself at its `expiryTime`, and
+   `canfar renew SESSION_ID` moves that time. Remind them that work saved
+   outside `/arc` ends with the Session.
 
 ```bash
 canfar ps --all -o json
@@ -165,18 +166,20 @@ copied to storage that Session mounts, or built into the image.
 With `-o`, stdout carries only the payload, and a failure exits nonzero with
 `code`, `message`, and `hint` as JSON on stderr. Select list items by ID or
 name rather than by position. Human-text commands print an `@SERVER` banner
-first and report problems in plain text. Releases up to 1.4.1 exit 0 on an
-authentication failure, so judge those commands by what they print:
+first and report problems in plain text. Releases up to 1.4.1, and `delete`
+and `renew` up to 1.6.0, exit 0 on an authentication failure, so judge those
+commands by what they print:
 `canfar image ls` showing no image rows beside an authentication message
 means login, not an empty registry. Root logging options go before the
 command, as in `canfar --log-level debug ps -o json`; debug logs can include
 response bodies, so keep them out of shared reports. `--log-file PATH` adds a
 rotating JSON Lines log.
 
-`canfar stats` shows CPU and RAM usage, and GPU usage when reported by the
-server. Maximum Resource Requests lists Fixed and
-Flexible maxima from the selected server's saved resources; missing limits
-remain unknown. Request limits do not guarantee current capacity.
+`canfar stats` shows the CPU and RAM that the Server has set aside for
+Sessions, not what they use, and the GPUs when the Server reports them.
+Maximum Resource Requests lists Fixed and Flexible maxima from the selected
+server's saved resources; missing limits remain unknown. Request limits do not
+guarantee current capacity.
 
 Cleanup scope is the Session IDs this work created, deleted only when the user
 asks: `canfar delete SESSION_ID`, adding `--force` to skip the confirmation
@@ -186,29 +189,35 @@ once the user has authorized that deletion.
 
 Answer from the page, then cite it. Fetch the URL, or in a checkout of
 `opencadc/canfar` read the same path under `docs/` (`.../platform/doi/` is
-`docs/platform/doi.md`). The site also publishes each page's Markdown source,
-indexed by [llms.txt](https://www.opencadc.org/canfar/edge/llms.txt); prefer it
-when a fetched page comes back cluttered. These links follow `edge`, the docs
-built from the same branch as this skill.
+`docs/platform/doi.md`). The site also publishes a Markdown copy of each page
+(`.../platform/doi/index.md`), indexed by
+[llms.txt](https://www.opencadc.org/canfar/edge/llms.txt); prefer it when a
+fetched page comes back cluttered. These links follow `edge`, the docs built
+from the same branch as this skill.
 
 Answer for the person asking: lead with the Science Portal
-(https://www.canfar.net/) route for someone working in a browser, and with the
-CLI or Python for someone automating. Live output from the user's Server
-(`canfar info SESSION_ID`, `canfar image ls`, `df -h` inside a Session)
-outranks a documented default, which describes the CADC deployment.
+(https://www.canfar.net/science-portal/) route for someone working in a
+browser, and with the CLI or Python for someone automating. Live output from
+the user's Server (`canfar info SESSION_ID`, `canfar image ls`,
+`canfar server ls -o json`) outranks a documented default, which describes the
+CADC deployment. Inside a Session, `nproc`, `free`, and `df` describe the
+machine, not the Session.
 Irreversible platform actions, such as publishing a DOI or making data public,
 wait for the user's explicit instruction.
 
 | Topic | Page |
 | --- | --- |
 | Accounts, access, first steps | https://www.opencadc.org/canfar/edge/platform/get-started/ |
-| Concepts and architecture | https://www.opencadc.org/canfar/edge/platform/concepts/ |
-| Session Kinds and lifecycle | https://www.opencadc.org/canfar/edge/platform/sessions/ |
+| Terms, and how the parts fit together | https://www.opencadc.org/canfar/edge/platform/concepts/ |
+| Launch, open, renew, and delete a Session in the portal, the CLI, and Python | https://www.opencadc.org/canfar/edge/platform/sessions/manage/ |
+| Session Kinds, states, and what stays after the end | https://www.opencadc.org/canfar/edge/platform/sessions/ |
 | Notebook, Desktop, CARTA, Firefly, Contributed | https://www.opencadc.org/canfar/edge/platform/sessions/notebook/ and its sibling pages `desktop/`, `carta/`, `firefly/`, `contributed/` |
-| Batch queueing and Pending diagnosis | https://www.opencadc.org/canfar/edge/platform/sessions/batch/ |
-| Session limits, lifetime, out-of-memory, what a Session was granted | https://www.opencadc.org/canfar/edge/platform/sessions/limits/ |
+| Batch commands, replicas, results | https://www.opencadc.org/canfar/edge/platform/sessions/batch/ |
+| Limits, lifetime, threads, GPUs, what a Session was granted | https://www.opencadc.org/canfar/edge/platform/sessions/limits/ |
+| Symptoms: Pending, failed, killed, disappeared, access denied, missing files | https://www.opencadc.org/canfar/edge/platform/support/ |
 | Storage, quotas, requesting space | https://www.opencadc.org/canfar/edge/platform/storage/ |
-| Filesystem access, remote reads, caching | https://www.opencadc.org/canfar/edge/platform/storage/filesystem/ |
+| Remote files in Python, ranges, caches | https://www.opencadc.org/canfar/edge/client/data/ |
+| pandas, NumPy, Astropy, Dask, Zarr | https://www.opencadc.org/canfar/edge/platform/storage/filesystem/ |
 | Transfers | https://www.opencadc.org/canfar/edge/platform/storage/transfers/ |
 | VOSpace, sharing, legacy `vos` tools | https://www.opencadc.org/canfar/edge/platform/storage/vospace/ |
 | CADC archive data: `cadcget`, `cadc-tap` | https://www.opencadc.org/canfar/edge/platform/storage/archives/ |
@@ -217,10 +226,12 @@ wait for the user's explicit instruction.
 | Pipeline design and resource sizing | https://www.opencadc.org/canfar/edge/platform/best-practices/ |
 | CVMFS software stacks | https://www.opencadc.org/canfar/edge/platform/cvmfs/ |
 | Publishing data with a DOI | https://www.opencadc.org/canfar/edge/platform/doi/ |
-| FAQ, support, reporting a problem | https://www.opencadc.org/canfar/edge/platform/support/faq/ and https://www.opencadc.org/canfar/edge/platform/support/ |
+| FAQ | https://www.opencadc.org/canfar/edge/platform/support/faq/ |
+| Messages of the client, bug reports | https://www.opencadc.org/canfar/edge/client/bug-reports/ |
 | Feedback, community guidelines, roadmap | https://www.opencadc.org/canfar/edge/platform/community/guidelines/ |
 | Authentication Records and Server Selection | https://www.opencadc.org/canfar/edge/cli/authentication-contexts/ |
 | CLI reference, logging | https://www.opencadc.org/canfar/edge/cli/cli-help/ and https://www.opencadc.org/canfar/edge/cli/logging/ |
+| Settings, environment variables, the configuration file | https://www.opencadc.org/canfar/edge/client/configuration/ |
 | Acknowledging CANFAR in a paper | https://www.opencadc.org/canfar/edge/about/acknowledgement/ |
 
 ## Community feedback
@@ -228,19 +239,10 @@ wait for the user's explicit instruction.
 Use the [community guidelines](https://www.opencadc.org/canfar/edge/platform/community/guidelines/)
 for questions, feedback, ideas, roadmap statuses, and private support. Skip
 login, credential inspection, and server discovery for a feedback request.
-
-Clients from v1.5.0 onward provide `canfar feedback`, which prints
-https://github.com/opencadc/canfar/issues/new/choose without reading
-configuration, collecting diagnostics, opening a browser, or submitting a
-report. If that command is unavailable, use the URL directly.
+`canfar feedback` prints
+https://github.com/opencadc/canfar/issues/new/choose and submits nothing.
 
 Help the user draft a short description of their task and what happened.
-Include reviewed examples only when useful; do not attach credentials,
-configuration files, or unreviewed logs. Publishing a report requires the
-user's instruction to publish. Email and Discord remain available for users
-who prefer those channels.
-
-Maintainers review intake weekly and summarize progress in the existing
-platform release notes every three months with each new release. Distinguish
-reported, investigated, merged, released, and user-verified outcomes. A merged
-fix is not necessarily available in the user's installed client.
+Do not attach credentials, configuration files, or unreviewed logs. Publishing
+a report requires the user's instruction to publish. Distinguish reported,
+merged, and released fixes: the user's installed client can lack a merged one.

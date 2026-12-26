@@ -1,7 +1,5 @@
 # Group management
 
-The instructions for this task are now maintained in the guide below.
+[Groups & Permissions](../../../permissions.md) says how to [create a group](../../../permissions.md#create-a-group), [add members](../../../permissions.md#add-members), and [give the group access to data](../../../permissions.md#give-access).
 
-[Manage project access](../../../permissions.md).
-
-[Return to the ALMA workflow](../index.md).
+Back to [the ALMA workflow](../index.md).

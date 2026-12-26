@@ -1,4 +1,4 @@
-"""Container Registry credential commands for CANFAR CLI."""
+"""CLI commands for Container Registry credentials."""
 
 from __future__ import annotations
 
@@ -14,7 +14,6 @@ from rich.table import Table
 
 from canfar.cli import output
 from canfar.cli.machine import OutputOption, resolve_mode
-from canfar.config.migration import ConfigResetRequiredError
 from canfar.errors import ErrorCode, StructuredError
 from canfar.models.config import Configuration
 from canfar.models.registry import (
@@ -25,16 +24,11 @@ from canfar.models.registry import (
 )
 from canfar.utils.console import get_console
 
-registry = typer.Typer(
-    name="registry",
-    help="Manage container registry credentials.",
-    no_args_is_help=True,
-    rich_markup_mode="rich",
-)
+registry = typer.Typer()
 
 Host = Annotated[
     str,
-    typer.Argument(help="Container Registry host, such as images.canfar.net."),
+    typer.Argument(help="Host of the Container Registry, such as images.canfar.net."),
 ]
 
 
@@ -54,28 +48,15 @@ def _host(value: str) -> str:
         _invalid(str(err), "Pass a host such as images.canfar.net.")
 
 
-def _configuration(mode: output.OutputMode) -> Configuration:
-    try:
-        return Configuration()  # ty: ignore[missing-argument]
-    except ConfigResetRequiredError as err:
-        output.fail(output.boundary_failure(err), mode)
-
-
-def _read_secret(from_stdin: bool, interactive: bool) -> str:
-    if from_stdin:
-        return sys.stdin.readline().rstrip("\r\n")
-    if interactive:
-        return Prompt.ask("Secret", password=True, console=get_console())
-    return ""
-
-
 @registry.command("login")
 def login_command(
     host: Host = DEFAULT_REGISTRY_HOST,
     username: Annotated[
         str | None,
         typer.Option(
-            "-u", "--username", help="Registry username. Prompted when omitted."
+            "-u",
+            "--username",
+            help="Your username at the registry. The command asks if you leave it out.",
         ),
     ] = None,
     secret_stdin: Annotated[
@@ -86,10 +67,10 @@ def login_command(
         ),
     ] = False,
 ) -> None:
-    """Save a registry credential for private images.
+    """Save a credential for private Container Images.
 
-    The secret comes from a hidden prompt or from stdin, never from an argument.
-    The credential is not checked against the registry.
+    The command reads the secret from a hidden prompt or from stdin, never from an
+    argument. It does not check the credential with the registry.
     """
     key = _host(host)
     interactive = sys.stdin.isatty()
@@ -97,7 +78,11 @@ def login_command(
         if not interactive:
             _invalid("A username is required.", "Pass --username.")
         username = Prompt.ask("Username", console=get_console())
-    secret = _read_secret(secret_stdin, interactive)
+    secret = ""
+    if secret_stdin:
+        secret = sys.stdin.readline().rstrip("\r\n")
+    elif interactive:
+        secret = Prompt.ask("Secret", password=True, console=get_console())
     if not secret:
         _invalid("A secret is required.", "Pipe it with --secret-stdin.")
     try:
@@ -108,7 +93,7 @@ def login_command(
             "Check the credential and retry.",
         )
 
-    config = _configuration(output.OutputMode.HUMAN)
+    config = Configuration()
     config.editor.set("registries", {**config.registries, key: credential})
     config.editor.save()
     get_console().print(
@@ -119,9 +104,9 @@ def login_command(
 
 @registry.command("logout")
 def logout_command(host: Host = DEFAULT_REGISTRY_HOST) -> None:
-    """Remove the saved registry credential for a host."""
+    """Delete the saved credential for a Container Registry."""
     key = _host(host)
-    config = _configuration(output.OutputMode.HUMAN)
+    config = Configuration()
     console = get_console()
     if key in config.registries:
         remaining = {
@@ -143,15 +128,14 @@ def logout_command(host: Host = DEFAULT_REGISTRY_HOST) -> None:
 
 @registry.command("ls")
 def list_command(output_format: OutputOption = None) -> None:
-    """List registry credentials without their secrets."""
+    """List your registry credentials without their secrets."""
     mode = resolve_mode(output_format)
-    config = _configuration(mode)
+    config = Configuration()
     rows = [
         {"host": host, "username": credential.username, "source": "saved"}
         for host, credential in config.registries.items()
     ]
-    credential = env_credential()
-    if credential is not None:
+    if credential := env_credential():
         rows.append({"host": "*", "username": credential.username, "source": "env"})
     if mode is not output.OutputMode.HUMAN:
         output.to_stdout(rows, mode)

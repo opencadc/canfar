@@ -14,8 +14,8 @@ jobs:
       group: pypi-${{ github.event.client_payload.tag_name }}
       cancel-in-progress: true
     permissions:
-      id-token: write # Generate OIDC token for attestations
-      attestations: write # Attest the build provenance
+      id-token: write
+      attestations: write
     environment:
       name: pypi
       url: https://pypi.org/p/canfar

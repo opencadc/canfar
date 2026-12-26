@@ -1,7 +1,5 @@
 # Downloading from the ALMA archive (web)
 
-The instructions for this task are now maintained in the guide below.
+The ALMA workflow covers this step. [Copy the delivery to `/arc`](../index.md#2-stage-the-archive-data) says how to move data from the archive to CANFAR.
 
-[Stage ALMA archive data](../index.md#2-stage-the-archive-data).
-
-[Return to the ALMA workflow](../index.md).
+Back to [the ALMA workflow](../index.md).

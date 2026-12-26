@@ -3,16 +3,14 @@
 from __future__ import annotations
 
 import asyncio
-from typing import TYPE_CHECKING, Annotated, Any
+from typing import TYPE_CHECKING, Annotated, Any, NoReturn
 
 import typer
-from httpx2 import HTTPError
-from pydantic import ValidationError
 from rich.markup import escape
-from typer.core import TyperOption
+from typer.core import TyperCommand, TyperOption
 
 from canfar.cli import output
-from canfar.cli.machine import OutputOption, maximum, resolve_mode
+from canfar.cli.machine import OutputOption, begin, maximum
 from canfar.config.migration import ConfigResetRequiredError
 from canfar.errors import ErrorCode, StructuredError
 from canfar.exceptions.context import AuthContextError, AuthExpiredError
@@ -25,19 +23,16 @@ from canfar.models.session import CreateRequest
 from canfar.models.types import Pruneable
 from canfar.sessions import AsyncSession
 from canfar.utils import funny
-from canfar.utils.console import emit_cli_active_server_banner, get_console
+from canfar.utils.console import get_console
 
 if TYPE_CHECKING:
-    from typer._click.core import Parameter
+    from typer._click.core import Context, Parameter
 
     from canfar.models.http import ResourceRange
 
-Creatable = Pruneable
-"""Session kinds the CLI creates; desktop-app starts only inside a desktop."""
-
 
 def _parse_environment(env: list[str] | None) -> dict[str, Any]:
-    """Parse repeated ``KEY=VALUE`` options for the session request."""
+    """Return the ``KEY=VALUE`` options as a dictionary."""
     environment: dict[str, Any] = {}
     for item in env or []:
         if "=" not in item:
@@ -57,31 +52,26 @@ _CPU_HELP = "Number of CPU cores."
 _MEMORY_HELP = "Amount of RAM in GB."
 
 
-def _active_resources() -> ServerResources | None:
-    """Return the active Server's saved limits, when known.
-
-    Limits are saved during discovery and Server Selection.
-    """
+def _active_resources() -> ServerResources:
+    """Return the saved limits of the active Server, with ``None`` for unknown ones."""
     try:
-        config = Configuration()  # ty: ignore[missing-argument]
+        config = Configuration()
     except (ConfigResetRequiredError, ValueError):
-        return None
-    name = config.active.server
-    server = config.servers.get(name) if name is not None else None
-    return server.resources if server is not None else None
+        return ServerResources()
+    server = config.servers.get(config.active.server or "")
+    if server is None or server.resources is None:
+        return ServerResources()
+    return server.resources
 
 
 def apply_server_limits(params: list[Parameter]) -> None:
-    """Narrow ``--cpu``, ``--memory``, and ``--gpu`` to the active Server.
+    """Limit ``--cpu``, ``--memory`` and ``--gpu`` to what the active Server offers.
 
-    Runs before ``create`` parses its arguments, so Typer both validates
-    requests against, and shows in help, the ranges of the Server a new
-    Session would use, with its flexible range as the default. Unknown limits
-    keep the client bounds and the generic default.
+    This runs before ``create`` parses its arguments. Typer therefore checks the values
+    against the limits of the Server, and shows them in the help. Without a known limit,
+    the limit of the client stays.
     """
     resources = _active_resources()
-    if resources is None:
-        resources = ServerResources()
     options = {param.name: param for param in params if isinstance(param, TyperOption)}
     _narrow(options["cpu"], resources.fixed.cores, _MAX_CORES)
     _narrow(options["memory"], resources.fixed.ram, _MAX_RAM_GB)
@@ -90,27 +80,39 @@ def apply_server_limits(params: list[Parameter]) -> None:
     options["memory"].help = _with_default(_MEMORY_HELP, resources.flexible.ram)
 
 
-def _narrow(option: TyperOption, bounds: ResourceRange | None, maximum: int) -> None:
-    """Accept the values both the client and the Server allow in ``option``.
+class CreateCommand(TyperCommand):
+    """The ``create`` command, with the limits of the active Server in its options."""
 
-    A Server that offers none, such as no GPUs, accepts only ``0``.
+    def get_usage(self, ctx: Context) -> str:
+        """Return a usage line that shows the ``--`` before the command."""
+        return f"Usage: {ctx.command_path} [OPTIONS] KIND IMAGE [-- CMD [ARGS]...]"
+
+    def parse_args(self, ctx: Context, args: list[str]) -> list[str]:
+        """Apply the saved limits before Typer checks the options or prints the help."""
+        apply_server_limits(self.params)
+        return super().parse_args(ctx, args)
+
+
+def _narrow(option: TyperOption, bounds: ResourceRange | None, maximum: int) -> None:
+    """Limit ``option`` to the values that the client and the Server both allow.
+
+    When the Server offers nothing, such as no GPUs, this allows only ``0``.
     """
     low, high = 1, maximum
     if bounds is not None:
         low, high = max(low, bounds.min), min(high, bounds.max)
         if low > high:
             low = high = 0
-    # Typer validates against parameter_info; help reads option.min/max.
     info = option.type_descriptor.parameter_info
     info.min = option.min = low
     info.max = option.max = high
 
 
 def _with_default(text: str, bounds: ResourceRange | None) -> str:
-    """Append the flexible burst limit as the default, styled like Typer's.
+    """Add the limit of a flexible Session to the help text, as the default.
 
-    Typer wraps a string ``show_default`` in parentheses, so the default is
-    part of the Rich markup help instead.
+    Typer puts a text in ``show_default`` into parentheses, so the default is part of
+    the help text instead.
     """
     flexible = (
         f"flexible ≤ {bounds.max}"
@@ -121,42 +123,35 @@ def _with_default(text: str, bounds: ResourceRange | None) -> str:
 
 
 async def _create_sessions(request: CreateRequest) -> list[str]:
-    """Create the requested Sessions on the selected Science Platform Server."""
     async with AsyncSession(errors="ignore") as session:
         return await session.create(request)
+
+
+def _reject(
+    err: Exception, message: str, hint: str, mode: output.OutputMode
+) -> NoReturn:
+    """Report invalid launch options, and exit. People see the text of ``err``."""
+    output.fail(
+        StructuredError(
+            code=ErrorCode.COMMAND_VALIDATION_FAILED, message=message, hint=hint
+        ),
+        mode,
+        f"[bold red]Error: {escape(output.explain(err))}[/bold red]",
+    )
 
 
 def _require_registry_credential(
     request: CreateRequest, mode: output.OutputMode
 ) -> None:
-    """Fail a private launch that has no saved or environment credential."""
+    """Stop a private launch without a credential, saved or in the environment."""
+    variables = "CANFAR_REGISTRY__USERNAME and CANFAR_REGISTRY__SECRET."
     try:
-        registry_headers(Configuration(), request)  # ty: ignore[missing-argument]
-    except ConfigResetRequiredError as err:
-        output.fail(output.boundary_failure(err), mode)
+        registry_headers(Configuration(), request)
     except RegistryCredentialsRequired as err:
-        output.fail(
-            StructuredError(
-                code=ErrorCode.COMMAND_VALIDATION_FAILED,
-                message=str(err),
-                hint=(
-                    f"Run `canfar registry login {err.host}`, or set "
-                    "CANFAR_REGISTRY__USERNAME and CANFAR_REGISTRY__SECRET."
-                ),
-            ),
-            mode,
-            f"[bold red]Error: {escape(str(err))}[/bold red]",
-        )
+        hint = f"Run `canfar registry login {err.host}`, or set {variables}"
+        _reject(err, str(err), hint, mode)
     except ValueError as err:
-        output.fail(
-            StructuredError(
-                code=ErrorCode.COMMAND_VALIDATION_FAILED,
-                message=str(err),
-                hint="Check CANFAR_REGISTRY__USERNAME and CANFAR_REGISTRY__SECRET.",
-            ),
-            mode,
-            f"[bold red]Error: {escape(str(err))}[/bold red]",
-        )
+        _reject(err, str(err), f"Check {variables}", mode)
 
 
 def _render_create_result(
@@ -164,22 +159,17 @@ def _render_create_result(
     request: CreateRequest,
     mode: output.OutputMode,
 ) -> None:
-    """Render the result of a Session creation request."""
-    name = request.name
+    if session_ids and mode is not output.OutputMode.HUMAN:
+        output.to_stdout(session_ids, mode)
+        return
     if session_ids:
-        if mode is not output.OutputMode.HUMAN:
-            output.to_stdout(session_ids, mode)
-        elif len(session_ids) > 1:
-            get_console().print(
-                f"[bold green]Successfully created {len(session_ids)} "
-                f"sessions named '{name}':[/bold green]\n"
+        text = f"session '{request.name}' (ID: {session_ids[0]})[/bold green]"
+        if len(session_ids) > 1:
+            text = (
+                f"{len(session_ids)} sessions named '{request.name}':[/bold green]\n"
                 + "\n".join(f"  - {session_id}" for session_id in session_ids)
             )
-        else:
-            get_console().print(
-                f"[bold green]Successfully created session "
-                f"'{name}' (ID: {session_ids[0]})[/bold green]"
-            )
+        get_console().print(f"[bold green]Successfully created {text}")
         return
 
     host = request.registry_host
@@ -206,21 +196,20 @@ def _render_create_result(
     output.fail(failure, mode)
 
 
-def creation(  # noqa: PLR0917
-    kind: Annotated[
-        Creatable,
-        typer.Argument(..., help="Session Kind."),
-    ],
+def creation(
+    kind: Annotated[Pruneable, typer.Argument(help="Kind of the Session.")],
     image: Annotated[
-        str,
-        typer.Argument(help="Container Image."),
+        str, typer.Argument(help="Container Image, such as skaha/astroml:latest.")
     ],
     command: Annotated[
         list[str] | None,
-        typer.Argument(help="Runtime Command + Arguments.", metavar="CMD [ARGS]..."),
+        typer.Argument(
+            help="Command to run in the Session, with its arguments.",
+            metavar="CMD [ARGS]...",
+        ),
     ] = None,
     name: Annotated[
-        str, typer.Option("--name", "-n", help="Name of the session.")
+        str, typer.Option("--name", "-n", help="Name of the Session.")
     ] = funny.name(),
     cpu: Annotated[
         int | None,
@@ -249,7 +238,10 @@ def creation(  # noqa: PLR0917
     env: Annotated[
         list[str] | None,
         typer.Option(
-            "--env", "-e", help="Set environment variables.", metavar="KEY=VALUE"
+            "--env",
+            "-e",
+            help="Set an environment variable. Repeat the option for more.",
+            metavar="KEY=VALUE",
         ),
     ] = None,
     replicas: Annotated[
@@ -257,49 +249,35 @@ def creation(  # noqa: PLR0917
         typer.Option(
             "--replicas",
             "-r",
-            help="Number of replicas to create.",
+            help="Number of Sessions to create.",
             min=1,
             max=_MAX_REPLICAS,
         ),
     ] = 1,
     debug: Annotated[
-        bool,
-        typer.Option(
-            "--debug",
-            help="Print parsed Session request details.",
-        ),
+        bool, typer.Option("--debug", help="Print the request before sending it.")
     ] = False,
     private: Annotated[
         bool,
         typer.Option(
             "--private",
             help=(
-                "Require a registry credential for the image's host. Uses a "
-                "saved credential, or CANFAR_REGISTRY__USERNAME and "
-                "CANFAR_REGISTRY__SECRET. Requires HOST/PROJECT/IMAGE."
+                "Use your registry credential, for a private image. Save it with "
+                "`canfar registry login`, or set CANFAR_REGISTRY__USERNAME and "
+                "CANFAR_REGISTRY__SECRET. Name the image as HOST/PROJECT/IMAGE."
             ),
         ),
     ] = False,
     dry: Annotated[
         bool,
         typer.Option(
-            "--dry-run",
-            help="Dry run. Parse parameters and exit.",
+            "--dry-run", help="Check and print the request without sending it."
         ),
     ] = False,
     output_format: OutputOption = None,
 ) -> None:
-    """Launch a new session.
-
-    Examples:
-    canfar create notebook skaha/base-notebook:latest
-    canfar create notebook images.canfar.net/skaha/base-notebook:latest
-    canfar create headless skaha/base-notebook:latest -- python3 /path/to/script.py
-    canfar create notebook images.canfar.net/myproject/image:1.0 --private
-    """
-    mode = resolve_mode(output_format)
-    if mode is output.OutputMode.HUMAN:
-        emit_cli_active_server_banner()
+    """Create a Session."""
+    mode = begin(output_format)
     if dry and mode is not output.OutputMode.HUMAN:
         typer.echo(
             "Incompatible flags: --dry-run cannot be used with --output json or "
@@ -326,39 +304,37 @@ def creation(  # noqa: PLR0917
             private=private,
         )
     except ValueError as err:
-        if isinstance(err, ValidationError) and mode is output.OutputMode.HUMAN:
-            get_console(stderr=True).print_exception()
-        output.fail(
-            StructuredError(
-                code=ErrorCode.COMMAND_VALIDATION_FAILED,
-                message="Session request validation failed.",
-                hint="Check the create arguments and retry.",
-            ),
+        _reject(
+            err,
+            "Session request validation failed.",
+            "Check the create arguments and retry.",
             mode,
-            f"[bold red]Error: {escape(str(err))}[/bold red]",
         )
 
     if request.private:
         _require_registry_credential(request, mode)
 
     if dry or debug:
-        (get_console() if dry else get_console(stderr=True)).print(
-            "[dim]Debug: Parsed parameters:[/dim]\n"
-            f"[dim]  Kind: {kind}[/dim]\n"
-            f"[dim]  Image: {image}[/dim]\n"
-            f"[dim]  Resolved image: {request.image}[/dim]\n"
-            f"[dim]  Private: {private}[/dim]\n"
-            f"[dim]  Name: {name}[/dim]\n"
-            f"[dim]  CPUs: {cpu}[/dim]\n"
-            f"[dim]  Memory: {memory}GB[/dim]\n"
-            f"[dim]  GPU: {gpu}[/dim]\n"
-            f"[dim]  Env: {environment}[/dim]\n"
-            f"[dim]  Replicas: {replicas}[/dim]\n"
-            f"[dim]  Command: {cmd}[/dim]\n"
-            f"[dim]  Arguments: {args}[/dim]"
-            + ("\n[yellow]Dry run complete.[/yellow]" if dry else "")
+        get_console(stderr=not dry).print(
+            "Debug: Parsed parameters:\n"
+            f"  Kind: {kind}\n"
+            f"  Image: {image}\n"
+            f"  Resolved image: {request.image}\n"
+            f"  Private: {private}\n"
+            f"  Name: {name}\n"
+            f"  CPUs: {cpu}\n"
+            f"  Memory: {memory}GB\n"
+            f"  GPU: {gpu}\n"
+            f"  Env: {environment}\n"
+            f"  Replicas: {replicas}\n"
+            f"  Command: {cmd}\n"
+            f"  Arguments: {args}",
+            style="dim",
+            markup=False,
+            emoji=False,
         )
     if dry:
+        get_console().print("[yellow]Dry run complete.[/yellow]")
         return
 
     try:
@@ -379,12 +355,9 @@ def creation(  # noqa: PLR0917
         AuthExpiredError,
         AuthContextError,
         AuthenticationError,
-        HTTPError,
     ) as err:
         output.fail(
-            output.boundary_failure(
-                err, transport_message="Unable to create session(s)."
-            ),
+            output.boundary_failure(err),
             mode,
             f"[bold red]Error: {escape(str(err))}[/bold red]",
         )

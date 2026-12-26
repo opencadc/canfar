@@ -1,4 +1,4 @@
-"""CANFAR Science Platform Python Client."""
+"""Python client for the CANFAR Science Platform."""
 
 from importlib import import_module
 from pathlib import Path
@@ -18,9 +18,7 @@ if TYPE_CHECKING:
     from . import authentication, server
     from .authentication import alogin, login
 
-# Kept in sync with pyproject.toml by release-please
-# DO NOT EDIT MANUALLY
-__version__: str = "1.6.0"  # x-release-please-version
+__version__ = "1.6.0"
 
 __all__ = [
     "CONFIG_DIR",
@@ -36,13 +34,10 @@ __all__ = [
 
 
 def __getattr__(name: str) -> Any:
-    """Import Authentication and Server operations on first use.
+    """Import the authentication and server modules on first use.
 
-    Keeping them out of package import lets each CLI command and library entry
-    point load only the HTTP and identity stack it needs.
-
-    Raises:
-        AttributeError: If ``name`` is not a lazy package attribute.
+    A program or CLI command that imports ``canfar`` therefore loads the HTTP
+    libraries only when it needs them.
     """
     if name in {"authentication", "server"}:
         return import_module(f"{__name__}.{name}")

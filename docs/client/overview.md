@@ -1,28 +1,30 @@
+---
+title: Overview API
+---
+
 # Overview API
 
-`Overview` checks whether a Science Platform Server reports itself as
-available. It inherits `HTTPClient` and uses the selected or explicitly supplied
-credentials.
+`Overview` asks a Server whether it reports itself as available. Use it to check a Server before you send other
+requests.
+
+`availability()` reads the availability document of the Virtual Observatory Support Interfaces (VOSI). When the
+reply is empty or does not say, it returns `False` and logs a message. `Overview` takes the credentials and
+settings of [`HTTPClient`](client.md).
+
+This script stops when the Server is down:
 
 ```python
+import sys
+
 from canfar.overview import Overview
 
 with Overview() as overview:
-    if overview.availability():
-        print("Science Platform Server is available")
+    if not overview.availability():
+        sys.exit("The Server is not available.")
 ```
 
-`availability()` returns `True` only when the VOSI availability response says
-the server is available. Empty or malformed availability data returns `False`
-and is logged.
+If the Server does not answer at all, `availability()` raises an `httpx2.HTTPError`, which also ends the script.
+
+[Up to v1.6.0](updates.md#after-v160), `Overview` ignores the `transport` that you pass and sends real requests.
 
 ::: canfar.overview.Overview
-    handler: python
-    selection:
-      members:
-        - availability
-    rendering:
-      members_order: source
-      show_root_heading: true
-      show_source: true
-      heading_level: 2

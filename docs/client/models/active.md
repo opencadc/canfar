@@ -1,0 +1,6 @@
+# Selection Model
+
+::: canfar.models.active
+    options:
+      show_root_heading: false
+      show_root_members_full_path: true

@@ -1,4 +1,4 @@
-"""Science Platform server commands for CANFAR CLI."""
+"""CLI commands for Science Platform Servers."""
 
 from __future__ import annotations
 
@@ -9,33 +9,22 @@ from rich import box
 from rich.table import Table
 from rich.text import Text
 
-from canfar.authentication import AuthenticationError
-from canfar.authentication import show as auth_show
 from canfar.cli import output
 from canfar.cli.machine import OutputOption, resolve_mode
-from canfar.config.migration import ConfigResetRequiredError
 from canfar.errors import ErrorCode, StructuredError
 from canfar.server import (
     ServerDiscoveryError,
     ServerFetchError,
     ServerSelectorError,
+    use,
 )
-from canfar.server import (
-    list_servers as server_list,
-)
-from canfar.server import (
-    use as server_use,
-)
+from canfar.server import list_servers as server_list
 from canfar.utils.console import emit_cli_active_server_banner, get_console
 
 if TYPE_CHECKING:
     from canfar.models.http import ResourceRange, Server, SessionResources
 
-server = typer.Typer(
-    name="server",
-    help="Manage science platform servers.",
-    no_args_is_help=True,
-)
+server = typer.Typer()
 
 _UNKNOWN = "[dim]unknown[/dim]"
 
@@ -48,14 +37,14 @@ def _range_cell(bounds: ResourceRange | None, unit: str = "") -> str:
 
 
 def _mode(resources: SessionResources) -> str:
-    """Format the CPU and memory bounds of one Resource Allocation Mode."""
+    """Return the CPU and memory limits of one Resource Allocation Mode as text."""
     return (
         f"{_range_cell(resources.cores, 'cores')}\n{_range_cell(resources.ram, 'GB')}"
     )
 
 
 def _resource_cells(item: Server) -> tuple[str, str, str, str]:
-    """Return the flexible, fixed, GPU, and Session limit cells for one Server."""
+    """Return the table cells with the limits of one Server."""
     resources = item.resources
     if resources is None:
         return _UNKNOWN, _UNKNOWN, _UNKNOWN, _UNKNOWN
@@ -69,7 +58,6 @@ def _resource_cells(item: Server) -> tuple[str, str, str, str]:
 
 
 def _render_server_list_table(servers: list[Server]) -> None:
-    """Render known servers for the active IDP in human mode."""
     if not servers:
         get_console(stderr=True).print(
             "[yellow]No compatible servers available for active IDP.[/yellow]"
@@ -113,16 +101,11 @@ def _render_server_list_table(servers: list[Server]) -> None:
 def server_list_command(
     output_format: OutputOption = None,
 ) -> None:
-    """List servers for the active Identity Provider."""
+    """List the Servers of the active Identity Provider."""
     mode = resolve_mode(output_format)
 
     try:
-        auth_show()
         servers = server_list()
-    except ConfigResetRequiredError as exc:
-        output.fail(output.boundary_failure(exc), mode)
-    except AuthenticationError as exc:
-        output.fail(exc.error, mode)
     except ServerDiscoveryError as exc:
         output.fail(
             StructuredError(
@@ -133,39 +116,32 @@ def server_list_command(
             mode,
         )
 
-    if mode is not output.OutputMode.HUMAN:
-        if not servers:
-            output.fail(
-                StructuredError(
-                    code=ErrorCode.SERVER_NONE_AVAILABLE,
-                    message="No compatible servers available for active IDP.",
-                    hint="Run canfar login to discover servers.",
-                ),
-                mode,
-            )
+    if mode is output.OutputMode.HUMAN:
+        emit_cli_active_server_banner()
+        _render_server_list_table(servers)
+    elif servers:
         output.to_stdout(servers, mode)
-        return
-
-    emit_cli_active_server_banner()
-    _render_server_list_table(servers)
+    else:
+        output.fail(
+            StructuredError(
+                code=ErrorCode.SERVER_NONE_AVAILABLE,
+                message="No compatible servers available for active IDP.",
+                hint="Run canfar login to discover servers.",
+            ),
+            mode,
+        )
 
 
 @server.command("use")
 def server_use_command(
-    selector: Annotated[str, typer.Argument(help="Server name or URI.")],
+    selector: Annotated[str, typer.Argument(help="Name or URI of the Server.")],
 ) -> None:
-    """Select the active server by name or URI."""
+    """Select the active Server."""
     emit_cli_active_server_banner()
     try:
-        server_use(selector)
-    except ServerSelectorError as exc:
-        get_console(stderr=True).print(f"[bold red]{exc}[/bold red]")
-        if exc.hint:
-            get_console(stderr=True).print(exc.hint)
-        raise typer.Exit(1) from exc
-    except (ServerDiscoveryError, ServerFetchError) as exc:
-        get_console(stderr=True).print(f"[bold red]{exc}[/bold red]")
-        raise typer.Exit(1) from exc
+        use(selector)
+    except (ServerDiscoveryError, ServerFetchError, ServerSelectorError) as exc:
+        output.abort(exc, getattr(exc, "hint", None))
 
     get_console().print(
         f"[green]✓[/green] Active server set to [bold]{selector}[/bold]"

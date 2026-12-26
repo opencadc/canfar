@@ -1,13 +1,17 @@
+---
+title: Organization
+icon: lucide/house
+---
 
 # Organization
 
-CANFAR is operated by teams at the Canadian Astronomy Data Centre (CADC) in
-collaboration with research and infrastructure partners. Operations,
-platform engineering, user support, and scientific engagement are coordinated
-through CADC and the Science Platform project.
+Teams at the Canadian Astronomy Data Centre (CADC) operate CANFAR in collaboration with research and infrastructure
+partners. The CADC and the Science Platform project coordinate operations, platform engineering, user support, and
+scientific engagement.
 
-For help with an installed Science Platform, contact
-[CANFAR support](mailto:support@canfar.net). For project history and
-collaboration, see the [partners](partners.md) and [terms of reference](terms.md)
-pages.
-
+| To find | Read |
+| --- | --- |
+| The partner organizations of CANFAR | [Partners](partners.md) |
+| The purpose and the mission of CANFAR | [Terms of Reference](terms.md) |
+| The text to cite in a publication | [Acknowledgement](acknowledgement.md) |
+| Help with a Science Platform Server | [Contact CANFAR support](../platform/support/index.md#contact) |

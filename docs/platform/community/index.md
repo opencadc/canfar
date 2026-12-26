@@ -1,20 +1,29 @@
-<span id="canfar-community-resources"></span>
+<div id="canfar-community-resources"></div>
+<div id="community-workflows"></div>
 
-# Community workflows
+# Astronomy Workflows
 
-Ask questions, share feedback, and follow the roadmap in
-[CANFAR Discussions](https://github.com/opencadc/canfar/discussions).
-Read [Get help and shape CANFAR](guidelines.md) for where to post and how
-maintainers follow up. Short reports and contributions beyond code are welcome.
+Workflows for one instrument or one software package, from the data to the result. They build on the general pages
+about [Sessions](../sessions/index.md), [storage](../storage/index.md), and
+[software and images](../containers/index.md).
 
-These pages collect domain-specific workflows that build on the general
-[Sessions](../sessions/index.md), [Storage](../storage/index.md), and
-[Container Images](../containers/index.md) guides.
+<div class="grid cards canfar-links" markdown>
 
-- [ALMA analysis workflow](alma/index.md): a text-first reduction and
-  inspection path.
-- [CASA and adjacent software](CASA_and_more.md): image selection and links
-  to upstream package documentation.
+-   :lucide-list-checks: [Best Practices](../best-practices.md)
 
-Share a workflow in [Show and tell](https://github.com/opencadc/canfar/discussions/categories/show-and-tell)
-or contact [support@canfar.net](mailto:support@canfar.net).
+    Rules for a workflow that you can repeat and automate.
+
+-   :lucide-telescope: [CASA](CASA_and_more.md)
+
+    Where CASA is, and how to start it with its windows.
+
+-   :lucide-satellite-dish: [ALMA](alma/index.md)
+
+    From the ALMA archive to an image, step by step.
+
+</div>
+
+To share your own workflow, post it in
+[Show and tell](https://github.com/opencadc/canfar/discussions/categories/show-and-tell), or send it to
+[support@canfar.net](mailto:support@canfar.net). For questions and feedback, see
+[Community & Feedback](guidelines.md).

@@ -1,4 +1,4 @@
-"""Built-in Identity Provider catalog for CANFAR."""
+"""The built-in Identity Providers of CANFAR."""
 
 from __future__ import annotations
 
@@ -7,51 +7,36 @@ from typing import Literal
 from pydantic import AnyHttpUrl, BaseModel, ConfigDict, Field
 
 AuthMode = Literal["x509", "oidc"]
-"""Supported authentication modes for built-in Identity Providers."""
+"""Way to log in, with a certificate or in the browser."""
 
 
 class IdpInfo(BaseModel):
-    """Metadata for a built-in Identity Provider.
-
-    Attributes:
-        key: Canonical IDP key used in config and CLI selectors.
-        name: Human-readable IDP name for CLI prompts.
-        auth_mode: Default authentication mode for the IDP.
-        registry_url: IVOA registry resource-caps URL for server discovery.
-        registry_name: Registry display name used for server discovery.
-        leaf: Preferred primary VOSpace registry URI leaf.
-        dev_registries: Development registry resource-caps URLs keyed by URL.
-        oidc_discovery_url: OIDC discovery URL when ``auth_mode`` is ``oidc``.
-        oidc_issuer: Exact issuer expected from OIDC discovery metadata.
-    """
+    """Details of a built-in Identity Provider."""
 
     model_config = ConfigDict(extra="forbid", frozen=True)
 
-    key: str = Field(description="Canonical IDP key.")
-    name: str = Field(description="Human-readable IDP name.")
-    auth_mode: AuthMode = Field(description="Default authentication mode.")
+    key: str = Field(description="Key of the Identity Provider, such as `cadc`.")
+    name: str = Field(description="Full name of the Identity Provider.")
+    auth_mode: AuthMode = Field(description="Way to log in.")
     registry_url: AnyHttpUrl = Field(
-        description="IVOA registry resource-caps URL for server discovery."
+        description="Address of the IVOA registry that lists its Servers."
     )
     registry_name: str | None = Field(
-        default=None,
-        description="Registry display name used for server discovery.",
+        default=None, description="Name of that registry."
     )
     leaf: str | None = Field(
         default=None,
-        description="Preferred primary VOSpace registry URI leaf.",
+        description="Last part of the IVOA URI of its VOSpace Services, such as `arc`.",
     )
     dev_registries: dict[str, str] = Field(
         default_factory=dict,
-        description="Development registry resource-caps URLs keyed by URL.",
+        description="Names of its development registries, by address.",
     )
     oidc_discovery_url: AnyHttpUrl | None = Field(
-        default=None,
-        description="OIDC discovery URL for interactive CLI login.",
+        default=None, description="Address of its OIDC metadata."
     )
     oidc_issuer: AnyHttpUrl | None = Field(
-        default=None,
-        description="Exact issuer expected from OIDC discovery metadata.",
+        default=None, description="Issuer that the OIDC metadata must name."
     )
 
 
@@ -85,26 +70,12 @@ _BUILTIN_IDPS: dict[str, IdpInfo] = {
 
 
 def list_idps() -> list[IdpInfo]:
-    """Return all built-in Identity Providers.
-
-    Returns:
-        list[IdpInfo]: Metadata for each built-in IDP in catalog definition order.
-    """
+    """Return the details of all built-in Identity Providers."""
     return list(_BUILTIN_IDPS.values())
 
 
 def get_idp(key: str) -> IdpInfo:
-    """Return metadata for a built-in Identity Provider.
-
-    Args:
-        key: Canonical IDP key.
-
-    Returns:
-        IdpInfo: Metadata for the requested IDP.
-
-    Raises:
-        KeyError: If ``key`` is not a built-in IDP.
-    """
+    """Return the details of an Identity Provider, or raise ``KeyError``."""
     try:
         return _BUILTIN_IDPS[key]
     except KeyError as exc:
@@ -113,18 +84,7 @@ def get_idp(key: str) -> IdpInfo:
 
 
 def registry_sources(key: str, *, include_dev: bool = False) -> dict[str, str]:
-    """Return registry resource-caps sources for an IDP.
-
-    Args:
-        key: Canonical IDP key.
-        include_dev: Include development registries and endpoints when true.
-
-    Returns:
-        Mapping of registry resource-caps URL to registry display name.
-
-    Raises:
-        KeyError: If ``key`` is not a built-in IDP.
-    """
+    """Return the names of the registries of an IDP, by address."""
     idp = get_idp(key)
     sources = {str(idp.registry_url): idp.registry_name or idp.name}
     if include_dev:
